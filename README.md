@@ -184,9 +184,9 @@ backend lewat jaringan Compose, sedangkan browser memakai
 ## Anggota Kelompok 5
 
 - Sahrul Jamil, NIM 10223024
-- Diva, NIM 10223037
-- Irfan, NIM 10223086
-- Anggota keempat, nama dan NIM belum diisi
+- Syaira Diva Azzahra, NIM 10223037
+- Muhammad Irfan, NIM 10223086
+- Sovi Rahmawati, NIM 10223022
 
 ## Dokumen
 
