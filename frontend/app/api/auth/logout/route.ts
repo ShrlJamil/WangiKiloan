@@ -1,22 +1,22 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { basisApi, NAMA_COOKIE_TOKEN } from "../../../../lib/server";
+import { apiBaseUrl, TOKEN_COOKIE_NAME } from "../../../../lib/server";
 
 export async function POST() {
-  const token = (await cookies()).get(NAMA_COOKIE_TOKEN)?.value;
+  const token = (await cookies()).get(TOKEN_COOKIE_NAME)?.value;
   if (token) {
-    await fetch(`${basisApi()}/api/auth/logout`, {
+    await fetch(`${apiBaseUrl()}/api/auth/logout`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     }).catch(() => undefined);
   }
-  const keluar = NextResponse.json({ pesan: "berhasil keluar" });
-  keluar.cookies.set(NAMA_COOKIE_TOKEN, "", {
+  const result = NextResponse.json({ pesan: "berhasil result" });
+  result.cookies.set(TOKEN_COOKIE_NAME, "", {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: 0,
   });
-  return keluar;
+  return result;
 }

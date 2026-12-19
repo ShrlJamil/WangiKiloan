@@ -1,23 +1,23 @@
-const rupiahFmt = new Intl.NumberFormat("id-ID", {
+const rupiahFormatter = new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",
   maximumFractionDigits: 0,
 });
 
-export function rupiah(nilai: number): string {
-  return rupiahFmt.format(nilai);
+export function formatRupiah(value: number): string {
+  return rupiahFormatter.format(value);
 }
 
-export function tanggalIndonesia(nilai: string | Date): string {
+export function formatDate(value: string | Date): string {
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "Asia/Jakarta",
-  }).format(new Date(nilai));
+  }).format(new Date(value));
 }
 
-export function tanggalJamIndonesia(nilai: string | Date): string {
+export function formatDateTime(value: string | Date): string {
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
@@ -26,10 +26,10 @@ export function tanggalJamIndonesia(nilai: string | Date): string {
     minute: "2-digit",
     timeZone: "Asia/Jakarta",
   })
-    .format(new Date(nilai))
+    .format(new Date(value))
     .replace(":", ".");
 }
 
-export function beratKg(nilai: number): string {
-  return `${nilai.toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg`;
+export function formatWeightKg(value: number): string {
+  return `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg`;
 }

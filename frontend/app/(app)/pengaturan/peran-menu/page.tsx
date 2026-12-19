@@ -1,6 +1,6 @@
-import HalamanKosong from "../../../../components/HalamanKosong";
+import EmptyPage from "../../../../components/EmptyPage";
 
-// Halaman Peran dan Menu siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
-export default function Halaman() {
-  return <HalamanKosong judul="Peran dan Menu" />;
+// Page Peran dan Menu siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
+export default function Page() {
+  return <EmptyPage title="Peran dan Menu" />;
 }

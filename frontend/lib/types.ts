@@ -1,4 +1,4 @@
-export type IzinMenu = {
+export type MenuPermissions = {
   bisaBuat: boolean;
   bisaBaca: boolean;
   bisaUbah: boolean;
@@ -16,10 +16,10 @@ export type ItemMenu = {
   indukKode: string | null;
   // true untuk menu pengelompok dropdown, bukan halaman, path kosong.
   induk: boolean;
-  izin: IzinMenu;
+  izin: MenuPermissions;
 };
 
-export type Pegawai = {
+export type Employee = {
   idPegawai: number;
   cabangId: number | null;
   username: string;
@@ -31,14 +31,14 @@ export type Pegawai = {
   statusAktif: boolean;
 };
 
-export type Cabang = {
+export type Branch = {
   idCabang: number;
   kodeCabang: string;
   namaCabang: string;
   statusAktif?: boolean;
 };
 
-export const labelPeran: Record<string, string> = {
+export const roleLabels: Record<string, string> = {
   PEMILIK: "Pemilik",
   ADMIN_CABANG: "Admin Cabang",
   KASIR: "Kasir",

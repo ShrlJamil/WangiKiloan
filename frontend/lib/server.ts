@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 import { cache } from "react";
-import type { Cabang, ItemMenu, Pegawai } from "./tipe";
+import type { Branch, ItemMenu, Employee } from "./types";
 
-export const NAMA_COOKIE_TOKEN = "wk_token";
+export const TOKEN_COOKIE_NAME = "wk_token";
 
-export function basisApi(): string {
+export function apiBaseUrl(): string {
   return (
     process.env.API_INTERNAL_URL ??
     process.env.NEXT_PUBLIC_API_URL ??
@@ -12,38 +12,38 @@ export function basisApi(): string {
   );
 }
 
-export async function ambilToken(): Promise<string | undefined> {
-  return (await cookies()).get(NAMA_COOKIE_TOKEN)?.value;
+export async function getToken(): Promise<string | undefined> {
+  return (await cookies()).get(TOKEN_COOKIE_NAME)?.value;
 }
 
-export const apiServer = cache(async function apiServer<T>(path: string): Promise<T | null> {
-  const token = await ambilToken();
+export const serverApi = cache(async function serverApi<T>(path: string): Promise<T | null> {
+  const token = await getToken();
   if (!token) return null;
   try {
-    const respons = await fetch(`${basisApi()}${path}`, {
+    const response = await fetch(`${apiBaseUrl()}${path}`, {
       cache: "no-store",
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!respons.ok) return null;
-    return (await respons.json()) as T;
+    if (!response.ok) return null;
+    return (await response.json()) as T;
   } catch {
     return null;
   }
 });
 
-export async function ambilMenu(): Promise<ItemMenu[]> {
-  const hasil = await apiServer<{ data: ItemMenu[] }>("/api/menu");
-  return hasil?.data ?? [];
+export async function getMenu(): Promise<ItemMenu[]> {
+  const result = await serverApi<{ data: ItemMenu[] }>("/api/menu");
+  return result?.data ?? [];
 }
 
-export async function ambilProfil(): Promise<Pegawai | null> {
-  return apiServer<Pegawai>("/api/auth/me");
+export async function getProfile(): Promise<Employee | null> {
+  return serverApi<Employee>("/api/auth/me");
 }
 
-export async function ambilCabang(): Promise<Cabang[]> {
+export async function getBranches(): Promise<Branch[]> {
   // Diambil sejajar dengan profil dan menu supaya tidak waterfall.
   // Backend tetap menegakkan hak cabang, pemanggil membuang hasilnya
   // bila menu cabang tidak ada di paket atau peran pengguna.
-  const hasil = await apiServer<{ data: Cabang[] }>("/api/branches");
-  return hasil?.data ?? [];
+  const result = await serverApi<{ data: Branch[] }>("/api/branches");
+  return result?.data ?? [];
 }

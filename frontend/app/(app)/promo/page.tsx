@@ -1,6 +1,6 @@
-import HalamanKosong from "../../../components/HalamanKosong";
+import EmptyPage from "../../../components/EmptyPage";
 
-// Halaman Promo dan Voucher siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
-export default function Halaman() {
-  return <HalamanKosong judul="Promo dan Voucher" />;
+// Page Promo dan Voucher siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
+export default function Page() {
+  return <EmptyPage title="Promo dan Voucher" />;
 }

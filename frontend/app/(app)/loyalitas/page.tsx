@@ -1,6 +1,6 @@
-import HalamanKosong from "../../../components/HalamanKosong";
+import EmptyPage from "../../../components/EmptyPage";
 
-// Halaman Program Loyalitas siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
-export default function Halaman() {
-  return <HalamanKosong judul="Program Loyalitas" />;
+// Page Program Loyalitas siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
+export default function Page() {
+  return <EmptyPage title="Program Loyalitas" />;
 }

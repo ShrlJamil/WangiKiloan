@@ -2,37 +2,37 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import Ikon from "../../components/Ikon";
+import Icon from "../../components/Icon";
 
-export default function HalamanLogin() {
+export default function LoginPage() {
   const router = useRouter();
-  const [galat, setGalat] = useState("");
-  const [memproses, setMemproses] = useState(false);
-  const [kataSandiTerlihat, setKataSandiTerlihat] = useState(false);
+  const [error, setGalat] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
 
-  async function masuk(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nilai = new FormData(event.currentTarget);
-    const username = String(nilai.get("username") ?? "").trim();
-    const kataSandi = String(nilai.get("kataSandi") ?? "");
-    if (!username || !kataSandi) {
+    const formData = new FormData(event.currentTarget);
+    const username = String(formData.get("username") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    if (!username || !password) {
       setGalat("Isi username dan kata sandi terlebih dahulu.");
       return;
     }
-    setMemproses(true);
+    setSubmitting(true);
     setGalat("");
     try {
-      const respons = await fetch("/api/auth/login", {
+      const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username,
-          kataSandi,
+          kataSandi: password,
           perangkat: navigator.userAgent.slice(0, 120),
         }),
       });
-      const data = await respons.json().catch(() => ({}));
-      if (!respons.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
         setGalat(data.pesan ?? "Username atau kata sandi salah.");
         return;
       }
@@ -41,28 +41,28 @@ export default function HalamanLogin() {
     } catch {
       setGalat("Server belum bisa dihubungi. Coba lagi sebentar.");
     } finally {
-      setMemproses(false);
+      setSubmitting(false);
     }
   }
 
   return (
     <main className="login-page">
       <section className="login-panel" aria-hidden="true">
-        <div className="brand brand-terang">
+        <div className="brand brand-light">
           <span className="brand-mark"><img src="/logo.svg" alt="" /></span>
           WangiKiloan
         </div>
-        <div className="login-panel-teks">
+        <div className="login-panel-text">
           <p>Laundry bersih, rapi, dan tepat waktu.</p>
           <span>Sistem pengelolaan laundry kiloan untuk pegawai gerai.</span>
         </div>
       </section>
-      <section className="login-sisi">
-        <form className="login-card" onSubmit={masuk}>
+      <section className="login-side">
+        <form className="login-card" onSubmit={handleSubmit}>
           <div className="login-brand">
             Wangi<span>Kiloan</span>
           </div>
-          <h1>Login Pegawai</h1>
+          <h1>Login Employee</h1>
           <label className="field">
             <span>Username</span>
             <input
@@ -74,39 +74,39 @@ export default function HalamanLogin() {
           </label>
           <label className="field">
             <span>Kata Sandi</span>
-            <span className="input-mata">
+            <span className="password-input">
               <input
-                name="kataSandi"
-                type={kataSandiTerlihat ? "text" : "password"}
+                name="password"
+                type={passwordVisible ? "text" : "password"}
                 autoComplete="current-password"
                 placeholder="Masukkan kata sandi"
               />
               <button
                 type="button"
                 aria-label={
-                  kataSandiTerlihat
+                  passwordVisible
                     ? "Sembunyikan kata sandi"
                     : "Tampilkan kata sandi"
                 }
-                onClick={() => setKataSandiTerlihat((nilai) => !nilai)}
+                onClick={() => setPasswordVisible((formData) => !formData)}
               >
-                <Ikon nama="mata" ukuran={19} />
+                <Icon name="eye" size={19} />
               </button>
             </span>
           </label>
-          {galat && (
-            <p role="alert" className="login-galat">
-              {galat}
+          {error && (
+            <p role="alert" className="login-error">
+              {error}
             </p>
           )}
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={memproses}
+            disabled={submitting}
           >
-            {memproses ? "Memproses..." : "Masuk"}
+            {submitting ? "Memproses..." : "Masuk"}
           </button>
-          <p className="login-kaki">
+          <p className="login-footer">
             © 2026 WangiKiloan, Sistem Manajemen Laundry Kiloan
           </p>
         </form>

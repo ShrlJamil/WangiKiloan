@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(permintaan: NextRequest) {
-  const token = permintaan.cookies.get("wk_token")?.value;
-  const { pathname } = permintaan.nextUrl;
+export function middleware(request: NextRequest) {
+  const token = request.cookies.get("wk_token")?.value;
+  const { pathname } = request.nextUrl;
   if (!token && pathname !== "/login") {
-    return NextResponse.redirect(new URL("/login", permintaan.url));
+    return NextResponse.redirect(new URL("/login", request.url));
   }
   if (token && pathname === "/login") {
-    return NextResponse.redirect(new URL("/", permintaan.url));
+    return NextResponse.redirect(new URL("/", request.url));
   }
   return NextResponse.next();
 }

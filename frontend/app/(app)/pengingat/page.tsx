@@ -1,6 +1,6 @@
-import HalamanKosong from "../../../components/HalamanKosong";
+import EmptyPage from "../../../components/EmptyPage";
 
-// Halaman Pengingat Pelanggan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
-export default function Halaman() {
-  return <HalamanKosong judul="Pengingat Pelanggan" />;
+// Page Pengingat Pelanggan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
+export default function Page() {
+  return <EmptyPage title="Pengingat Pelanggan" />;
 }

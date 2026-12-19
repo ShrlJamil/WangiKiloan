@@ -1,107 +1,107 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Ikon from "./Ikon";
+import Icon from "./Icon";
 
-export type PilihanDropdown = { nilai: string; label: string };
+export type DropdownOption = { value: string; label: string };
 
-// Dropdown pilihan kustom pengganti select bawaan, daftar pilihannya
+// Dropdown options kustom pengganti select bawaan, daftar pilihannya
 // distyling selaras kartu. Pakai ini di halaman lain, jangan select polos.
 export default function Dropdown({
   label,
-  nilai,
-  pilihan,
-  onPilih,
+  value,
+  options,
+  onSelect,
 }: {
   label: string;
-  nilai: string;
-  pilihan: PilihanDropdown[];
-  onPilih: (nilai: string) => void;
+  value: string;
+  options: DropdownOption[];
+  onSelect: (value: string) => void;
 }) {
-  const [terbuka, setTerbuka] = useState(false);
-  const [sorot, setSorot] = useState(0);
-  const wadahRef = useRef<HTMLDivElement>(null);
-  const tombolRef = useRef<HTMLButtonElement>(null);
-  const idDaftar = useId();
-  const terpilih = pilihan.find((p) => p.nilai === nilai) ?? pilihan[0];
+  const [open, setOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const selected = options.find((p) => p.value === value) ?? options[0];
 
   useEffect(() => {
-    if (!terbuka) return;
-    setSorot(Math.max(0, pilihan.findIndex((p) => p.nilai === nilai)));
-    const klikLuar = (event: MouseEvent) => {
-      if (!wadahRef.current?.contains(event.target as Node)) setTerbuka(false);
+    if (!open) return;
+    setHighlightedIndex(Math.max(0, options.findIndex((p) => p.value === value)));
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", klikLuar);
-    return () => document.removeEventListener("mousedown", klikLuar);
-  }, [terbuka, nilai, pilihan]);
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [open, value, options]);
 
-  function pilih(p: PilihanDropdown) {
-    onPilih(p.nilai);
-    setTerbuka(false);
-    tombolRef.current?.focus();
+  function select(p: DropdownOption) {
+    onSelect(p.value);
+    setOpen(false);
+    buttonRef.current?.focus();
   }
 
-  function tombolKeyboard(event: React.KeyboardEvent) {
+  function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
-      setTerbuka(false);
+      setOpen(false);
       return;
     }
-    if (!terbuka && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
-      setTerbuka(true);
+      setOpen(true);
       return;
     }
-    if (!terbuka) return;
+    if (!open) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setSorot((s) => Math.min(pilihan.length - 1, s + 1));
+      setHighlightedIndex((s) => Math.min(options.length - 1, s + 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setSorot((s) => Math.max(0, s - 1));
+      setHighlightedIndex((s) => Math.max(0, s - 1));
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (pilihan[sorot]) pilih(pilihan[sorot]);
+      if (options[highlightedIndex]) select(options[highlightedIndex]);
     }
   }
 
   return (
-    <div className="dropdown" ref={wadahRef}>
-      <span className="dropdown-label" id={`${idDaftar}-label`}>
+    <div className="dropdown" ref={containerRef}>
+      <span className="dropdown-label" id={`${listId}-label`}>
         {label}
       </span>
       <button
-        ref={tombolRef}
+        ref={buttonRef}
         type="button"
-        className="dropdown-tombol"
+        className="dropdown-button"
         aria-haspopup="listbox"
-        aria-expanded={terbuka}
-        aria-controls={idDaftar}
-        aria-labelledby={`${idDaftar}-label`}
-        onClick={() => setTerbuka((t) => !t)}
-        onKeyDown={tombolKeyboard}
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-labelledby={`${listId}-label`}
+        onClick={() => setOpen((t) => !t)}
+        onKeyDown={handleKeyDown}
       >
-        <span className="dropdown-nilai">{terpilih?.label ?? ""}</span>
+        <span className="dropdown-value">{selected?.label ?? ""}</span>
         <span
-          className={`dropdown-chevron${terbuka ? " terbuka" : ""}`}
+          className={`dropdown-chevron${open ? " open" : ""}`}
           aria-hidden="true"
         >
-          <Ikon nama="chevron-down" ukuran={16} />
+          <Icon name="chevron-down" size={16} />
         </span>
       </button>
-      {terbuka && (
-        <ul className="dropdown-daftar" role="listbox" id={idDaftar} aria-label={label}>
-          {pilihan.map((p, i) => (
+      {open && (
+        <ul className="dropdown-list" role="listbox" id={listId} aria-label={label}>
+          {options.map((p, i) => (
             <li
-              key={p.nilai}
+              key={p.value}
               role="option"
-              aria-selected={p.nilai === nilai}
-              className={`dropdown-item${p.nilai === nilai ? " terpilih" : ""}${i === sorot ? " sorot" : ""}`}
-              onMouseEnter={() => setSorot(i)}
-              onClick={() => pilih(p)}
+              aria-selected={p.value === value}
+              className={`dropdown-item${p.value === value ? " selected" : ""}${i === highlightedIndex ? " highlighted" : ""}`}
+              onMouseEnter={() => setHighlightedIndex(i)}
+              onClick={() => select(p)}
             >
               <span>{p.label}</span>
-              {p.nilai === nilai && (
-                <span className="dropdown-centang" aria-hidden="true">
+              {p.value === value && (
+                <span className="dropdown-check" aria-hidden="true">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                     <path d="m4 12.5 5 5L20 6.5" />
                   </svg>

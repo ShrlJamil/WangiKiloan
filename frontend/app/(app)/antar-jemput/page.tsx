@@ -1,6 +1,6 @@
-import HalamanKosong from "../../../components/HalamanKosong";
+import EmptyPage from "../../../components/EmptyPage";
 
-// Halaman Antar Jemput siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
-export default function Halaman() {
-  return <HalamanKosong judul="Antar Jemput" />;
+// Page Antar Jemput siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
+export default function Page() {
+  return <EmptyPage title="Antar Jemput" />;
 }

@@ -1,41 +1,41 @@
-import { KepalaHalaman, KartuKosong } from "../../../components/HalamanKosong";
-import { ambilProfil } from "../../../lib/server";
-import { labelPeran } from "../../../lib/tipe";
+import { PageHeader, EmptyCard } from "../../../components/EmptyPage";
+import { getProfile } from "../../../lib/server";
+import { roleLabels } from "../../../lib/types";
 
-// Halaman profil pegawai yang sedang masuk, data dari /api/auth/me.
-export default async function Halaman() {
-  const pegawai = await ambilProfil();
-  if (!pegawai) {
+// Page profil employee yang sedang masuk, data dari /api/auth/me.
+export default async function Page() {
+  const employee = await getProfile();
+  if (!employee) {
     return (
       <>
-        <KepalaHalaman judul="Profil" />
-        <KartuKosong>
+        <PageHeader title="Profil" />
+        <EmptyCard>
           <p>Profil tidak tersedia, coba masuk kembali.</p>
-        </KartuKosong>
+        </EmptyCard>
       </>
     );
   }
-  const peran =
-    pegawai.daftarPeran.map((p) => labelPeran[p] ?? p).join(", ") ||
-    labelPeran[pegawai.peran] ||
-    pegawai.peran;
-  const baris: [string, string][] = [
-    ["Nama", pegawai.nama],
-    ["Username", pegawai.username],
-    ["Peran", peran],
-    ["Jabatan", pegawai.jabatan || "-"],
-    ["Nomor telepon", pegawai.nomorTelepon || "-"],
-    ["Status", pegawai.statusAktif ? "Aktif" : "Nonaktif"],
+  const roles =
+    employee.daftarPeran.map((p) => roleLabels[p] ?? p).join(", ") ||
+    roleLabels[employee.peran] ||
+    employee.peran;
+  const rows: [string, string][] = [
+    ["Nama", employee.nama],
+    ["Username", employee.username],
+    ["Peran", roles],
+    ["Jabatan", employee.jabatan || "-"],
+    ["Nomor telepon", employee.nomorTelepon || "-"],
+    ["Status", employee.statusAktif ? "Aktif" : "Nonaktif"],
   ];
   return (
     <>
-      <KepalaHalaman judul="Profil" />
-      <section className="panel profil-kartu">
+      <PageHeader title="Profil" />
+      <section className="panel profile-card">
         <dl>
-          {baris.map(([label, nilai]) => (
-            <div key={label} className="profil-baris">
+          {rows.map(([label, value]) => (
+            <div key={label} className="profile-row">
               <dt>{label}</dt>
-              <dd>{nilai}</dd>
+              <dd>{value}</dd>
             </div>
           ))}
         </dl>

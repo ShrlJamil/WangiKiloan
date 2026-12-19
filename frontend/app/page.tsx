@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
-import { ambilMenu, ambilToken } from "../lib/server";
+import { getMenu, getToken } from "../lib/server";
 
-export default async function HalamanUtama() {
-  if (!(await ambilToken())) redirect("/login");
-  const menu = await ambilMenu();
+export default async function HomePage() {
+  if (!(await getToken())) redirect("/login");
+  const menu = await getMenu();
   redirect(menu[0]?.path ?? "/login");
 }

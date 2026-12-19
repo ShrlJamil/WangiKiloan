@@ -18,16 +18,16 @@ Akun demo pemilik kata sandi demo1234.
 
 Tiap menu punya folder route sendiri di `app/(app)/`, misalnya
 `app/(app)/transaksi/page.tsx`. Isi halaman itu, jangan mengubah kerangka
-di `components/Kerangka.tsx` tanpa perlu. Menu sidebar dan bottom navbar
+di `components/AppShell.tsx` tanpa perlu. Menu sidebar dan bottom navbar
 dirender dari `GET /api/menu`, jadi jangan hardcode daftar menu di frontend.
 
 Komponen bersama yang sudah ada:
 
-- `components/HalamanKosong.tsx`: `KepalaHalaman` untuk judul dan aksi
-  kanan, `KartuKosong` untuk kartu isi.
-- `components/Ikon.tsx`: ikon dari nama ikon menu.
-- `lib/format.ts`: `rupiah`, `tanggalIndonesia`, `tanggalJamIndonesia`,
-  `beratKg`.
+- `components/EmptyPage.tsx`: `PageHeader` untuk judul dan aksi
+  kanan, `EmptyCard` untuk kartu isi.
+- `components/Icon.tsx`: ikon dari nama ikon menu.
+- `lib/format.ts`: `formatRupiah`, `formatDate`, `formatDateTime`,
+  `formatWeightKg`.
 
 ## Mengambil data
 
@@ -35,8 +35,8 @@ Token login tersimpan di cookie httpOnly, browser tidak memegang token.
 Dari komponen client, panggil proxy:
 
 ```ts
-const respons = await fetch("/api/proxy/transactions");
-const data = await respons.json();
+const response = await fetch("/api/proxy/transactions");
+const data = await response.json();
 ```
 
 Proxy meneruskan ke backend `/api/transactions` dengan token dari cookie.
@@ -71,6 +71,6 @@ pengembangan. Paket yang jalan tetap mengikuti `PRODUCT_CONFIG` di
 
 Pakai komponen `components/Dropdown.tsx` untuk pilihan seperti Cabang
 Aktif, jangan `select` polos yang daftar pilihannya tidak bisa
-distyling. Komponen menerima `label`, `nilai`, `pilihan` berisi
-`{ nilai, label }`, dan `onPilih`. Klik luar dan Escape menutup,
+distyling. Komponen menerima `label`, `value`, `options` berisi
+`{ value, label }`, dan `onSelect`. Klik luar dan Escape menutup,
 panah atas bawah dan Enter memilih.

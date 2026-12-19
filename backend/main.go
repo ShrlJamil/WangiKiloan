@@ -212,7 +212,7 @@ func main() {
 		return
 	}
 	if mode == "" || mode == "seed" {
-		if err := core.SeedDasar(ctx, db); err != nil {
+		if err := core.SeedBase(ctx, db); err != nil {
 			log.Fatalf("seed dasar gagal: %v", err)
 		}
 		log.Println("seed dasar selesai")

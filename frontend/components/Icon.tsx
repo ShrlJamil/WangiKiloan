@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-// Ikon outline mengikuti source WangiKiloanDesign, dipetakan dari nama
+// Icon outline mengikuti source WangiKiloanDesign, dipetakan dari name
 // ikon yang dikirim GET /api/menu. Nama tak dikenal memakai ikon kotak.
-const jalur: Record<string, ReactNode> = {
+const paths: Record<string, ReactNode> = {
   receipt: (
     <>
       <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
@@ -32,13 +32,13 @@ const jalur: Record<string, ReactNode> = {
   chart: (
     <>
       <path d="M3 3v18h18" />
-      <path className="garis-grafik" d="M8 17v-6M13 17V7M18 17v-9" />
+      <path className="chart-bars" d="M8 17v-6M13 17V7M18 17v-9" />
     </>
   ),
   "chart-line": (
     <>
       <path d="M3 3v18h18" />
-      <path className="garis-grafik" d="m7 14 4-4 4 4 6-6" />
+      <path className="chart-bars" d="m7 14 4-4 4 4 6-6" />
     </>
   ),
   "id-card": (
@@ -103,13 +103,13 @@ const jalur: Record<string, ReactNode> = {
   shield: (
     <>
       <path d="M12 3 5 5.5V11c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V5.5L12 3Z" />
-      <path className="garis-centang" d="m9 11.5 2 2 4-4" />
+      <path className="check-line" d="m9 11.5 2 2 4-4" />
     </>
   ),
   history: (
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-      <path className="garis-centang" d="M3 3v5h5M12 7v5l3 2" />
+      <path className="check-line" d="M3 3v5h5M12 7v5l3 2" />
     </>
   ),
   layers: (
@@ -133,20 +133,20 @@ const jalur: Record<string, ReactNode> = {
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
-  lainnya: (
+  more: (
     <>
       <circle cx="5" cy="12" r="1.6" />
       <circle cx="12" cy="12" r="1.6" />
       <circle cx="19" cy="12" r="1.6" />
     </>
   ),
-  keluar: (
+  logout: (
     <>
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="m16 17 5-5-5-5M21 12H9" />
     </>
   ),
-  mata: (
+  eye: (
     <>
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
       <circle cx="12" cy="12" r="3" />
@@ -154,19 +154,19 @@ const jalur: Record<string, ReactNode> = {
   ),
 };
 
-export default function Ikon({
-  nama,
-  ukuran = 19,
+export default function Icon({
+  name,
+  size = 19,
   className,
 }: {
-  nama: string;
-  ukuran?: number;
+  name: string;
+  size?: number;
   className?: string;
 }) {
   return (
     <svg
-      width={ukuran}
-      height={ukuran}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -176,7 +176,7 @@ export default function Ikon({
       aria-hidden="true"
       className={className}
     >
-      {jalur[nama] ?? <rect x="4" y="4" width="16" height="16" rx="3" />}
+      {paths[name] ?? <rect x="4" y="4" width="16" height="16" rx="3" />}
     </svg>
   );
 }
