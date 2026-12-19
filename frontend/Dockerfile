@@ -3,6 +3,10 @@
 # Tahap pengembangan: `next dev` lewat volume Compose.
 FROM node:22-alpine AS dev
 WORKDIR /src
+# Volume node_modules dan .next di Compose mewarisi kepemilikan folder ini,
+# supaya npm dan Next.js bisa menulis sebagai user node.
+RUN mkdir -p /src/node_modules /src/.next && chown -R node:node /src
+USER node
 EXPOSE 3000
 CMD ["npm", "run", "dev", "--", "-H", "0.0.0.0", "-p", "3000"]
 

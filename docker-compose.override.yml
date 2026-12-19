@@ -27,10 +27,12 @@ services:
       WATCHPACK_POLLING: "true"
     volumes:
       - ./frontend:/src
-      - /src/node_modules
-      - /src/.next
+      - frontend-node-modules:/src/node_modules
+      - frontend-next:/src/.next
     restart: "no"
 
 volumes:
   go-mod-cache:
   go-build-cache:
+  frontend-node-modules:
+  frontend-next:
