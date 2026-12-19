@@ -1,0 +1,76 @@
+{
+  "product": "WangiKiloan",
+  "mandatoryFeatures": [
+    "loginPegawai",
+    "pengelolaanDataPelanggan",
+    "pengelolaanLayananDanTarif",
+    "pencatatanTransaksiKiloan",
+    "pencatatanTransaksiSatuan",
+    "perhitunganHargaOtomatis",
+    "pencetakanNota",
+    "pembayaranTunai",
+    "statusProsesCucian",
+    "pencatatanPengambilan",
+    "laporanHarianSederhana"
+  ],
+  "optionalFeatures": [
+    "pembayaranTransfer",
+    "pembayaranQris",
+    "notifikasiWhatsapp",
+    "tautanPelacakanPelanggan",
+    "paketLanggananDanSaldoPelanggan",
+    "promoDanVoucher",
+    "pencatatanItemPakaian",
+    "antarJemput",
+    "banyakCabang",
+    "hakAksesPemilikDanPegawai",
+    "absensiDanKomisiPegawai",
+    "stokBahan",
+    "programLoyalitas",
+    "pengingatPelanggan",
+    "laporanBisnisLanjutan"
+  ],
+  "orGroup": {
+    "metodePembayaran": [
+      "pembayaranTunai",
+      "pembayaranTransfer",
+      "pembayaranQris"
+    ],
+    "mandatory": [
+      "pembayaranTunai"
+    ]
+  },
+  "xorGroup": {
+    "skemaPembayaran": [
+      "BAYAR_LUNAS",
+      "DP_DAN_PELUNASAN"
+    ]
+  },
+  "constraints": [
+    {
+      "id": "C1",
+      "rule": "notifikasiWhatsapp -> tautanPelacakanPelanggan",
+      "message": "Notifikasi WhatsApp membutuhkan Tautan Pelacakan Pelanggan"
+    },
+    {
+      "id": "C2",
+      "rule": "antarJemput -> notifikasiWhatsapp",
+      "message": "Antar Jemput membutuhkan Notifikasi WhatsApp"
+    },
+    {
+      "id": "C3",
+      "rule": "pengingatPelanggan -> notifikasiWhatsapp",
+      "message": "Pengingat Pelanggan membutuhkan Notifikasi WhatsApp"
+    },
+    {
+      "id": "C4",
+      "rule": "banyakCabang -> hakAksesPemilikDanPegawai",
+      "message": "Banyak Cabang membutuhkan Hak Akses Pemilik dan Pegawai"
+    },
+    {
+      "id": "C5",
+      "rule": "laporanBisnisLanjutan -> (banyakCabang or paketLanggananDanSaldoPelanggan)",
+      "message": "Laporan Bisnis Lanjutan membutuhkan Banyak Cabang atau Paket Langganan dan Saldo Pelanggan"
+    }
+  ]
+}

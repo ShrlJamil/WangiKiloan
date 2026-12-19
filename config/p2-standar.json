@@ -1,0 +1,21 @@
+{
+  "product": "WangiKiloan Standar",
+  "features": {
+    "pembayaranTransfer": true,
+    "pembayaranQris": true,
+    "skemaPembayaran": "DP_DAN_PELUNASAN",
+    "notifikasiWhatsapp": true,
+    "tautanPelacakanPelanggan": true,
+    "paketLanggananDanSaldoPelanggan": true,
+    "promoDanVoucher": true,
+    "pencatatanItemPakaian": true,
+    "antarJemput": false,
+    "banyakCabang": false,
+    "hakAksesPemilikDanPegawai": false,
+    "absensiDanKomisiPegawai": false,
+    "stokBahan": false,
+    "programLoyalitas": false,
+    "pengingatPelanggan": false,
+    "laporanBisnisLanjutan": false
+  }
+}

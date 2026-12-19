@@ -1,0 +1,21 @@
+{
+  "product": "WangiKiloan Dasar",
+  "features": {
+    "pembayaranTransfer": false,
+    "pembayaranQris": false,
+    "skemaPembayaran": "BAYAR_LUNAS",
+    "notifikasiWhatsapp": false,
+    "tautanPelacakanPelanggan": false,
+    "paketLanggananDanSaldoPelanggan": false,
+    "promoDanVoucher": false,
+    "pencatatanItemPakaian": false,
+    "antarJemput": false,
+    "banyakCabang": false,
+    "hakAksesPemilikDanPegawai": false,
+    "absensiDanKomisiPegawai": false,
+    "stokBahan": false,
+    "programLoyalitas": false,
+    "pengingatPelanggan": false,
+    "laporanBisnisLanjutan": false
+  }
+}

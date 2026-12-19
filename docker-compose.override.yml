@@ -1,0 +1,36 @@
+# Pengembangan lokal: berkas ini terbaca otomatis oleh `docker compose up`.
+# Kode di laptop terpasang sebagai volume, jadi Go dan Node.js tidak perlu
+# terpasang di komputer pengembang. Frontend hot reload lewat `next dev`;
+# backend dijalankan `go run .`, restart layanannya sesudah mengubah kode:
+#   docker compose restart backend
+services:
+  backend:
+    build:
+      target: dev
+    working_dir: /src
+    command: ["go", "run", "."]
+    volumes:
+      - ./backend:/src
+      - go-mod-cache:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    restart: "no"
+
+  frontend:
+    build:
+      target: dev
+    working_dir: /src
+    command: ["sh", "-c", "npm install && npm run dev -- -H 0.0.0.0 -p 3000"]
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+      # Perubahan berkas lewat volume kadang tidak terdeteksi watcher.
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/src
+      - /src/node_modules
+      - /src/.next
+    restart: "no"
+
+volumes:
+  go-mod-cache:
+  go-build-cache:

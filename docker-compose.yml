@@ -1,0 +1,75 @@
+# WangiKiloan — Docker Compose dasar (mode mirip produksi).
+# Untuk pengembangan lokal, docker-compose.override.yml terbaca otomatis
+# oleh `docker compose up`. Mode mirip produksi saja:
+#   docker compose -f docker-compose.yml up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wangikiloan}
+      POSTGRES_USER: ${POSTGRES_USER:-wangikiloan}
+      # Kata sandi bawaan hanya untuk lokal. Di Railway nanti nilainya
+      # datang dari variabel lingkungan layanan, bukan dari berkas ini.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wangikiloan}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    environment:
+      # Konfigurasi produk dipilih pengembang sebelum deploy lewat berkas
+      # ini, bukan lewat menu di aplikasi. Ganti nilainya di .env untuk
+      # berpindah P1 Dasar, P2 Standar, atau P3 Lengkap.
+      PRODUCT_CONFIG: ${PRODUCT_CONFIG:-/app/config/p1-dasar.json}
+      DATABASE_URL: postgres://${POSTGRES_USER:-wangikiloan}:${POSTGRES_PASSWORD:-wangikiloan}@postgres:5432/${POSTGRES_DB:-wangikiloan}?sslmode=disable
+      PORT: "8080"
+      # Seed data demo idempotent sesudah migrasi, sebelum server listen.
+      # Nyalakan di lokal dan konfigurasi live demo, matikan di tempat lain.
+      SEED_DEMO: ${SEED_DEMO:-false}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo1234}
+    volumes:
+      - ./config:/app/config:ro
+      - ./feature-model:/app/feature-model:ro
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Kontrak iterasi 1: backend menyediakan GET /healthz yang membalas 200.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        # NEXT_PUBLIC_* tertanam ke bundel saat build, jadi nilainya harus
+        # masuk sebagai build arg, bukan hanya variabel lingkungan runtime.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+    environment:
+      # Untuk fetch sisi server dari dalam jaringan Compose.
+      API_INTERNAL_URL: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

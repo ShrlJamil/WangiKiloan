@@ -1,0 +1,21 @@
+{
+  "product": "WangiKiloan Lengkap",
+  "features": {
+    "pembayaranTransfer": true,
+    "pembayaranQris": true,
+    "skemaPembayaran": "DP_DAN_PELUNASAN",
+    "notifikasiWhatsapp": true,
+    "tautanPelacakanPelanggan": true,
+    "paketLanggananDanSaldoPelanggan": true,
+    "promoDanVoucher": true,
+    "pencatatanItemPakaian": true,
+    "antarJemput": true,
+    "banyakCabang": true,
+    "hakAksesPemilikDanPegawai": true,
+    "absensiDanKomisiPegawai": true,
+    "stokBahan": true,
+    "programLoyalitas": true,
+    "pengingatPelanggan": true,
+    "laporanBisnisLanjutan": true
+  }
+}
