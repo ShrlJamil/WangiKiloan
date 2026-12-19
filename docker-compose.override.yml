@@ -1,14 +1,15 @@
 # Pengembangan lokal: berkas ini terbaca otomatis oleh `docker compose up`.
 # Kode di laptop terpasang sebagai volume, jadi Go dan Node.js tidak perlu
 # terpasang di komputer pengembang. Frontend hot reload lewat `next dev`;
-# backend dijalankan `go run .`, restart layanannya sesudah mengubah kode:
+# backend dijalankan lewat entrypoint.sh, restart sesudah mengubah kode:
 #   docker compose restart backend
 services:
   backend:
     build:
       target: dev
     working_dir: /src
-    command: ["go", "run", "."]
+    # Entrypoint yang sama dengan produksi: migrasi, seed, server.
+    command: ["/bin/sh", "/src/entrypoint.sh"]
     volumes:
       - ./backend:/src
       - go-mod-cache:/go/pkg/mod

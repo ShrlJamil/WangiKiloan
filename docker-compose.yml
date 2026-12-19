@@ -36,6 +36,11 @@ services:
       # Seed data demo idempotent sesudah migrasi, sebelum server listen.
       # Nyalakan di lokal dan konfigurasi live demo, matikan di tempat lain.
       SEED_DEMO: ${SEED_DEMO:-false}
+      # Kredensial owner dari .env. Kosong berarti fallback akun demo
+      # pemilik; di produksi wajib diisi dan jangan commit .env.
+      OWNER_USERNAME: ${OWNER_USERNAME:-}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-}
+      OWNER_NAMA: ${OWNER_NAMA:-}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-demo1234}
     volumes:
       - ./config:/app/config:ro

@@ -188,22 +188,52 @@ func main() {
 		time.Sleep(2 * time.Second)
 	}
 
-	if err := jalankanMigrasi(ctx, db); err != nil {
-		log.Fatalf("migrasi gagal: %v", err)
+	// Mode binary, dipakai entrypoint.sh berurutan: migrate, seed, serve.
+	// Tanpa argumen ketiganya dijalankan sekaligus seperti sebelumnya,
+	// supaya `go run .` pengembangan tetap satu perintah.
+	mode := ""
+	if len(os.Args) > 1 {
+		mode = os.Args[1]
 	}
-	log.Println("migrasi selesai")
-	if err := core.SeedDasar(ctx, db); err != nil {
-		log.Fatalf("seed dasar gagal: %v", err)
+	switch mode {
+	case "", "migrate", "seed", "serve":
+	default:
+		log.Fatalf("mode tidak dikenal %q, pilihan: migrate, seed, seed --demo, serve", mode)
 	}
+	paksaDemo := len(os.Args) > 2 && os.Args[2] == "--demo"
 
-	modeSeed := len(os.Args) > 1 && os.Args[1] == "seed"
-	if modeSeed || strings.EqualFold(os.Getenv("SEED_DEMO"), "true") {
-		if err := core.SeedDemo(ctx, db, konfigurasi); err != nil {
-			log.Fatalf("seed demo gagal: %v", err)
+	if mode == "" || mode == "migrate" {
+		if err := jalankanMigrasi(ctx, db); err != nil {
+			log.Fatalf("migrasi gagal: %v", err)
 		}
-		log.Println("seed demo selesai")
+		log.Println("migrasi selesai")
 	}
-	if modeSeed {
+	if mode == "migrate" {
+		return
+	}
+	if mode == "" || mode == "seed" {
+		if err := core.SeedDasar(ctx, db); err != nil {
+			log.Fatalf("seed dasar gagal: %v", err)
+		}
+		log.Println("seed dasar selesai")
+		if paksaDemo || strings.EqualFold(os.Getenv("SEED_DEMO"), "true") {
+			if err := core.SeedDemo(ctx, db, konfigurasi); err != nil {
+				log.Fatalf("seed demo gagal: %v", err)
+			}
+			log.Println("seed demo selesai")
+		}
+		// Owner sesudah demo: kredensial .env menang atas fallback demo.
+		usernameOwner, dariEnv, err := core.SeedOwner(ctx, db)
+		if err != nil {
+			log.Fatalf("seed owner gagal: %v", err)
+		}
+		if dariEnv {
+			log.Printf("seed owner selesai: %s (dari .env)", usernameOwner)
+		} else {
+			log.Printf("seed owner selesai: %s (fallback demo, isi OWNER_* di .env untuk produksi)", usernameOwner)
+		}
+	}
+	if mode == "seed" {
 		return
 	}
 

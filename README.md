@@ -37,10 +37,20 @@ cd WangiKiloan
 
 ```sh
 cp .env.example .env
-docker compose up --build -d
+./scripts/start.sh --build -d
 docker compose ps
 docker compose logs -f backend
 ```
+
+`scripts/start.sh` memeriksa `.env` lebih dulu sebelum Compose naik.
+Bila `.env` belum ada, skrip menampilkan perintah membuatnya dan
+berhenti. Bila isinya belum lengkap, skrip menyebutkan variabel yang
+masih kosong satu per satu. Isi wajibnya `PRODUCT_CONFIG`,
+`POSTGRES_DB`, `POSTGRES_USER`, dan `POSTGRES_PASSWORD`, ditambah
+`SEED_DEMO_PASSWORD` bila `SEED_DEMO=true`, serta `OWNER_PASSWORD`
+minimal 8 karakter bila `OWNER_USERNAME` diisi. Argumen sesudah nama
+skrip diteruskan ke `docker compose up`. Berkas `.env` jangan pernah
+di-commit.
 
 Sesudah log backend menunjukkan server siap, periksa dari terminal lain:
 
@@ -50,23 +60,37 @@ curl http://localhost:8080/api/config
 ```
 
 Frontend dibuka di http://localhost:3000, backend di http://localhost:8080,
-PostgreSQL di localhost:5432. Akun demo pemilik dan kasir terisi dari seed,
-kata sandinya nilai `SEED_DEMO_PASSWORD` di `.env`.
+PostgreSQL di localhost:5432. Akun demo kasir terisi dari seed, kata
+sandinya nilai `SEED_DEMO_PASSWORD` di `.env`. Akun owner dibaca dari
+`OWNER_USERNAME`, `OWNER_PASSWORD`, dan `OWNER_NAMA` di `.env` lebih
+dulu; bila kosong, fallback ke akun demo `pemilik` dengan kata sandi
+`SEED_DEMO_PASSWORD`. Di produksi `OWNER_*` wajib diisi kata sandi kuat,
+ganti dari bawaan demo, dan `.env` jangan pernah di-commit. Mengubah
+`OWNER_PASSWORD` di `.env` lalu restart backend memperbarui kata sandi
+owner, karena nilai `.env` adalah sumbernya.
 
 ### Migrasi dan seed
 
-Keduanya otomatis tiap backend start, tidak ada perintah wajib. Urutannya:
-PostgreSQL sehat, backend menyambung, migrasi goose yang belum jalan
-dijalankan, seed demo dijalankan bila `SEED_DEMO=true`, baru server
-menerima request. Berkas migrasi ada di `backend/migrations/` dan
-di-embed ke binary backend. Skema basis data satu untuk semua paket,
-perbedaan paket datang dari `PRODUCT_CONFIG`.
+Keduanya otomatis tiap backend start lewat `backend/entrypoint.sh`,
+tidak ada perintah wajib. Urutannya: PostgreSQL sehat, entrypoint
+menjalankan `wangikiloan migrate`, lalu `wangikiloan seed` (seed dasar,
+seed demo bila `SEED_DEMO=true`, lalu owner dari `.env`), baru
+`wangikiloan serve` menerima request. Frontend memakai
+`frontend/entrypoint.sh` yang menjalankan server Next.js standalone;
+mode pengembangan tetap `next dev` lewat override Compose. Kegagalan
+migrasi atau seed menghentikan start. Berkas migrasi ada di
+`backend/migrations/` dan di-embed ke binary backend. Skema basis data
+satu untuk semua paket, perbedaan paket datang dari `PRODUCT_CONFIG`.
 
 Menjalankan seed manual, misalnya sesudah mengubah isi seed:
 
 ```sh
 docker compose exec backend go run . seed
+docker compose exec backend go run . seed --demo
 ```
+
+Bentuk pertama menghormati `SEED_DEMO` di `.env`, bentuk kedua memaksa
+seed demo. Keduanya tetap menerapkan owner dari `OWNER_*` sesudahnya.
 
 Seed bersifat idempotent dan tidak menghapus data, jadi aman diulang.
 Melihat versi migrasi yang sudah jalan:
@@ -113,8 +137,8 @@ docker compose exec postgres psql -U wangikiloan -d wangikiloan
 ```
 
 Perubahan frontend langsung hot reload. Perubahan backend perlu
-`docker compose restart backend` karena backend dijalankan `go run .`
-tanpa watcher.
+`docker compose restart backend` karena backend dijalankan lewat
+entrypoint tanpa watcher.
 
 ### Mode mirip produksi
 
@@ -123,7 +147,7 @@ Tanpa override pengembangan, memakai image hasil build seperti deploy:
 ```sh
 docker compose -f docker-compose.yml up --build -d
 docker compose -f docker-compose.yml ps
-docker compose -f docker-compose.yml exec backend /app/wangikiloan seed
+docker compose -f docker-compose.yml exec backend /app/wangikiloan seed --demo
 docker compose -f docker-compose.yml down
 ```
 
@@ -167,9 +191,11 @@ docker compose logs backend
 Compose ini belum bisa `up` sebelum kode minimalnya ada:
 
 - Backend: `go.mod`, `go.sum`, dan `main.go` di folder `backend/`. Server
-  membaca `PORT`, `DATABASE_URL`, `PRODUCT_CONFIG`, `SEED_DEMO`, dan
-  `SEED_DEMO_PASSWORD`, menjalankan migrasi goose dari
-  `backend/migrations/`, mendukung mode `seed`, serta menyediakan
+  membaca `PORT`, `DATABASE_URL`, `PRODUCT_CONFIG`, `SEED_DEMO`,
+  `SEED_DEMO_PASSWORD`, dan `OWNER_USERNAME`/`OWNER_PASSWORD`/
+  `OWNER_NAMA`, menjalankan migrasi goose dari
+  `backend/migrations/` lewat `entrypoint.sh`, mendukung mode
+  `migrate`, `seed`, dan `serve`, serta menyediakan
   `GET /healthz` yang membalas 200 untuk healthcheck dan `GET /api/config`
   untuk menunjukkan konfigurasi aktif.
 - Frontend: `package.json` dan `package-lock.json` dengan skrip `dev`,

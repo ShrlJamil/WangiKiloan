@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"strings"
 
 	configloader "wangikiloan/backend/config-loader"
 )
@@ -45,7 +46,7 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 	// Cabang kedua untuk demo Banyak Cabang.
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO cabang (kode_cabang, nama_cabang, alamat, nomor_telepon)
-		VALUES ('DAGO', 'WangiKiloan Dago', 'Jl. Contoh No. 2', '081200000002')
+		VALUES ('SGP', 'WangiKiloan Singaparna', 'Singaparna, Kabupaten Tasikmalaya', '081200000002')
 		ON CONFLICT (kode_cabang) DO NOTHING`); err != nil {
 		return fmt.Errorf("seed cabang kedua: %w", err)
 	}
@@ -186,4 +187,74 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 	}
 
 	return tx.Commit()
+}
+
+// SeedOwner memastikan akun pemilik (owner) ada. Kredensialnya dibaca
+// dari lingkungan lebih dulu: OWNER_USERNAME, OWNER_PASSWORD, dan
+// OWNER_NAMA di .env. Bila kosong, fallback ke akun demo pengembangan
+// pemilik/demo1234 (kata sandi mengikuti SEED_DEMO_PASSWORD bila diisi).
+// Seed ini berjalan sesudah seed demo, jadi nilai .env selalu menang dan
+// tidak ditimpa fallback. Kata sandi hanya disimpan sebagai hash argon2
+// dan tidak pernah dicetak ke log. Mengembalikan username yang dipakai
+// dan apakah ia datang dari .env.
+func SeedOwner(ctx context.Context, db *sql.DB) (string, bool, error) {
+	username := strings.TrimSpace(os.Getenv("OWNER_USERNAME"))
+	kataSandi := os.Getenv("OWNER_PASSWORD")
+	nama := strings.TrimSpace(os.Getenv("OWNER_NAMA"))
+	dariEnv := username != "" || kataSandi != "" || nama != ""
+	if username == "" {
+		username = "pemilik"
+	}
+	if strings.ContainsAny(username, " \t") {
+		return "", dariEnv, fmt.Errorf("OWNER_USERNAME tidak boleh mengandung spasi")
+	}
+	if nama == "" {
+		nama = "Pemilik Laundry"
+	}
+	if kataSandi == "" {
+		kataSandi = os.Getenv("SEED_DEMO_PASSWORD")
+	}
+	if kataSandi == "" {
+		kataSandi = "demo1234"
+	}
+	if os.Getenv("OWNER_PASSWORD") != "" && len(kataSandi) < 8 {
+		return "", dariEnv, fmt.Errorf("OWNER_PASSWORD minimal 8 karakter")
+	}
+	hash, err := HashKataSandi(kataSandi)
+	if err != nil {
+		return "", dariEnv, err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return "", dariEnv, err
+	}
+	defer tx.Rollback()
+	var pegawaiID int64
+	err = tx.QueryRowContext(ctx, `
+		INSERT INTO pegawai (username, nama, jabatan, kata_sandi_hash)
+		VALUES ($1, $2, 'Pemilik', $3)
+		ON CONFLICT (username) DO UPDATE
+		SET nama = EXCLUDED.nama, jabatan = 'Pemilik',
+		    kata_sandi_hash = EXCLUDED.kata_sandi_hash, status_aktif = true
+		RETURNING id`, username, nama, hash).Scan(&pegawaiID)
+	if err != nil {
+		return "", dariEnv, fmt.Errorf("seed owner: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM peran_pegawai WHERE pegawai_id=$1`, pegawaiID); err != nil {
+		return "", dariEnv, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO peran_pegawai(pegawai_id,peran_kode) VALUES($1,'PEMILIK')`, pegawaiID); err != nil {
+		return "", dariEnv, err
+	}
+	// Owner kustom dari .env menggantikan akun demo bawaan: nonaktifkan
+	// pemilik demo supaya kredensial bawaan tidak tetap bisa masuk.
+	if dariEnv && username != "pemilik" {
+		if _, err := tx.ExecContext(ctx, `UPDATE pegawai SET status_aktif=false WHERE username='pemilik'`); err != nil {
+			return "", dariEnv, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return "", dariEnv, err
+	}
+	return username, dariEnv, nil
 }

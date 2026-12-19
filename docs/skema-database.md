@@ -59,6 +59,9 @@ KASIR), `peran_pegawai` banyak ke banyak, kolom `pegawai.peran` dihapus.
 Kurir bukan peran login, pegawai kurir demo tetap ada tanpa peran sebagai
 penanggung jawab jadwal. Menu dari tabel `menu` dan `peran_menu` empat
 boolean CRUD, owner first, checklist hanya di owner, baris pemilik terkunci.
+Menu berkelompok dropdown memakai `induk_kode`: baris induk berpath kosong
+bukan halaman dan tidak punya baris `peran_menu`, anaknya menu daun biasa.
+Induk hanya tampil bila ada anak yang lolos gating paket dan peran.
 Pengaturan generalisasi dari `pengaturan_gerai` menjadi `pengaturan`
 kunci-nilai JSONB, data lama dimigrasi lalu tabel lebar dihapus.
 `log_audit` mencatat perubahan checklist, pengaturan, pegawai, cabang, dan

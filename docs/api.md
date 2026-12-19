@@ -26,8 +26,10 @@ selalu dihitung server, frontend tidak mengirim total.
   camelCase. Field permintaan menerima nama SRS (`customerId`, `items`,
   `serviceId`, `weightKg`) dan padanan Indonesianya (`pelangganId`,
   `detail`, `layananId`, `jumlahKg`).
-- Akun demo seed: `pemilik`, `kasir`, `kurir`, kata sandi dari
-  `SEED_DEMO_PASSWORD` (bawaan `demo1234`).
+- Akun demo seed: `kasir` dan `kurir`, kata sandi dari
+  `SEED_DEMO_PASSWORD` (bawaan `demo1234`). Akun owner dibaca dari
+  `OWNER_USERNAME`/`OWNER_PASSWORD`/`OWNER_NAMA` di `.env` lebih dulu;
+  kosong berarti fallback demo `pemilik` dengan kata sandi yang sama.
 
 ## Konfigurasi dan autentikasi
 
@@ -399,12 +401,19 @@ settings/payment yang sudah ada. Menu frontend WAJIB dirender dari
 
 Menu aktif tersaring fitur paket dan, di paket Lengkap, peran_menu pegawai.
 Item: `kode`, `label`, `ikon` (nama ikon, frontend memetakan), `path`,
-`urutan`, `kodeFitur`, `indukKode`, `izin` {bisaBuat, bisaBaca, bisaUbah,
-bisaHapus}. Pemilik selalu semua menu CRUD penuh.
+`urutan`, `kodeFitur`, `indukKode`, `induk`, `izin` {bisaBuat, bisaBaca,
+bisaUbah, bisaHapus}. Pemilik selalu semua menu daun CRUD penuh.
+
+Menu berkelompok dropdown: daun datar Transaksi, Pengambilan, Pelanggan,
+Layanan dan Tarif, lalu induk Operasional, Promosi dan Langganan,
+Pengelolaan, Laporan, Pengaturan. Item `induk: true` adalah pengelompok,
+bukan halaman, `path` kosong, tampil hanya bila ada anaknya yang lolos
+gating paket dan peran, dan tidak masuk checklist peran menu. Anak adalah
+menu daun biasa dengan `indukKode` menunjuk induknya dan izin CRUD sendiri.
 
 ### Checklist peran menu, hanya owner
 
-- `GET /api/role-menus` daftar peran beserta menu paket aktif dan izin CRUD;
+- `GET /api/role-menus` daftar peran beserta menu daun paket aktif dan izin CRUD, induk pengelompok tidak ikut;
   baris PEMILIK `terkunci: true`.
 - `PUT /api/role-menus/:peran` badan `{"menu":[{"kode":"cabang","bisaBuat":false,"bisaBaca":true,"bisaUbah":false,"bisaHapus":false}]}`.
   Mengubah PEMILIK dijawab 422. Menu fitur nonaktif tidak bisa diberikan.

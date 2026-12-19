@@ -20,6 +20,9 @@ RUN apk add --no-cache ca-certificates tzdata \
     && adduser -D -H app
 WORKDIR /app
 COPY --from=build /out/wangikiloan /app/wangikiloan
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh
 USER app
 EXPOSE 8080
-ENTRYPOINT ["/app/wangikiloan"]
+# Entrypoint menjalankan migrasi, seed, lalu server berurutan.
+ENTRYPOINT ["/app/entrypoint.sh"]

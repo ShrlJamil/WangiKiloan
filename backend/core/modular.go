@@ -19,9 +19,31 @@ import (
 var datasetWilayah []byte
 
 type DeklarasiMenu struct {
-	Kode, Label, Ikon, Path, Fitur string
-	Urutan                         int
-	Admin, Kasir                   [4]bool // buat, baca, ubah, hapus
+	Kode, Label, Ikon, Path, Fitur, Induk string
+	Urutan                                int
+	Admin, Kasir                          [4]bool // buat, baca, ubah, hapus
+}
+
+// DeklarasiIndukMenu adalah menu pengelompok dropdown di sidebar. Induk
+// bukan halaman: path kosong, tidak masuk checklist peran menu, dan hanya
+// tampil bila ada anaknya yang lolos gating paket dan peran.
+type DeklarasiIndukMenu struct {
+	Kode, Label, Ikon string
+	Urutan            int
+}
+
+var DaftarIndukMenu = []DeklarasiIndukMenu{
+	{"grup-operasional", "Operasional", "layers", 50},
+	{"grup-promosi", "Promo", "gift", 60},
+	{"grup-pengelolaan", "Pengelolaan", "briefcase", 70},
+	{"grup-laporan", "Laporan", "chart", 80},
+	{"grup-pengaturan", "Pengaturan", "settings", 90},
+}
+
+// Label pendek hanya untuk bottom navbar mobile yang sempit.
+var labelPendekMenu = map[string]string{
+	"pengambilan": "Ambil",
+	"layanan":     "Layanan",
 }
 
 var penuh = [4]bool{true, true, true, true}
@@ -30,24 +52,24 @@ var kelola = [4]bool{true, true, true, false}
 var tanpa = [4]bool{}
 
 var DaftarMenu = []DeklarasiMenu{
-	{"transaksi", "Transaksi", "receipt", "/transaksi", "", 10, penuh, kelola},
-	{"pengambilan", "Pengambilan", "package-check", "/pengambilan", "", 20, penuh, kelola},
-	{"pelanggan", "Pelanggan", "users", "/pelanggan", "", 30, penuh, kelola},
-	{"layanan", "Layanan dan Tarif", "tags", "/layanan", "", 40, penuh, baca},
-	{"laporan-harian", "Laporan Harian", "chart", "/laporan/harian", "", 50, baca, baca},
-	{"pegawai", "Pegawai", "id-card", "/pegawai", "", 60, kelola, tanpa},
-	{"promo-voucher", "Promo dan Voucher", "ticket", "/promo", configloader.FiturPromoVoucher, 70, penuh, baca},
-	{"paket-langganan", "Paket Langganan", "wallet", "/langganan", configloader.FiturPaketLangganan, 80, penuh, kelola},
-	{"antar-jemput", "Antar Jemput", "truck", "/antar-jemput", configloader.FiturAntarJemput, 90, penuh, kelola},
-	{"cabang", "Cabang", "store", "/cabang", configloader.FiturBanyakCabang, 100, kelola, tanpa},
-	{"absensi-komisi", "Absensi dan Komisi", "calendar-check", "/absensi", configloader.FiturAbsensiKomisi, 110, penuh, [4]bool{true, true, false, false}},
-	{"stok-bahan", "Stok Bahan", "boxes", "/stok", configloader.FiturStokBahan, 120, penuh, [4]bool{false, true, true, false}},
-	{"program-loyalitas", "Program Loyalitas", "star", "/loyalitas", configloader.FiturLoyalitas, 130, penuh, baca},
-	{"pengingat", "Pengingat Pelanggan", "bell", "/pengingat", configloader.FiturPengingat, 140, penuh, [4]bool{false, true, true, false}},
-	{"laporan-lanjutan", "Laporan Bisnis", "chart-line", "/laporan/bisnis", configloader.FiturLaporanLanjutan, 150, baca, tanpa},
-	{"pengaturan", "Pengaturan Gerai", "settings", "/pengaturan", "", 160, tanpa, tanpa},
-	{"peran-menu", "Peran dan Menu", "shield", "/pengaturan/peran-menu", "", 170, tanpa, tanpa},
-	{"log-audit", "Log Audit", "history", "/pengaturan/audit", "", 180, tanpa, tanpa},
+	{"transaksi", "Transaksi", "receipt", "/transaksi", "", "", 10, penuh, kelola},
+	{"pengambilan", "Pengambilan", "package-check", "/pengambilan", "", "", 20, penuh, kelola},
+	{"pelanggan", "Pelanggan", "users", "/pelanggan", "", "", 30, penuh, kelola},
+	{"layanan", "Layanan dan Tarif", "tags", "/layanan", "", "", 40, penuh, baca},
+	{"antar-jemput", "Antar Jemput", "truck", "/antar-jemput", configloader.FiturAntarJemput, "grup-operasional", 51, penuh, kelola},
+	{"pengingat", "Pengingat Pelanggan", "bell", "/pengingat", configloader.FiturPengingat, "grup-operasional", 52, penuh, [4]bool{false, true, true, false}},
+	{"promo-voucher", "Promo dan Voucher", "ticket", "/promo", configloader.FiturPromoVoucher, "grup-promosi", 61, penuh, baca},
+	{"paket-langganan", "Paket Langganan", "wallet", "/langganan", configloader.FiturPaketLangganan, "grup-promosi", 62, penuh, kelola},
+	{"program-loyalitas", "Program Loyalitas", "star", "/loyalitas", configloader.FiturLoyalitas, "grup-promosi", 63, penuh, baca},
+	{"pegawai", "Pegawai", "id-card", "/pegawai", "", "grup-pengelolaan", 71, kelola, tanpa},
+	{"absensi-komisi", "Absensi dan Komisi", "calendar-check", "/absensi", configloader.FiturAbsensiKomisi, "grup-pengelolaan", 72, penuh, [4]bool{true, true, false, false}},
+	{"cabang", "Cabang", "store", "/cabang", configloader.FiturBanyakCabang, "grup-pengelolaan", 73, kelola, tanpa},
+	{"stok-bahan", "Stok Bahan", "boxes", "/stok", configloader.FiturStokBahan, "grup-pengelolaan", 74, penuh, [4]bool{false, true, true, false}},
+	{"laporan-harian", "Laporan Harian", "chart", "/laporan/harian", "", "grup-laporan", 81, baca, baca},
+	{"laporan-lanjutan", "Laporan Bisnis", "chart-line", "/laporan/bisnis", configloader.FiturLaporanLanjutan, "grup-laporan", 82, baca, tanpa},
+	{"pengaturan", "Pengaturan Gerai", "settings", "/pengaturan", "", "grup-pengaturan", 91, tanpa, tanpa},
+	{"peran-menu", "Peran dan Menu", "shield", "/pengaturan/peran-menu", "", "grup-pengaturan", 92, tanpa, tanpa},
+	{"log-audit", "Log Audit", "history", "/pengaturan/audit", "", "grup-pengaturan", 93, tanpa, tanpa},
 }
 
 type DeklarasiPengaturan struct {
@@ -70,7 +92,8 @@ func (a *App) FiturAktif(fitur string) bool { return fitur == "" || a.Config.Akt
 
 // SeedDasar berjalan tiap start: peran, menu, peran_menu bawaan yang belum
 // ada, pengaturan bawaan, dan subpohon wilayah provinsi terkunci.
-// Ia tidak menimpa label/urutan/aktif menu dan hasil checklist owner.
+// Ia tidak menimpa label/aktif menu dan hasil checklist owner; urutan
+// dan induk mengikuti deklarasi supaya pengelompokan selalu konsisten.
 func SeedDasar(ctx context.Context, db *sql.DB) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
@@ -91,15 +114,31 @@ func SeedDasar(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 	}
+	for _, g := range DaftarIndukMenu {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,ikon,path,urutan)
+			VALUES($1,$2,$3,'',$4) ON CONFLICT(kode) DO UPDATE SET
+			ikon=EXCLUDED.ikon,path='',urutan=EXCLUDED.urutan`,
+			g.Kode, g.Label, g.Ikon, g.Urutan); err != nil {
+			return err
+		}
+		// Induk bukan halaman, tidak boleh punya baris checklist.
+		if _, err := tx.ExecContext(ctx, `DELETE FROM peran_menu WHERE menu_kode=$1`, g.Kode); err != nil {
+			return err
+		}
+	}
 	for _, m := range DaftarMenu {
-		var fitur any
+		var fitur, induk any
 		if m.Fitur != "" {
 			fitur = m.Fitur
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,ikon,path,urutan,kode_fitur)
-			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(kode) DO UPDATE SET
-			ikon=EXCLUDED.ikon,path=EXCLUDED.path,kode_fitur=EXCLUDED.kode_fitur`,
-			m.Kode, m.Label, m.Ikon, m.Path, m.Urutan, fitur); err != nil {
+		if m.Induk != "" {
+			induk = m.Induk
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,label_pendek,ikon,path,urutan,kode_fitur,induk_kode)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(kode) DO UPDATE SET
+			label_pendek=EXCLUDED.label_pendek,ikon=EXCLUDED.ikon,path=EXCLUDED.path,urutan=EXCLUDED.urutan,
+			kode_fitur=EXCLUDED.kode_fitur,induk_kode=EXCLUDED.induk_kode`,
+			m.Kode, m.Label, labelPendekMenu[m.Kode], m.Ikon, m.Path, m.Urutan, fitur, induk); err != nil {
 			return err
 		}
 		for peran, izin := range map[string][4]bool{"PEMILIK": penuh, "ADMIN_CABANG": m.Admin, "KASIR": m.Kasir} {
@@ -229,7 +268,7 @@ func (a *App) DaftarkanModular(e *echo.Echo) {
 func (a *App) menuSaya(c echo.Context) error {
 	p := PegawaiMasuk(c)
 	rows, err := a.DB.QueryContext(c.Request().Context(), `
-		SELECT m.kode,m.label,m.ikon,m.path,m.urutan,COALESCE(m.kode_fitur,''),COALESCE(m.induk_kode,''),
+		SELECT m.kode,m.label,m.label_pendek,m.ikon,m.path,m.urutan,COALESCE(m.kode_fitur,''),COALESCE(m.induk_kode,''),
 		COALESCE(bool_or(pm.bisa_buat),false),COALESCE(bool_or(pm.bisa_baca),false),
 		COALESCE(bool_or(pm.bisa_ubah),false),COALESCE(bool_or(pm.bisa_hapus),false)
 		FROM menu m LEFT JOIN peran_menu pm ON pm.menu_kode=m.kode
@@ -239,34 +278,59 @@ func (a *App) menuSaya(c echo.Context) error {
 		return TulisGalat(c, err)
 	}
 	defer rows.Close()
-	data := []map[string]any{}
+	type barisMenu struct {
+		kode, label, labelPendek, ikon, path, fitur, induk string
+		urutan                                int
+		buat, bacaI, ubah, hapus              bool
+	}
+	semua := []barisMenu{}
 	for rows.Next() {
-		var kode, label, ikon, path, fitur, induk string
-		var urutan int
-		var buat, bacaI, ubah, hapus bool
-		if err := rows.Scan(&kode, &label, &ikon, &path, &urutan, &fitur, &induk, &buat, &bacaI, &ubah, &hapus); err != nil {
+		var b barisMenu
+		if err := rows.Scan(&b.kode, &b.label, &b.labelPendek, &b.ikon, &b.path, &b.urutan, &b.fitur, &b.induk, &b.buat, &b.bacaI, &b.ubah, &b.hapus); err != nil {
 			return TulisGalat(c, err)
 		}
-		if !a.FiturAktif(fitur) {
+		semua = append(semua, b)
+	}
+	if err := rows.Err(); err != nil {
+		return TulisGalat(c, err)
+	}
+	// Saring daun dulu: fitur paket dan, di P3, peran. Owner first.
+	daunLolos := map[string]bool{}
+	indukTerpakai := map[string]bool{}
+	for _, b := range semua {
+		if b.path == "" || !a.FiturAktif(b.fitur) {
 			continue
 		}
-		// Owner first: pemilik selalu semua menu. Penegakan peran hanya P3;
-		// di P1/P2 semua pegawai melihat menu paketnya.
-		if a.Config.Aktif(configloader.FiturHakAkses) && !p.PunyaPeran("PEMILIK") && !bacaI && !buat && !ubah && !hapus {
+		if a.Config.Aktif(configloader.FiturHakAkses) && !p.PunyaPeran("PEMILIK") && !b.bacaI && !b.buat && !b.ubah && !b.hapus {
 			continue
 		}
-		if p.PunyaPeran("PEMILIK") {
+		daunLolos[b.kode] = true
+		if b.induk != "" {
+			indukTerpakai[b.induk] = true
+		}
+	}
+	data := []map[string]any{}
+	for _, b := range semua {
+		adalahInduk := b.path == ""
+		if adalahInduk && !indukTerpakai[b.kode] {
+			continue
+		}
+		if !adalahInduk && !daunLolos[b.kode] {
+			continue
+		}
+		buat, bacaI, ubah, hapus := b.buat, b.bacaI, b.ubah, b.hapus
+		if p.PunyaPeran("PEMILIK") && !adalahInduk {
 			buat, bacaI, ubah, hapus = true, true, true, true
 		}
 		var indukAny, fiturAny any
-		if induk != "" {
-			indukAny = induk
+		if b.induk != "" {
+			indukAny = b.induk
 		}
-		if fitur != "" {
-			fiturAny = fitur
+		if b.fitur != "" {
+			fiturAny = b.fitur
 		}
-		data = append(data, map[string]any{"kode": kode, "label": label, "ikon": ikon, "path": path,
-			"urutan": urutan, "kodeFitur": fiturAny, "indukKode": indukAny,
+		data = append(data, map[string]any{"kode": b.kode, "label": b.label, "labelPendek": b.labelPendek, "ikon": b.ikon, "path": b.path,
+			"urutan": b.urutan, "kodeFitur": fiturAny, "indukKode": indukAny, "induk": adalahInduk,
 			"izin": map[string]bool{"bisaBuat": buat, "bisaBaca": bacaI, "bisaUbah": ubah, "bisaHapus": hapus}})
 	}
 	return c.JSON(http.StatusOK, map[string]any{"data": data})
@@ -278,7 +342,7 @@ func (a *App) daftarPeranMenu(c echo.Context) error {
 		COALESCE(pm.bisa_buat,false),COALESCE(pm.bisa_baca,false),COALESCE(pm.bisa_ubah,false),COALESCE(pm.bisa_hapus,false)
 		FROM peran pr CROSS JOIN menu m LEFT JOIN peran_menu pm
 		  ON pm.peran_kode=pr.kode AND pm.menu_kode=m.kode
-		WHERE m.aktif ORDER BY pr.urutan,m.urutan`)
+		WHERE m.aktif AND m.path<>'' ORDER BY pr.urutan,m.urutan`)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
@@ -339,9 +403,13 @@ func (a *App) ubahPeranMenu(c echo.Context) error {
 	err := a.DalamTransaksi(ctx, func(tx *sql.Tx) error {
 		for _, it := range req.Menu {
 			var fitur sql.NullString
-			err := tx.QueryRowContext(ctx, `SELECT kode_fitur FROM menu WHERE kode=$1 AND aktif`, it.Kode).Scan(&fitur)
+			var pathMenu string
+			err := tx.QueryRowContext(ctx, `SELECT kode_fitur,path FROM menu WHERE kode=$1 AND aktif`, it.Kode).Scan(&fitur, &pathMenu)
 			if err == sql.ErrNoRows {
 				return Validasi("menu %s tidak dikenal", it.Kode)
+			}
+			if err == nil && pathMenu == "" {
+				return Validasi("menu %s adalah induk pengelompok, bukan halaman", it.Kode)
 			}
 			if err != nil {
 				return err
