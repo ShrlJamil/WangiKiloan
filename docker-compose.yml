@@ -6,11 +6,11 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-wangikiloan}
-      POSTGRES_USER: ${POSTGRES_USER:-wangikiloan}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}
       # Kata sandi bawaan hanya untuk lokal. Di Railway nanti nilainya
       # datang dari variabel lingkungan layanan, bukan dari berkas ini.
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wangikiloan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
@@ -30,8 +30,8 @@ services:
       # Konfigurasi produk dipilih pengembang sebelum deploy lewat berkas
       # ini, bukan lewat menu di aplikasi. Ganti nilainya di .env untuk
       # berpindah P1 Dasar, P2 Standar, atau P3 Lengkap.
-      PRODUCT_CONFIG: ${PRODUCT_CONFIG:-/app/config/p1-dasar.json}
-      DATABASE_URL: postgres://${POSTGRES_USER:-wangikiloan}:${POSTGRES_PASSWORD:-wangikiloan}@postgres:5432/${POSTGRES_DB:-wangikiloan}?sslmode=disable
+      PRODUCT_CONFIG: ${PRODUCT_CONFIG:?PRODUCT_CONFIG is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}
+      DATABASE_URL: postgres://${POSTGRES_USER:?POSTGRES_USER is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}@postgres:5432/${POSTGRES_DB:?POSTGRES_DB is missing or empty. Create the .env file first by running cp .env.example .env then fill it in and run docker compose up --build -d again}?sslmode=disable
       PORT: "8080"
       # Seed data demo idempotent sesudah migrasi, sebelum server listen.
       # Nyalakan di lokal dan konfigurasi live demo, matikan di tempat lain.

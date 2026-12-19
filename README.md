@@ -37,19 +37,20 @@ cd WangiKiloan
 
 ```sh
 cp .env.example .env
-./scripts/start.sh --build -d
+docker compose up --build -d
 docker compose ps
 docker compose logs -f backend
 ```
 
-`scripts/start.sh` memeriksa `.env` lebih dulu sebelum Compose naik.
-Bila `.env` belum ada, skrip menampilkan perintah membuatnya dan
-berhenti. Bila isinya belum lengkap, skrip menyebutkan variabel yang
-masih kosong satu per satu. Isi wajibnya `PRODUCT_CONFIG`,
-`POSTGRES_DB`, `POSTGRES_USER`, dan `POSTGRES_PASSWORD`, ditambah
-`SEED_DEMO_PASSWORD` bila `SEED_DEMO=true`, serta `OWNER_PASSWORD`
-minimal 8 karakter bila `OWNER_USERNAME` diisi. Argumen sesudah nama
-skrip diteruskan ke `docker compose up`. Berkas `.env` jangan pernah
+Pengecekan `.env` berjalan di dalam Docker, tidak ada skrip terpisah.
+Bila `.env` belum ada atau isinya belum lengkap, `docker compose up`
+berhenti dengan pesan yang menyebut variabel yang kurang dan
+mengarahkan membuat `.env` dari `.env.example`. Isi wajibnya
+`PRODUCT_CONFIG`, `POSTGRES_DB`, `POSTGRES_USER`, dan
+`POSTGRES_PASSWORD`, ditambah `SEED_DEMO_PASSWORD` bila
+`SEED_DEMO=true`, serta `OWNER_PASSWORD` minimal 8 karakter bila
+`OWNER_USERNAME` diisi, yang terakhir diperiksa entrypoint backend di
+dalam kontainer sebelum migrasi. Berkas `.env` jangan pernah
 di-commit.
 
 Sesudah log backend menunjukkan server siap, periksa dari terminal lain:
@@ -122,90 +123,6 @@ curl http://localhost:8080/api/config
 Seed data fitur paket yang baru aktif ikut terisi saat backend start itu,
 karena isi seed mengikuti konfigurasi produk. Pemilihan fitur tetap
 keputusan pengembang sebelum deploy, tidak ada toggle di UI.
-
-### Pengembangan harian
-
-```sh
-docker compose up -d
-docker compose ps
-docker compose logs -f backend frontend
-docker compose restart backend
-docker compose exec backend go test ./...
-docker compose exec backend go vet ./...
-docker compose exec frontend npm run lint
-docker compose exec postgres psql -U wangikiloan -d wangikiloan
-```
-
-Perubahan frontend langsung hot reload. Perubahan backend perlu
-`docker compose restart backend` karena backend dijalankan lewat
-entrypoint tanpa watcher.
-
-### Mode mirip produksi
-
-Tanpa override pengembangan, memakai image hasil build seperti deploy:
-
-```sh
-docker compose -f docker-compose.yml up --build -d
-docker compose -f docker-compose.yml ps
-docker compose -f docker-compose.yml exec backend /app/wangikiloan seed --demo
-docker compose -f docker-compose.yml down
-```
-
-### Berhenti dan reset
-
-```sh
-docker compose down
-```
-
-Data PostgreSQL tetap tersimpan di volume. Reset total sampai basis data
-kosong, migrasi dan seed akan mengisi ulang pada `up` berikutnya:
-
-```sh
-docker compose down -v
-docker compose up --build -d
-```
-
-`down -v` menghapus seluruh data lokal, pakai hanya kalau memang mau mulai
-dari bersih.
-
-### Masalah yang sering muncul
-
-Port bentrok dengan layanan lain di laptop: ubah `FRONTEND_PORT`,
-`BACKEND_PORT`, atau `POSTGRES_PORT` di `.env`, lalu `docker compose up -d`.
-Kalau `BACKEND_PORT` berubah, samakan `NEXT_PUBLIC_API_URL` dengannya dan
-build ulang frontend, karena nilai itu tertanam saat build:
-
-```sh
-docker compose up --build -d frontend
-```
-
-Backend berstatus unhealthy: lihat penyebabnya di log, biasanya migrasi
-gagal atau `PRODUCT_CONFIG` menunjuk berkas yang tidak ada.
-
-```sh
-docker compose logs backend
-```
-
-### Syarat supaya bisa jalan, untuk iterasi 1
-
-Compose ini belum bisa `up` sebelum kode minimalnya ada:
-
-- Backend: `go.mod`, `go.sum`, dan `main.go` di folder `backend/`. Server
-  membaca `PORT`, `DATABASE_URL`, `PRODUCT_CONFIG`, `SEED_DEMO`,
-  `SEED_DEMO_PASSWORD`, dan `OWNER_USERNAME`/`OWNER_PASSWORD`/
-  `OWNER_NAMA`, menjalankan migrasi goose dari
-  `backend/migrations/` lewat `entrypoint.sh`, mendukung mode
-  `migrate`, `seed`, dan `serve`, serta menyediakan
-  `GET /healthz` yang membalas 200 untuk healthcheck dan `GET /api/config`
-  untuk menunjukkan konfigurasi aktif.
-- Frontend: `package.json` dan `package-lock.json` dengan skrip `dev`,
-  `build`, `start`, dan `lint`, `next.config` dengan
-  `output: "standalone"`, dan folder `public/` yang boleh hanya berisi
-  `.gitkeep`.
-
-Fetch sisi server frontend memakai `API_INTERNAL_URL` yang menunjuk
-backend lewat jaringan Compose, sedangkan browser memakai
-`NEXT_PUBLIC_API_URL`.
 
 ## Anggota Kelompok 5
 

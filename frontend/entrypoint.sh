@@ -1,12 +1,12 @@
 #!/bin/sh
-# Entrypoint frontend WangiKiloan: persiapan minimal, lalu server
-# Next.js standalone. Mode pengembangan tetap next dev lewat override
-# Compose dan tidak memakai berkas ini.
+# WangiKiloan frontend entrypoint: minimal preparation, then the
+# Next.js standalone server. Development mode still runs next dev
+# through the Compose override and does not use this file.
 set -eu
 
 if [ "$#" -gt 0 ]; then
   exec "$@"
 fi
 
-echo "[entrypoint] memulai server frontend di port ${PORT:-3000}..."
+echo "[entrypoint] starting the frontend server on port ${PORT:-3000}..."
 exec node server.js
