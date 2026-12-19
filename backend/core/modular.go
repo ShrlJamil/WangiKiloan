@@ -1,0 +1,650 @@
+package core
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+
+	"github.com/labstack/echo/v4"
+
+	configloader "wangikiloan/backend/config-loader"
+)
+
+//go:embed data/wilayah-jawa-barat.json
+var datasetWilayah []byte
+
+type DeklarasiMenu struct {
+	Kode, Label, Ikon, Path, Fitur string
+	Urutan                         int
+	Admin, Kasir                   [4]bool // buat, baca, ubah, hapus
+}
+
+var penuh = [4]bool{true, true, true, true}
+var baca = [4]bool{false, true, false, false}
+var kelola = [4]bool{true, true, true, false}
+var tanpa = [4]bool{}
+
+var DaftarMenu = []DeklarasiMenu{
+	{"transaksi", "Transaksi", "receipt", "/transaksi", "", 10, penuh, kelola},
+	{"pengambilan", "Pengambilan", "package-check", "/pengambilan", "", 20, penuh, kelola},
+	{"pelanggan", "Pelanggan", "users", "/pelanggan", "", 30, penuh, kelola},
+	{"layanan", "Layanan dan Tarif", "tags", "/layanan", "", 40, penuh, baca},
+	{"laporan-harian", "Laporan Harian", "chart", "/laporan/harian", "", 50, baca, baca},
+	{"pegawai", "Pegawai", "id-card", "/pegawai", "", 60, kelola, tanpa},
+	{"promo-voucher", "Promo dan Voucher", "ticket", "/promo", configloader.FiturPromoVoucher, 70, penuh, baca},
+	{"paket-langganan", "Paket Langganan", "wallet", "/langganan", configloader.FiturPaketLangganan, 80, penuh, kelola},
+	{"antar-jemput", "Antar Jemput", "truck", "/antar-jemput", configloader.FiturAntarJemput, 90, penuh, kelola},
+	{"cabang", "Cabang", "store", "/cabang", configloader.FiturBanyakCabang, 100, kelola, tanpa},
+	{"absensi-komisi", "Absensi dan Komisi", "calendar-check", "/absensi", configloader.FiturAbsensiKomisi, 110, penuh, [4]bool{true, true, false, false}},
+	{"stok-bahan", "Stok Bahan", "boxes", "/stok", configloader.FiturStokBahan, 120, penuh, [4]bool{false, true, true, false}},
+	{"program-loyalitas", "Program Loyalitas", "star", "/loyalitas", configloader.FiturLoyalitas, 130, penuh, baca},
+	{"pengingat", "Pengingat Pelanggan", "bell", "/pengingat", configloader.FiturPengingat, 140, penuh, [4]bool{false, true, true, false}},
+	{"laporan-lanjutan", "Laporan Bisnis", "chart-line", "/laporan/bisnis", configloader.FiturLaporanLanjutan, 150, baca, tanpa},
+	{"pengaturan", "Pengaturan Gerai", "settings", "/pengaturan", "", 160, tanpa, tanpa},
+	{"peran-menu", "Peran dan Menu", "shield", "/pengaturan/peran-menu", "", 170, tanpa, tanpa},
+	{"log-audit", "Log Audit", "history", "/pengaturan/audit", "", 180, tanpa, tanpa},
+}
+
+type DeklarasiPengaturan struct {
+	Kunci, Label, Tipe, Grup, Fitur string
+	Bawaan                          any
+}
+
+var DaftarPengaturan = []DeklarasiPengaturan{
+	{"gerai.nama", "Nama Gerai", "teks", "Gerai", "", "WangiKiloan"},
+	{"transfer.namaBank", "Nama Bank", "teks", "Transfer", configloader.FiturTransfer, ""},
+	{"transfer.nomorRekening", "Nomor Rekening", "teks", "Transfer", configloader.FiturTransfer, ""},
+	{"transfer.atasNamaRekening", "Atas Nama Rekening", "teks", "Transfer", configloader.FiturTransfer, ""},
+	{"qris.gambar", "Gambar QRIS", "gambar", "QRIS", configloader.FiturQris, ""},
+	{"whatsapp.templatSiapDiambil", "Templat WhatsApp Siap Diambil", "teks-panjang", "WhatsApp", configloader.FiturWhatsapp, "Halo {nama}, cucian Anda dengan nomor nota {nomorNota} sudah siap diambil. Sisa tagihan {sisaTagihan}. Lacak status cucian Anda di {tautanPelacakan}"},
+	{"pengingat.batasHari", "Batas Hari Pengingat", "angka", "Pengingat", configloader.FiturPengingat, 3},
+	{"komisi.persen", "Persen Komisi", "angka", "Komisi", configloader.FiturAbsensiKomisi, 5},
+}
+
+func (a *App) FiturAktif(fitur string) bool { return fitur == "" || a.Config.Aktif(fitur) }
+
+// SeedDasar berjalan tiap start: peran, menu, peran_menu bawaan yang belum
+// ada, pengaturan bawaan, dan subpohon wilayah provinsi terkunci.
+// Ia tidak menimpa label/urutan/aktif menu dan hasil checklist owner.
+func SeedDasar(ctx context.Context, db *sql.DB) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, r := range []struct {
+		kode, nama, desk string
+		urutan           int
+	}{
+		{"PEMILIK", "Pemilik", "Semua menu, checklist peran menu hanya di owner", 1},
+		{"ADMIN_CABANG", "Admin Cabang", "Mengelola cabang sendiri", 2},
+		{"KASIR", "Kasir", "Operasional transaksi dan pembayaran", 3},
+	} {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO peran(kode,nama,deskripsi,urutan) VALUES($1,$2,$3,$4)
+			ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama,deskripsi=EXCLUDED.deskripsi,urutan=EXCLUDED.urutan`,
+			r.kode, r.nama, r.desk, r.urutan); err != nil {
+			return err
+		}
+	}
+	for _, m := range DaftarMenu {
+		var fitur any
+		if m.Fitur != "" {
+			fitur = m.Fitur
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,ikon,path,urutan,kode_fitur)
+			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(kode) DO UPDATE SET
+			ikon=EXCLUDED.ikon,path=EXCLUDED.path,kode_fitur=EXCLUDED.kode_fitur`,
+			m.Kode, m.Label, m.Ikon, m.Path, m.Urutan, fitur); err != nil {
+			return err
+		}
+		for peran, izin := range map[string][4]bool{"PEMILIK": penuh, "ADMIN_CABANG": m.Admin, "KASIR": m.Kasir} {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO peran_menu(peran_kode,menu_kode,bisa_buat,bisa_baca,bisa_ubah,bisa_hapus)
+				VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+				peran, m.Kode, izin[0], izin[1], izin[2], izin[3]); err != nil {
+				return err
+			}
+		}
+	}
+	for _, p := range DaftarPengaturan {
+		b, _ := json.Marshal(p.Bawaan)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO pengaturan(kunci,nilai) VALUES($1,$2) ON CONFLICT DO NOTHING`, p.Kunci, b); err != nil {
+			return err
+		}
+	}
+	// Wilayah: hanya seed bila subpohon belum lengkap.
+	var jumlah int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM wilayah WHERE kode='32' OR kode LIKE '32.%'`).Scan(&jumlah); err != nil {
+		return err
+	}
+	var ds struct {
+		Wilayah [][]string `json:"wilayah"`
+	}
+	if err := json.Unmarshal(datasetWilayah, &ds); err != nil {
+		return err
+	}
+	if jumlah < len(ds.Wilayah) {
+		stmt, err := tx.PrepareContext(ctx, `INSERT INTO wilayah(kode,nama,tingkat,kode_induk)
+			VALUES($1,$2,$3,NULLIF($4,'')) ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama`)
+		if err != nil {
+			return err
+		}
+		for _, r := range ds.Wilayah {
+			if _, err := stmt.ExecContext(ctx, r[0], r[1], r[2], r[3]); err != nil {
+				stmt.Close()
+				return err
+			}
+		}
+		stmt.Close()
+	}
+	return tx.Commit()
+}
+
+func (a *App) Audit(ctx context.Context, pegawaiID int64, aksi, entitas, entitasID string, sebelum, sesudah any) {
+	b1, _ := json.Marshal(sebelum)
+	b2, _ := json.Marshal(sesudah)
+	var pid any
+	if pegawaiID > 0 {
+		pid = pegawaiID
+	}
+	_, _ = a.DB.ExecContext(ctx, `INSERT INTO log_audit(pegawai_id,aksi,entitas,entitas_id,sebelum,sesudah)
+		VALUES($1,$2,$3,$4,$5,$6)`, pid, aksi, entitas, entitasID, nullJSON(b1, sebelum), nullJSON(b2, sesudah))
+}
+func nullJSON(b []byte, v any) any {
+	if v == nil {
+		return nil
+	}
+	return b
+}
+
+func (a *App) NilaiPengaturan(ctx context.Context, kunci string) (json.RawMessage, bool) {
+	var raw []byte
+	if err := a.DB.QueryRowContext(ctx, `SELECT nilai FROM pengaturan WHERE kunci=$1`, kunci).Scan(&raw); err != nil {
+		for _, p := range DaftarPengaturan {
+			if p.Kunci == kunci {
+				b, _ := json.Marshal(p.Bawaan)
+				return b, true
+			}
+		}
+		return nil, false
+	}
+	return raw, true
+}
+func (a *App) PengaturanTeks(ctx context.Context, kunci string) string {
+	raw, _ := a.NilaiPengaturan(ctx, kunci)
+	var s string
+	_ = json.Unmarshal(raw, &s)
+	return s
+}
+func (a *App) PengaturanAngka(ctx context.Context, kunci string) float64 {
+	raw, _ := a.NilaiPengaturan(ctx, kunci)
+	var n float64
+	_ = json.Unmarshal(raw, &n)
+	return n
+}
+func (a *App) SimpanPengaturan(ctx context.Context, kunci string, nilai any, pegawaiID int64) error {
+	b, err := json.Marshal(nilai)
+	if err != nil {
+		return err
+	}
+	_, err = a.DB.ExecContext(ctx, `INSERT INTO pengaturan(kunci,nilai,diperbarui_oleh,diperbarui_pada)
+		VALUES($1,$2,$3,now()) ON CONFLICT(kunci) DO UPDATE SET nilai=EXCLUDED.nilai,
+		diperbarui_oleh=EXCLUDED.diperbarui_oleh,diperbarui_pada=now()`, kunci, b, pegawaiID)
+	return err
+}
+
+// ProvinsiTerkunci diturunkan dari alamat cabang pusat, bawaan Jawa Barat 32.
+func (a *App) ProvinsiTerkunci(ctx context.Context) string {
+	var kode string
+	err := a.DB.QueryRowContext(ctx, `WITH RECURSIVE rantai AS (
+		SELECT w.kode,w.tingkat,w.kode_induk FROM cabang c JOIN wilayah w ON w.kode=c.desa_kode
+		WHERE c.kode_cabang='PUSAT'
+		UNION ALL SELECT w.kode,w.tingkat,w.kode_induk FROM wilayah w JOIN rantai r ON w.kode=r.kode_induk)
+		SELECT kode FROM rantai WHERE tingkat='PROVINSI' LIMIT 1`).Scan(&kode)
+	if err != nil || kode == "" {
+		return "32"
+	}
+	return kode
+}
+
+func (a *App) DaftarkanModular(e *echo.Echo) {
+	masuk := e.Group("", a.WajibMasuk)
+	masuk.GET("/api/menu", a.menuSaya)
+	masuk.GET("/api/role-menus", a.daftarPeranMenu, a.WajibPemilik)
+	masuk.PUT("/api/role-menus/:peran", a.ubahPeranMenu, a.WajibPemilik)
+	masuk.POST("/api/role-menus/:peran/reset", a.resetPeranMenu, a.WajibPemilik)
+	masuk.GET("/api/pengaturan", a.daftarPengaturan)
+	masuk.PUT("/api/pengaturan/:kunci", a.ubahPengaturan, a.WajibPemilik)
+	masuk.GET("/api/wilayah", a.daftarWilayah)
+	masuk.GET("/api/wilayah/cari", a.cariWilayah)
+	masuk.GET("/api/audit-logs", a.daftarAudit, a.WajibPemilik)
+	masuk.POST("/api/attachments", a.buatLampiran)
+	masuk.GET("/api/attachments/:id", a.ambilLampiran)
+}
+
+func (a *App) menuSaya(c echo.Context) error {
+	p := PegawaiMasuk(c)
+	rows, err := a.DB.QueryContext(c.Request().Context(), `
+		SELECT m.kode,m.label,m.ikon,m.path,m.urutan,COALESCE(m.kode_fitur,''),COALESCE(m.induk_kode,''),
+		COALESCE(bool_or(pm.bisa_buat),false),COALESCE(bool_or(pm.bisa_baca),false),
+		COALESCE(bool_or(pm.bisa_ubah),false),COALESCE(bool_or(pm.bisa_hapus),false)
+		FROM menu m LEFT JOIN peran_menu pm ON pm.menu_kode=m.kode
+		  AND pm.peran_kode IN (SELECT peran_kode FROM peran_pegawai WHERE pegawai_id=$1)
+		WHERE m.aktif GROUP BY m.kode ORDER BY m.urutan,m.label`, p.ID)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() {
+		var kode, label, ikon, path, fitur, induk string
+		var urutan int
+		var buat, bacaI, ubah, hapus bool
+		if err := rows.Scan(&kode, &label, &ikon, &path, &urutan, &fitur, &induk, &buat, &bacaI, &ubah, &hapus); err != nil {
+			return TulisGalat(c, err)
+		}
+		if !a.FiturAktif(fitur) {
+			continue
+		}
+		// Owner first: pemilik selalu semua menu. Penegakan peran hanya P3;
+		// di P1/P2 semua pegawai melihat menu paketnya.
+		if a.Config.Aktif(configloader.FiturHakAkses) && !p.PunyaPeran("PEMILIK") && !bacaI && !buat && !ubah && !hapus {
+			continue
+		}
+		if p.PunyaPeran("PEMILIK") {
+			buat, bacaI, ubah, hapus = true, true, true, true
+		}
+		var indukAny, fiturAny any
+		if induk != "" {
+			indukAny = induk
+		}
+		if fitur != "" {
+			fiturAny = fitur
+		}
+		data = append(data, map[string]any{"kode": kode, "label": label, "ikon": ikon, "path": path,
+			"urutan": urutan, "kodeFitur": fiturAny, "indukKode": indukAny,
+			"izin": map[string]bool{"bisaBuat": buat, "bisaBaca": bacaI, "bisaUbah": ubah, "bisaHapus": hapus}})
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": data})
+}
+
+func (a *App) daftarPeranMenu(c echo.Context) error {
+	rows, err := a.DB.QueryContext(c.Request().Context(), `
+		SELECT pr.kode,pr.nama,m.kode,m.label,COALESCE(m.kode_fitur,''),m.urutan,
+		COALESCE(pm.bisa_buat,false),COALESCE(pm.bisa_baca,false),COALESCE(pm.bisa_ubah,false),COALESCE(pm.bisa_hapus,false)
+		FROM peran pr CROSS JOIN menu m LEFT JOIN peran_menu pm
+		  ON pm.peran_kode=pr.kode AND pm.menu_kode=m.kode
+		WHERE m.aktif ORDER BY pr.urutan,m.urutan`)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	defer rows.Close()
+	peranMap := map[string]map[string]any{}
+	urutanPeran := []string{}
+	for rows.Next() {
+		var pk, pn, mk, ml, fitur string
+		var urutan int
+		var b, r, u, h bool
+		if err := rows.Scan(&pk, &pn, &mk, &ml, &fitur, &urutan, &b, &r, &u, &h); err != nil {
+			return TulisGalat(c, err)
+		}
+		if !a.FiturAktif(fitur) {
+			continue
+		}
+		if _, ok := peranMap[pk]; !ok {
+			peranMap[pk] = map[string]any{"kode": pk, "nama": pn, "terkunci": pk == "PEMILIK", "menu": []map[string]any{}}
+			urutanPeran = append(urutanPeran, pk)
+		}
+		if pk == "PEMILIK" {
+			b, r, u, h = true, true, true, true
+		}
+		peranMap[pk]["menu"] = append(peranMap[pk]["menu"].([]map[string]any),
+			map[string]any{"kode": mk, "label": ml, "urutan": urutan, "bisaBuat": b, "bisaBaca": r, "bisaUbah": u, "bisaHapus": h})
+	}
+	data := []map[string]any{}
+	for _, k := range urutanPeran {
+		data = append(data, peranMap[k])
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": data})
+}
+
+type itemChecklist struct {
+	Kode      string `json:"kode"`
+	BisaBuat  bool   `json:"bisaBuat"`
+	BisaBaca  bool   `json:"bisaBaca"`
+	BisaUbah  bool   `json:"bisaUbah"`
+	BisaHapus bool   `json:"bisaHapus"`
+}
+
+func (a *App) ubahPeranMenu(c echo.Context) error {
+	peran := strings.ToUpper(c.Param("peran"))
+	if peran == "PEMILIK" {
+		return TulisGalat(c, Validasi("peran PEMILIK terkunci, semua menu selalu milik owner"))
+	}
+	var req struct {
+		Menu []itemChecklist `json:"menu"`
+	}
+	if err := BindJSON(c, &req); err != nil {
+		return TulisGalat(c, err)
+	}
+	ctx := c.Request().Context()
+	var ada int
+	if err := a.DB.QueryRowContext(ctx, `SELECT count(*) FROM peran WHERE kode=$1`, peran).Scan(&ada); err != nil || ada == 0 {
+		return TulisGalat(c, TidakDitemukan("peran"))
+	}
+	err := a.DalamTransaksi(ctx, func(tx *sql.Tx) error {
+		for _, it := range req.Menu {
+			var fitur sql.NullString
+			err := tx.QueryRowContext(ctx, `SELECT kode_fitur FROM menu WHERE kode=$1 AND aktif`, it.Kode).Scan(&fitur)
+			if err == sql.ErrNoRows {
+				return Validasi("menu %s tidak dikenal", it.Kode)
+			}
+			if err != nil {
+				return err
+			}
+			if fitur.Valid && !a.Config.Aktif(fitur.String) && (it.BisaBuat || it.BisaBaca || it.BisaUbah || it.BisaHapus) {
+				return Validasi("menu %s fiturnya tidak aktif di paket ini", it.Kode)
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO peran_menu(peran_kode,menu_kode,bisa_buat,bisa_baca,bisa_ubah,bisa_hapus)
+				VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(peran_kode,menu_kode) DO UPDATE SET
+				bisa_buat=EXCLUDED.bisa_buat,bisa_baca=EXCLUDED.bisa_baca,bisa_ubah=EXCLUDED.bisa_ubah,bisa_hapus=EXCLUDED.bisa_hapus`,
+				peran, it.Kode, it.BisaBuat, it.BisaBaca, it.BisaUbah, it.BisaHapus); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	a.Audit(ctx, PegawaiMasuk(c).ID, "UBAH", "peran_menu", peran, nil, req.Menu)
+	return c.JSON(http.StatusOK, map[string]any{"peran": peran, "pesan": "checklist peran menu diperbarui"})
+}
+
+func (a *App) resetPeranMenu(c echo.Context) error {
+	peran := strings.ToUpper(c.Param("peran"))
+	if peran == "PEMILIK" {
+		return TulisGalat(c, Validasi("peran PEMILIK terkunci"))
+	}
+	ctx := c.Request().Context()
+	for _, m := range DaftarMenu {
+		izin := tanpa
+		if peran == "ADMIN_CABANG" {
+			izin = m.Admin
+		} else if peran == "KASIR" {
+			izin = m.Kasir
+		} else {
+			return TulisGalat(c, TidakDitemukan("peran"))
+		}
+		if _, err := a.DB.ExecContext(ctx, `INSERT INTO peran_menu(peran_kode,menu_kode,bisa_buat,bisa_baca,bisa_ubah,bisa_hapus)
+			VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(peran_kode,menu_kode) DO UPDATE SET
+			bisa_buat=EXCLUDED.bisa_buat,bisa_baca=EXCLUDED.bisa_baca,bisa_ubah=EXCLUDED.bisa_ubah,bisa_hapus=EXCLUDED.bisa_hapus`,
+			peran, m.Kode, izin[0], izin[1], izin[2], izin[3]); err != nil {
+			return TulisGalat(c, err)
+		}
+	}
+	a.Audit(ctx, PegawaiMasuk(c).ID, "RESET", "peran_menu", peran, nil, nil)
+	return c.JSON(http.StatusOK, map[string]any{"peran": peran, "pesan": "checklist dikembalikan ke bawaan"})
+}
+
+func (a *App) daftarPengaturan(c echo.Context) error {
+	data := []map[string]any{}
+	for _, p := range DaftarPengaturan {
+		if !a.FiturAktif(p.Fitur) {
+			continue
+		}
+		raw, _ := a.NilaiPengaturan(c.Request().Context(), p.Kunci)
+		var nilai any
+		_ = json.Unmarshal(raw, &nilai)
+		data = append(data, map[string]any{"kunci": p.Kunci, "label": p.Label, "tipe": p.Tipe,
+			"grup": p.Grup, "nilai": nilai, "bawaan": p.Bawaan})
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": data})
+}
+
+func (a *App) ubahPengaturan(c echo.Context) error {
+	kunci := c.Param("kunci")
+	var deklarasi *DeklarasiPengaturan
+	for i := range DaftarPengaturan {
+		if DaftarPengaturan[i].Kunci == kunci {
+			deklarasi = &DaftarPengaturan[i]
+		}
+	}
+	if deklarasi == nil {
+		return TulisGalat(c, Validasi("kunci pengaturan %s tidak terdeklarasi", kunci))
+	}
+	if !a.FiturAktif(deklarasi.Fitur) {
+		return TulisGalat(c, Validasi("pengaturan %s modulnya tidak aktif di paket ini", kunci))
+	}
+	var req struct {
+		Nilai any `json:"nilai"`
+	}
+	if err := BindJSON(c, &req); err != nil {
+		return TulisGalat(c, err)
+	}
+	switch deklarasi.Tipe {
+	case "angka":
+		n, ok := req.Nilai.(float64)
+		if !ok {
+			return TulisGalat(c, Validasi("nilai %s harus angka", kunci))
+		}
+		if kunci == "pengingat.batasHari" && (n < 1 || n != float64(int(n))) {
+			return TulisGalat(c, Validasi("batas hari pengingat harus bilangan bulat positif"))
+		}
+		if kunci == "komisi.persen" && (n < 0 || n > 100) {
+			return TulisGalat(c, Validasi("persen komisi harus antara 0 dan 100"))
+		}
+	default:
+		if _, ok := req.Nilai.(string); !ok {
+			return TulisGalat(c, Validasi("nilai %s harus teks", kunci))
+		}
+	}
+	ctx := c.Request().Context()
+	sebelum, _ := a.NilaiPengaturan(ctx, kunci)
+	if err := a.SimpanPengaturan(ctx, kunci, req.Nilai, PegawaiMasuk(c).ID); err != nil {
+		return TulisGalat(c, err)
+	}
+	a.Audit(ctx, PegawaiMasuk(c).ID, "UBAH", "pengaturan", kunci, json.RawMessage(sebelum), req.Nilai)
+	return c.JSON(http.StatusOK, map[string]any{"kunci": kunci, "nilai": req.Nilai})
+}
+
+func wilayahJSON(rows *sql.Rows) ([]map[string]any, error) {
+	data := []map[string]any{}
+	for rows.Next() {
+		var kode, nama, tingkat string
+		var induk sql.NullString
+		if err := rows.Scan(&kode, &nama, &tingkat, &induk); err != nil {
+			return nil, err
+		}
+		var indukAny any
+		if induk.Valid {
+			indukAny = induk.String
+		}
+		data = append(data, map[string]any{"kode": kode, "nama": nama, "tingkat": tingkat, "kodeInduk": indukAny})
+	}
+	return data, rows.Err()
+}
+func (a *App) daftarWilayah(c echo.Context) error {
+	ctx := c.Request().Context()
+	induk := c.QueryParam("induk")
+	if induk == "" {
+		induk = a.ProvinsiTerkunci(ctx)
+	}
+	rows, err := a.DB.QueryContext(ctx, `SELECT kode,nama,tingkat,kode_induk FROM wilayah
+		WHERE kode_induk=$1 ORDER BY nama`, induk)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	defer rows.Close()
+	data, err := wilayahJSON(rows)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": a.ProvinsiTerkunci(ctx), "induk": induk, "data": data})
+}
+func (a *App) cariWilayah(c echo.Context) error {
+	q := strings.TrimSpace(c.QueryParam("q"))
+	if len(q) < 3 {
+		return TulisGalat(c, Validasi("kata pencarian wilayah minimal 3 huruf"))
+	}
+	prov := a.ProvinsiTerkunci(c.Request().Context())
+	rows, err := a.DB.QueryContext(c.Request().Context(), `SELECT kode,nama,tingkat,kode_induk FROM wilayah
+		WHERE (kode=$1 OR kode LIKE $1||'.%') AND tingkat IN ('KECAMATAN','DESA_KELURAHAN')
+		AND lower(nama) LIKE '%'||lower($2)||'%' ORDER BY tingkat,nama LIMIT 20`, prov, q)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	defer rows.Close()
+	data, err := wilayahJSON(rows)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": prov, "data": data})
+}
+
+// ValidasiDesa memastikan desa ada dan rantainya sampai provinsi terkunci.
+func (a *App) ValidasiDesa(ctx context.Context, desaKode string) error {
+	var tingkat, provinsi string
+	err := a.DB.QueryRowContext(ctx, `WITH RECURSIVE rantai AS (
+		SELECT kode,tingkat,kode_induk FROM wilayah WHERE kode=$1
+		UNION ALL SELECT w.kode,w.tingkat,w.kode_induk FROM wilayah w JOIN rantai r ON w.kode=r.kode_induk)
+		SELECT (SELECT tingkat FROM rantai WHERE kode=$1),
+		       COALESCE((SELECT kode FROM rantai WHERE tingkat='PROVINSI' LIMIT 1),'')`, desaKode).Scan(&tingkat, &provinsi)
+	if err != nil || tingkat != "DESA_KELURAHAN" {
+		return Validasi("kode desa %s tidak dikenal", desaKode)
+	}
+	if provinsi != a.ProvinsiTerkunci(ctx) {
+		return Validasi("desa %s di luar provinsi terkunci %s", desaKode, a.ProvinsiTerkunci(ctx))
+	}
+	return nil
+}
+
+func (a *App) TeksWilayah(ctx context.Context, desaKode string) string {
+	if desaKode == "" {
+		return ""
+	}
+	rows, err := a.DB.QueryContext(ctx, `WITH RECURSIVE rantai AS (
+		SELECT kode,nama,tingkat,kode_induk,0 AS jarak FROM wilayah WHERE kode=$1
+		UNION ALL SELECT w.kode,w.nama,w.tingkat,w.kode_induk,r.jarak+1 FROM wilayah w JOIN rantai r ON w.kode=r.kode_induk)
+		SELECT nama FROM rantai WHERE tingkat<>'PROVINSI' ORDER BY jarak`, desaKode)
+	if err != nil {
+		return ""
+	}
+	defer rows.Close()
+	bagian := []string{}
+	for rows.Next() {
+		var nama string
+		if rows.Scan(&nama) == nil {
+			bagian = append(bagian, nama)
+		}
+	}
+	return strings.Join(bagian, ", ")
+}
+
+func (a *App) daftarAudit(c echo.Context) error {
+	rows, err := a.DB.QueryContext(c.Request().Context(), `SELECT l.id,COALESCE(p.nama,''),l.aksi,l.entitas,
+		l.entitas_id,l.sebelum,l.sesudah,l.dibuat_pada FROM log_audit l
+		LEFT JOIN pegawai p ON p.id=l.pegawai_id ORDER BY l.id DESC LIMIT 100`)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() {
+		var id int64
+		var nama, aksi, entitas, entitasID string
+		var sebelum, sesudah []byte
+		var waktu sql.NullTime
+		if err := rows.Scan(&id, &nama, &aksi, &entitas, &entitasID, &sebelum, &sesudah, &waktu); err != nil {
+			return TulisGalat(c, err)
+		}
+		data = append(data, map[string]any{"id": id, "pegawai": nama, "aksi": aksi, "entitas": entitas,
+			"entitasId": entitasID, "sebelum": json.RawMessage(sebelum), "sesudah": json.RawMessage(sesudah),
+			"dibuatPada": WaktuJSONNull(waktu)})
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": data})
+}
+
+func (a *App) buatLampiran(c echo.Context) error {
+	var req struct {
+		Jenis         string `json:"jenis"`
+		PembayaranID  *int64 `json:"pembayaranId"`
+		ItemPakaianID *int64 `json:"itemPakaianId"`
+		NamaBerkas    string `json:"namaBerkas"`
+		DataURL       string `json:"dataUrl"`
+	}
+	if err := BindJSON(c, &req); err != nil {
+		return TulisGalat(c, err)
+	}
+	tipe := ""
+	for _, t := range []string{"image/png", "image/jpeg", "image/webp"} {
+		if strings.HasPrefix(req.DataURL, "data:"+t+";base64,") {
+			tipe = t
+		}
+	}
+	if tipe == "" {
+		return TulisGalat(c, Validasi("lampiran harus gambar PNG, JPEG, atau WebP sebagai data URL"))
+	}
+	isi, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(req.DataURL, "data:"+tipe+";base64,"))
+	if err != nil || len(isi) == 0 || len(isi) > 2*1024*1024 {
+		return TulisGalat(c, Validasi("ukuran lampiran harus antara 1 byte dan 2 MB"))
+	}
+	switch req.Jenis {
+	case "BUKTI_BAYAR":
+		if req.PembayaranID == nil {
+			return TulisGalat(c, Validasi("bukti bayar wajib pembayaranId"))
+		}
+	case "FOTO_ITEM":
+		if req.ItemPakaianID == nil {
+			return TulisGalat(c, Validasi("foto item wajib itemPakaianId"))
+		}
+	case "GAMBAR_QRIS", "LOGO_GERAI":
+	default:
+		return TulisGalat(c, Validasi("jenis lampiran tidak dikenal"))
+	}
+	var id int64
+	err = a.DB.QueryRowContext(c.Request().Context(), `INSERT INTO lampiran
+		(jenis,pembayaran_id,item_pakaian_id,nama_berkas,tipe_konten,ukuran_byte,data_url,pengunggah_id)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, req.Jenis, req.PembayaranID, req.ItemPakaianID,
+		req.NamaBerkas, tipe, len(isi), req.DataURL, PegawaiMasuk(c).ID).Scan(&id)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	if req.Jenis == "BUKTI_BAYAR" {
+		_, _ = a.DB.ExecContext(c.Request().Context(), `UPDATE pembayaran SET lampiran_id=$1 WHERE id=$2`, id, *req.PembayaranID)
+	}
+	return c.JSON(http.StatusCreated, map[string]any{"idLampiran": id, "jenis": req.Jenis,
+		"namaBerkas": req.NamaBerkas, "tipeKonten": tipe, "ukuranByte": len(isi)})
+}
+func (a *App) ambilLampiran(c echo.Context) error {
+	id, err := IDParam(c, "id")
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	var jenis, nama, tipe, dataURL string
+	var ukuran int64
+	err = a.DB.QueryRowContext(c.Request().Context(), `SELECT jenis,nama_berkas,tipe_konten,ukuran_byte,data_url
+		FROM lampiran WHERE id=$1`, id).Scan(&jenis, &nama, &tipe, &ukuran, &dataURL)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"idLampiran": id, "jenis": jenis, "namaBerkas": nama,
+		"tipeKonten": tipe, "ukuranByte": ukuran, "dataUrl": dataURL})
+}
+
+func CatatRiwayatStatus(ctx context.Context, tx *sql.Tx, transaksiID, pegawaiID int64, lama, baru, catatan string) error {
+	var pid any
+	if pegawaiID > 0 {
+		pid = pegawaiID
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO riwayat_status_transaksi
+		(transaksi_id,status_lama,status_baru,pegawai_id,catatan) VALUES($1,$2,$3,$4,$5)`,
+		transaksiID, lama, baru, pid, catatan)
+	return err
+}
+
+var _ = fmt.Sprintf

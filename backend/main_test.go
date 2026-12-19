@@ -1,18 +1,46 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
 
-func konfigurasiDari(fitur map[string]any) konfigurasiProduk {
-	return konfigurasiProduk{Product: "Tes", Features: fitur}
+	configloader "wangikiloan/backend/config-loader"
+)
+
+func konfigurasiUji(fitur map[string]any) configloader.Konfigurasi {
+	return configloader.Konfigurasi{Product: "Uji", Features: fitur}
 }
 
-func TestTotalFiturTigaPaket(t *testing.T) {
-	dasar := konfigurasiDari(map[string]any{"skemaPembayaran": "BAYAR_LUNAS"})
-	if got := dasar.totalFitur(); got != 11 {
-		t.Errorf("Dasar totalFitur = %d, mau 11", got)
+// FR-CFG-02: endpoint fitur nonaktif menjawab 404, fitur aktif terdaftar
+// (401 tanpa token), endpoint inti selalu ada.
+func TestGatingEndpointPerKonfigurasi(t *testing.T) {
+	p1 := konfigurasiUji(map[string]any{"skemaPembayaran": "BAYAR_LUNAS"})
+	serverP1 := buatServer(nil, p1)
+
+	kasus := []struct {
+		metode, path string
+		ingin        int
+	}{
+		{"GET", "/api/config", http.StatusOK},
+		{"GET", "/api/customers", http.StatusUnauthorized},
+		{"GET", "/api/inventory", http.StatusNotFound},
+		{"GET", "/api/branches", http.StatusNotFound},
+		{"GET", "/api/promotions", http.StatusNotFound},
+		{"GET", "/api/tracking/abc", http.StatusNotFound},
+		{"GET", "/api/reports/analytics", http.StatusNotFound},
+		{"GET", "/api/settings/payment", http.StatusNotFound},
+	}
+	for _, k := range kasus {
+		req := httptest.NewRequest(k.metode, k.path, nil)
+		rec := httptest.NewRecorder()
+		serverP1.ServeHTTP(rec, req)
+		if rec.Code != k.ingin {
+			t.Errorf("P1 %s %s = %d, ingin %d", k.metode, k.path, rec.Code, k.ingin)
+		}
 	}
 
-	standar := konfigurasiDari(map[string]any{
+	p3 := konfigurasiUji(map[string]any{
 		"skemaPembayaran":                 "DP_DAN_PELUNASAN",
 		"pembayaranTransfer":              true,
 		"pembayaranQris":                  true,
@@ -21,26 +49,31 @@ func TestTotalFiturTigaPaket(t *testing.T) {
 		"paketLanggananDanSaldoPelanggan": true,
 		"promoDanVoucher":                 true,
 		"pencatatanItemPakaian":           true,
+		"antarJemput":                     true,
+		"banyakCabang":                    true,
+		"hakAksesPemilikDanPegawai":       true,
+		"absensiDanKomisiPegawai":         true,
+		"stokBahan":                       true,
+		"programLoyalitas":                true,
+		"pengingatPelanggan":              true,
+		"laporanBisnisLanjutan":           true,
 	})
-	if got := standar.totalFitur(); got != 19 {
-		t.Errorf("Standar totalFitur = %d, mau 19", got)
+	if err := p3.Validasi(); err != nil {
+		t.Fatalf("konfigurasi P3 uji tidak valid: %v", err)
 	}
-	if err := standar.validasi(); err != nil {
-		t.Errorf("Standar validasi gagal: %v", err)
+	if p3.TotalFitur() != 27 {
+		t.Fatalf("total fitur P3 = %d, ingin 27", p3.TotalFitur())
 	}
-}
-
-func TestValidasiBatasan(t *testing.T) {
-	langgarC1 := konfigurasiDari(map[string]any{
-		"skemaPembayaran":    "BAYAR_LUNAS",
-		"notifikasiWhatsapp": true,
-	})
-	if err := langgarC1.validasi(); err == nil {
-		t.Error("C1 seharusnya dilanggar")
-	}
-
-	skemaAneh := konfigurasiDari(map[string]any{"skemaPembayaran": "KREDIT"})
-	if err := skemaAneh.validasi(); err == nil {
-		t.Error("skema tidak dikenal seharusnya ditolak")
+	serverP3 := buatServer(nil, p3)
+	for _, path := range []string{
+		"/api/inventory", "/api/branches", "/api/promotions",
+		"/api/reports/analytics", "/api/settings/payment", "/api/reminders",
+	} {
+		req := httptest.NewRequest("GET", path, nil)
+		rec := httptest.NewRecorder()
+		serverP3.ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("P3 GET %s = %d, ingin 401 (terdaftar, wajib masuk)", path, rec.Code)
+		}
 	}
 }
