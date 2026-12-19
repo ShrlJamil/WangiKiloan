@@ -1,76 +1,50 @@
 # Frontend WangiKiloan
 
-Next.js, React, TypeScript, CSS kustom. Bukan Tailwind. Tampilan awal
-diporting dari WangiKiloanDesign, mobile memakai bottom navbar.
-
-## Menjalankan
-
-Dari akar repo:
-
-```bash
-docker compose up --build -d
-```
-
-Frontend di http://localhost:3000, backend di http://localhost:8080.
-Akun demo pemilik kata sandi demo1234.
+Cara mengisi halaman frontend. Aturan tampilan dan perilaku agent ada
+di `AGENTS.md`, cara menjalankan sistem ada di `README.md` akar repo,
+kontrak endpoint ada di `docs/api.md`.
 
 ## Mengisi halaman menu
 
 Tiap menu punya folder route sendiri di `app/(app)/`, misalnya
-`app/(app)/transaksi/page.tsx`. Isi halaman itu, jangan mengubah kerangka
-di `components/AppShell.tsx` tanpa perlu. Menu sidebar dan bottom navbar
-dirender dari `GET /api/menu`, jadi jangan hardcode daftar menu di frontend.
+`app/(app)/transaksi/page.tsx`. Isi halaman itu, jangan mengubah
+kerangka `components/AppShell.tsx` tanpa perlu. Menu dirender dari
+API, jangan hardcode daftar menu.
 
-Komponen bersama yang sudah ada:
+Komponen bersama:
 
-- `components/EmptyPage.tsx`: `PageHeader` untuk judul dan aksi
-  kanan, `EmptyCard` untuk kartu isi.
+- `components/EmptyPage.tsx`: `PageHeader` judul dan aksi kanan,
+  `EmptyCard` kartu isi.
+- `components/Dropdown.tsx`: pilihan dengan prop `label`, `value`,
+  `options` berisi `{ value, label }`, dan `onSelect`. Klik luar dan
+  Escape menutup, panah atas bawah dan Enter memilih. Jangan memakai
+  `select` polos.
 - `components/Icon.tsx`: ikon dari nama ikon menu.
 - `lib/format.ts`: `formatRupiah`, `formatDate`, `formatDateTime`,
   `formatWeightKg`.
 
 ## Mengambil data
 
-Token login tersimpan di cookie httpOnly, browser tidak memegang token.
-Dari komponen client, panggil proxy:
+Dari komponen client panggil proxy, token cookie httpOnly diteruskan
+proxy ke backend:
 
 ```ts
 const response = await fetch("/api/proxy/transactions");
 const data = await response.json();
 ```
 
-Proxy meneruskan ke backend `/api/transactions` dengan token dari cookie.
-Path sesudah `/api/proxy/` sama persis dengan path endpoint di
-`docs/api.md` tanpa awalan `/api/`. Query string dan badan JSON diteruskan
-apa adanya. Jawaban 401 berarti sesi habis, arahkan ke `/login`.
-
-## Aturan tampilan
-
-Warna solid dari token di `app/globals.css`, tanpa gradien permukaan.
-Sidebar desktop melayang, menu harian datar dan menu sekeluarga berkelompok
-dropdown dari induk menu di API, tanpa separator. Mobile bottom navbar
-berisi empat menu daun pertama dan Lainnya untuk sisanya dengan
-pengelompokan yang sama. Format uang, tanggal, jam, dan berat mengikuti
-Indonesia.
+Path sesudah `/api/proxy/` sama dengan path endpoint di `docs/api.md`
+tanpa awalan `/api/`. Query string dan badan JSON diteruskan apa
+adanya. Jawaban 401 arahkan ke `/login`.
 
 ## Merasakan kecepatan aslinya
 
-Mode pengembangan `next dev` tidak menjalankan prefetch dan mengompilasi
-rute saat pertama dibuka, jadi perpindahan menu terasa lebih berat
-daripada aslinya. Untuk menilai rasa produksi di lokal:
+Mode pengembangan `next dev` tidak menjalankan prefetch dan
+mengompilasi rute saat pertama dibuka. Untuk menilai rasa produksi:
 
 ```bash
 docker compose -f docker-compose.yml up --build -d
 ```
 
-Perintah itu memakai berkas compose dasar saja tanpa override
-pengembangan. Paket yang jalan tetap mengikuti `PRODUCT_CONFIG` di
-`.env`. Kembali ke mode pengembangan dengan `docker compose up -d`.
-
-## Dropdown pilihan
-
-Pakai komponen `components/Dropdown.tsx` untuk pilihan seperti Cabang
-Aktif, jangan `select` polos yang daftar pilihannya tidak bisa
-distyling. Komponen menerima `label`, `value`, `options` berisi
-`{ value, label }`, dan `onSelect`. Klik luar dan Escape menutup,
-panah atas bawah dan Enter memilih.
+Paket tetap mengikuti `PRODUCT_CONFIG` di `.env`. Kembali ke mode
+pengembangan dengan `docker compose up -d`.
