@@ -3,30 +3,25 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import { formatDateTime, formatRupiah } from "../../../../lib/format";
-import ConfirmDialog from "./ConfirmDialog";
-import DetailDialog from "./DetailDialog";
 import PaymentDialog from "./PaymentDialog";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
+import { transactionStatusLabel } from "./labels";
 import type {
   AppConfig,
   MenuItem,
   MenuPermissions,
   PaymentPayload,
   PaymentResponse,
-  PaymentStatus,
   PaymentSubmitResult,
-  PickupSubmitResult,
-  StatusHistoryEntry,
   Transaction,
-  TransactionDetail,
 } from "./types";
 import styles from "../pengambilan.module.css";
 
@@ -117,7 +112,36 @@ function matchesSearch(transaction: Transaction, rawQuery: string): boolean {
   return (transaction.nomorTelepon ?? "").replace(/\D/g, "").includes(digits);
 }
 
+// formatRupiah bawaan memberi spasi sesudah "Rp", tampilan halaman ini
+// memakai bentuk rapat "Rp35.000" sesuai desain.
+function formatRupiahTight(value: number): string {
+  return formatRupiah(value).replace(/^Rp\s*/, "Rp");
+}
 
+function normalizePhoneDigits(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("62") ? `0${digits.slice(2)}` : digits;
+}
+
+function verificationMatches(
+  input: string,
+  transaction: Transaction,
+): boolean {
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  if (
+    trimmed.toLowerCase() === transaction.nomorNota.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  const inputDigits = normalizePhoneDigits(trimmed);
+  const phoneDigits = normalizePhoneDigits(transaction.nomorTelepon ?? "");
+  return (
+    inputDigits.length >= 8 &&
+    phoneDigits.length >= 8 &&
+    inputDigits === phoneDigits
+  );
+}
 
 function TableSkeleton() {
   return (
@@ -141,16 +165,19 @@ export default function PickupClient() {
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [notice, setNotice] = useState("");
-  const [detailTarget, setDetailTarget] = useState<Transaction | null>(null);
-  const [confirmTarget, setConfirmTarget] = useState<Transaction | null>(null);
+  const [selected, setSelected] = useState<Transaction | null>(null);
+  const [verification, setVerification] = useState("");
+  const [panelError, setPanelError] = useState("");
+  const [pickupSubmitting, setPickupSubmitting] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Transaction | null>(null);
+  const [inspectSeq, setInspectSeq] = useState(0);
 
   const loadSeqRef = useRef(0);
   const redirectingRef = useRef(false);
-  const detailCacheRef = useRef(new Map<number, TransactionDetail | null>());
-  const detailPendingRef = useRef(new Set<number>());
-  const detailEpochRef = useRef(0);
-  const [detailTick, bumpDetail] = useReducer((value: number) => value + 1, 0);
+  const panelRef = useRef<HTMLElement>(null);
+  const verificationRef = useRef<HTMLInputElement>(null);
+  const verificationId = useId();
+  const panelTitleId = useId();
 
   const redirectToLogin = useCallback(() => {
     if (redirectingRef.current) return;
@@ -276,44 +303,40 @@ export default function PickupClient() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const ensureDetail = useCallback(
-    (id: number) => {
-      if (detailCacheRef.current.has(id) || detailPendingRef.current.has(id)) {
-        return;
-      }
-      detailPendingRef.current.add(id);
-      const epoch = detailEpochRef.current;
-      fetch(`/api/proxy/transactions/${id}`, { cache: "no-store" })
-        .then(async (response) => {
-          if (response.status === 401) {
-            redirectToLogin();
-            return null;
-          }
-          if (!response.ok) return null;
-          return (await response.json()) as TransactionDetail;
-        })
-        .then((detail) => {
-          if (epoch !== detailEpochRef.current) return;
-          detailCacheRef.current.set(id, detail);
-        })
-        .catch(() => {
-          if (epoch !== detailEpochRef.current) return;
-          detailCacheRef.current.set(id, null);
-        })
-        .finally(() => {
-          detailPendingRef.current.delete(id);
-          bumpDetail();
+  // Setelah Periksa, panel muncul di bawah tabel: gulir halus lalu
+  // fokuskan kolom verifikasi tanpa menggeser posisi gulir lagi.
+  useEffect(() => {
+    if (inspectSeq === 0) return;
+    const frame = window.requestAnimationFrame(() => {
+      panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      verificationRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [inspectSeq]);
+
+  const refreshPanel = useCallback(
+    async (id: number) => {
+      try {
+        const response = await fetch(`/api/proxy/transactions/${id}`, {
+          cache: "no-store",
         });
+        if (response.status === 401) {
+          redirectToLogin();
+          return;
+        }
+        if (!response.ok) return;
+        const data = (await response.json()) as Transaction;
+        setSelected((previous) =>
+          previous && previous.idTransaksi === id
+            ? { ...previous, ...data }
+            : previous,
+        );
+      } catch {
+        // Panel tetap memakai data terakhir yang sudah tampil.
+      }
     },
     [redirectToLogin],
   );
-
-  const invalidateDetails = useCallback(() => {
-    detailEpochRef.current += 1;
-    detailCacheRef.current.clear();
-    detailPendingRef.current.clear();
-    bumpDetail();
-  }, []);
 
   const activeList = lists[activeTab];
   const tabConfig =
@@ -323,7 +346,6 @@ export default function PickupClient() {
     () => activeList.items.filter((item) => matchesSearch(item, search)),
     [activeList.items, search],
   );
-
 
   const counts: Record<TabKey, number> = {
     ready: lists.ready.items.length,
@@ -347,50 +369,30 @@ export default function PickupClient() {
     return options;
   }, [config]);
 
-  const openDetail = useCallback(
-    (transaction: Transaction) => {
-      setDetailTarget(transaction);
-      ensureDetail(transaction.idTransaksi);
-    },
-    [ensureDetail],
-  );
+  function inspect(transaction: Transaction) {
+    if (selected?.idTransaksi !== transaction.idTransaksi) {
+      setVerification("");
+    }
+    setSelected(transaction);
+    setPanelError("");
+    setInspectSeq((value) => value + 1);
+  }
 
-  const openRequestPayment = useCallback((transaction: Transaction) => {
-    setConfirmTarget(null);
-    setPaymentTarget(transaction);
-  }, []);
+  function closePanel() {
+    setSelected(null);
+    setPanelError("");
+  }
 
-  const submitPickup = useCallback(
-    async (transaction: Transaction): Promise<PickupSubmitResult> => {
-      try {
-        const response = await fetch(
-          `/api/proxy/transactions/${transaction.idTransaksi}/pickup`,
-          { method: "POST", cache: "no-store" },
-        );
-        if (response.status === 401) {
-          redirectToLogin();
-          return { ok: false, message: "Sesi tidak berlaku, silakan masuk kembali." };
-        }
-        const payload = (await response.json().catch(() => ({}))) as {
-          pesan?: string;
-        };
-        if (!response.ok) {
-          return {
-            ok: false,
-            message: payload.pesan || "Pengambilan belum bisa dicatat.",
-          };
-        }
-        setConfirmTarget(null);
-        setNotice(`Cucian ${transaction.nomorNota} sudah diserahkan.`);
-        invalidateDetails();
-        void reloadAll();
-        return { ok: true };
-      } catch {
-        return { ok: false, message: "Server belum bisa dihubungi. Coba lagi." };
-      }
-    },
-    [invalidateDetails, reloadAll, redirectToLogin],
-  );
+  function rowActions(transaction: Transaction): RowAction[] {
+    if (!canRead) return [];
+    return [
+      {
+        key: "inspect",
+        label: "Periksa",
+        onSelect: () => inspect(transaction),
+      },
+    ];
+  }
 
   const submitPayment = useCallback(
     async (
@@ -409,7 +411,10 @@ export default function PickupClient() {
         );
         if (response.status === 401) {
           redirectToLogin();
-          return { ok: false, message: "Sesi tidak berlaku, silakan masuk kembali." };
+          return {
+            ok: false,
+            message: "Sesi tidak berlaku, silakan masuk kembali.",
+          };
         }
         const data = (await response.json().catch(() => ({}))) as Partial<
           PaymentResponse
@@ -426,104 +431,72 @@ export default function PickupClient() {
         ) {
           return { ok: false, message: "Jawaban pembayaran tidak lengkap." };
         }
-        const sisaTagihan = data.sisaTagihan;
-        const statusPembayaran = data.statusPembayaran as PaymentStatus;
-        const totalTerbayar =
-          data.totalTerbayar ?? transaction.totalTerbayar + payload.jumlahBayar;
-        invalidateDetails();
-        void reloadAll();
-        if (sisaTagihan <= 0) {
-          setPaymentTarget(null);
-          setConfirmTarget({
-            ...transaction,
-            totalTerbayar,
-            sisaTagihan,
-            statusPembayaran,
-          });
-          return { ok: true };
-        }
-        setPaymentTarget((previous) => {
-          if (!previous || previous.idTransaksi !== transaction.idTransaksi) {
-            return previous;
-          }
-          return {
-            ...previous,
-            totalTerbayar,
-            sisaTagihan,
-            statusPembayaran,
-          };
-        });
-        return {
-          ok: true,
-          message: `Pembayaran tercatat. Sisa tagihan ${formatRupiah(sisaTagihan)}.`,
-        };
+        setPaymentTarget(null);
+        await Promise.allSettled([
+          reloadAll(),
+          refreshPanel(transaction.idTransaksi),
+        ]);
+        return { ok: true };
       } catch {
         return { ok: false, message: "Server belum bisa dihubungi. Coba lagi." };
       }
     },
-    [invalidateDetails, reloadAll, redirectToLogin],
+    [reloadAll, redirectToLogin, refreshPanel],
   );
 
-  const fetchStatusHistory = useCallback(
-    async (id: number): Promise<StatusHistoryEntry[] | null> => {
-      try {
-        const response = await fetch(
-          `/api/proxy/transactions/${id}/status-history`,
-          { cache: "no-store" },
-        );
-        if (response.status === 401) {
-          redirectToLogin();
-          return null;
-        }
-        if (!response.ok) return null;
-        const payload = (await response.json()) as {
-          data?: StatusHistoryEntry[];
-        };
-        return Array.isArray(payload.data) ? payload.data : [];
-      } catch {
-        return null;
+  const submitPickup = useCallback(async () => {
+    if (!selected) return;
+    const id = selected.idTransaksi;
+    setPickupSubmitting(true);
+    setPanelError("");
+    try {
+      const response = await fetch(
+        `/api/proxy/transactions/${id}/pickup`,
+        { method: "POST", cache: "no-store" },
+      );
+      if (response.status === 401) {
+        redirectToLogin();
+        return;
       }
-    },
-    [redirectToLogin],
-  );
+      const payload = (await response.json().catch(() => ({}))) as {
+        pesan?: string;
+      };
+      if (!response.ok) {
+        setPanelError(payload.pesan || "Pengambilan belum bisa dicatat.");
+        return;
+      }
+      setNotice(`Cucian ${selected.nomorNota} sudah diserahkan.`);
+      await Promise.allSettled([reloadAll(), refreshPanel(id)]);
+    } catch {
+      setPanelError("Server belum bisa dihubungi. Coba lagi.");
+    } finally {
+      setPickupSubmitting(false);
+    }
+  }, [selected, redirectToLogin, reloadAll, refreshPanel]);
 
-  function rowActions(transaction: Transaction): RowAction[] {
-    const actions: RowAction[] = [];
-    if (canRead) {
-      actions.push({
-        key: "detail",
-        label: "Lihat detail",
-        onSelect: () => openDetail(transaction),
-      });
-    }
-    if (canUpdate && transaction.statusTransaksi === "SIAP_DIAMBIL") {
-      actions.push({
-        key: "pickup",
-        label: "Serahkan cucian",
-        onSelect: () => setConfirmTarget(transaction),
-      });
-    }
-    if (
-      canCreate &&
-      transaction.sisaTagihan > 0 &&
-      transaction.statusTransaksi !== "DIBATALKAN" &&
-      transaction.statusTransaksi !== "SUDAH_DIAMBIL"
-    ) {
-      actions.push({
-        key: "pay",
-        label: "Bayar pelunasan",
-        onSelect: () => setPaymentTarget(transaction),
-      });
-    }
-    return actions;
-  }
-
-  const detailEntry = detailTarget
-    ? detailCacheRef.current.get(detailTarget.idTransaksi)
-    : undefined;
-  const detailLoading = detailTarget
-    ? !detailCacheRef.current.has(detailTarget.idTransaksi)
+  const selectedVerified = selected
+    ? verificationMatches(verification, selected)
     : false;
+  const selectedPicked = selected?.statusTransaksi === "SUDAH_DIAMBIL";
+  const selectedCancelled = selected?.statusTransaksi === "DIBATALKAN";
+  const selectedNotReady =
+    selected?.statusTransaksi === "DITERIMA" ||
+    selected?.statusTransaksi === "DIPROSES";
+  const verificationLocked =
+    selectedPicked || selectedCancelled || selectedNotReady;
+  const canRequestPayment =
+    !!selected &&
+    canCreate &&
+    selected.sisaTagihan > 0 &&
+    !selectedCancelled &&
+    !selectedPicked;
+  const canConfirmPickup =
+    !!selected &&
+    canUpdate &&
+    selectedVerified &&
+    selected.statusTransaksi === "SIAP_DIAMBIL" &&
+    selected.sisaTagihan === 0 &&
+    !pickupSubmitting;
 
   return (
     <div className={styles.page}>
@@ -630,7 +603,7 @@ export default function PickupClient() {
                         data-label="Sisa pembayaran"
                         className={`${styles.cell} ${styles.moneyCell}`}
                       >
-                        {formatRupiah(transaction.sisaTagihan)}
+                        {formatRupiahTight(transaction.sisaTagihan)}
                       </td>
                       <td className={styles.actionCell}>
                         <RowActionsMenu
@@ -647,23 +620,127 @@ export default function PickupClient() {
         )}
       </section>
 
-      {detailTarget ? (
-        <DetailDialog
-          transaction={detailTarget}
-          detail={detailEntry ?? null}
-          detailLoading={detailLoading}
-          onClose={() => setDetailTarget(null)}
-          fetchStatusHistory={fetchStatusHistory}
-        />
-      ) : null}
+      {selected ? (
+        <section
+          ref={panelRef}
+          className={`${styles.panel} ${styles.confirmPanel}`}
+          aria-labelledby={panelTitleId}
+        >
+          <div className={styles.confirmHead}>
+            <h2 id={panelTitleId} className={styles.confirmTitle}>
+              Konfirmasi Pengambilan
+            </h2>
+            <button
+              type="button"
+              className={styles.closeTextButton}
+              onClick={closePanel}
+            >
+              Tutup
+            </button>
+          </div>
 
-      {confirmTarget ? (
-        <ConfirmDialog
-          transaction={confirmTarget}
-          onClose={() => setConfirmTarget(null)}
-          onRequestPayment={openRequestPayment}
-          onConfirm={submitPickup}
-        />
+          <dl className={styles.confirmGrid}>
+            <div className={styles.confirmItem}>
+              <dt className={styles.confirmLabel}>Nomor nota</dt>
+              <dd className={styles.confirmValue}>{selected.nomorNota}</dd>
+            </div>
+            <div className={styles.confirmItem}>
+              <dt className={styles.confirmLabel}>Pelanggan</dt>
+              <dd className={styles.confirmValue}>{selected.namaPelanggan}</dd>
+            </div>
+            <div className={styles.confirmItem}>
+              <dt className={styles.confirmLabel}>Status</dt>
+              <dd className={styles.confirmValue}>
+                {transactionStatusLabel(selected.statusTransaksi)}
+              </dd>
+            </div>
+            <div className={styles.confirmItem}>
+              <dt className={styles.confirmLabel}>Sisa pembayaran</dt>
+              <dd
+                className={`${styles.confirmValue}${selected.sisaTagihan > 0 ? ` ${styles.moneyDue}` : ""}`}
+              >
+                {formatRupiahTight(selected.sisaTagihan)}
+              </dd>
+            </div>
+          </dl>
+
+          {selectedNotReady ? (
+            <p role="status" className={styles.panelStatus}>
+              Pesanan belum siap diambil.
+            </p>
+          ) : null}
+          {selectedCancelled ? (
+            <p className={styles.panelStatus}>Pesanan dibatalkan.</p>
+          ) : null}
+          {selectedPicked && selected.waktuPengambilan ? (
+            <p className={styles.panelStatus}>
+              Diambil pada {formatDateTime(selected.waktuPengambilan)}
+            </p>
+          ) : null}
+
+          <div className={styles.verifyBlock}>
+            <label htmlFor={verificationId} className={styles.fieldLabel}>
+              Verifikasi nomor nota atau nomor telepon
+            </label>
+            <input
+              id={verificationId}
+              ref={verificationRef}
+              className={`${styles.input} ${styles.verifyInput}`}
+              type="text"
+              autoComplete="off"
+              value={verification}
+              onChange={(event) => setVerification(event.target.value)}
+              placeholder="Ketik nomor nota / telepon pelanggan"
+              disabled={verificationLocked}
+            />
+            <p className={styles.hintText}>
+              Konfirmasi hanya aktif bila verifikasi cocok.
+            </p>
+            {verification.trim() ? (
+              <p
+                role="status"
+                className={
+                  selectedVerified ? styles.successText : styles.errorText
+                }
+              >
+                {selectedVerified
+                  ? "Verifikasi cocok."
+                  : "Verifikasi belum cocok."}
+              </p>
+            ) : null}
+          </div>
+
+          <div className={styles.confirmActions}>
+            {canRequestPayment ? (
+              <button
+                type="button"
+                className={styles.payOutline}
+                onClick={() => setPaymentTarget(selected)}
+              >
+                Catat Pelunasan
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={selectedPicked || !canConfirmPickup}
+              aria-busy={pickupSubmitting}
+              onClick={() => void submitPickup()}
+            >
+              {selectedPicked
+                ? "Pengambilan Tercatat"
+                : pickupSubmitting
+                  ? "Memproses..."
+                  : "Konfirmasi Pengambilan"}
+            </button>
+          </div>
+
+          {panelError ? (
+            <p role="alert" className={`${styles.errorText} ${styles.panelError}`}>
+              {panelError}
+            </p>
+          ) : null}
+        </section>
       ) : null}
 
       {paymentTarget ? (
