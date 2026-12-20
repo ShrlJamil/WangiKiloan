@@ -33,32 +33,6 @@ export type Transaction = {
   waktuSiapDiambil?: string;
 };
 
-export type StatusHistoryEntry = {
-  statusLama: string;
-  statusBaru: string;
-  pegawai: string;
-  catatan: string;
-  dibuatPada: string;
-};
-
-export type TransactionDetailLine = {
-  idDetail: number;
-  idLayanan: number;
-  namaLayanan: string;
-  jenisLayanan: string;
-  jumlahKg?: number;
-  jumlahItem?: number;
-  tarifSaatTransaksi: number;
-  subtotal: number;
-};
-
-export type TransactionDetail = Transaction & {
-  detail: TransactionDetailLine[];
-  pembayaran: unknown[];
-  prosesPengerjaan: unknown[];
-  riwayatStatus: StatusHistoryEntry[];
-};
-
 export type MenuPermissions = {
   bisaBuat: boolean;
   bisaBaca: boolean;
@@ -113,11 +87,6 @@ export type PaymentResponse = {
 };
 
 export type PaymentSubmitResult = {
-  ok: boolean;
-  message?: string;
-};
-
-export type PickupSubmitResult = {
   ok: boolean;
   message?: string;
 };

@@ -378,11 +378,6 @@
   border-top: 1px solid var(--line);
 }
 
-.dialogLead {
-  font-size: 15px;
-  line-height: 1.5;
-}
-
 .form {
   display: grid;
   gap: 16px;
@@ -413,12 +408,6 @@
   color: #1e5b2e;
   font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
-}
-
-.mutedText {
-  color: var(--muted);
-  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -490,87 +479,121 @@
   font-weight: 700;
 }
 
-/* Detail */
-.detailStack {
-  display: grid;
-  gap: 18px;
+/* Panel konfirmasi pengambilan, kartu terpisah di bawah tabel */
+.confirmPanel {
+  margin-top: 18px;
+  padding: 22px;
+  scroll-margin-top: 18px;
 }
 
-.detailCustomer {
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.statusRow {
+.confirmHead {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.sectionTitle {
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.serviceList {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.serviceItem {
-  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  margin-bottom: 18px;
 }
 
-.serviceItem:last-child {
-  padding-bottom: 0;
-  border-bottom: 0;
+.confirmTitle {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-.serviceAmount {
+.closeTextButton {
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--muted);
-  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
 }
 
-.historyList {
+.closeTextButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.confirmGrid {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 28px;
+  margin: 0 0 20px;
+}
+
+.confirmItem {
+  min-width: 0;
+}
+
+.confirmLabel {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.historyItem {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.historyHead {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-
-.historyHead span {
-  color: var(--muted);
-}
-
-.historyMeta {
-  margin-top: 4px;
   color: var(--muted);
   font-size: 13px;
+  font-weight: 600;
+}
+
+.confirmValue {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.moneyDue {
+  color: #8c2b1f;
+}
+
+.panelStatus {
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.verifyBlock {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.verifyInput {
+  max-width: 520px;
+}
+
+.verifyInput:disabled {
+  background: #f4f4f0;
+  color: var(--muted);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.payOutline {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--navy);
+  border-radius: 8px;
+  background: white;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.payOutline:hover {
+  background: #f4f6fa;
+}
+
+.panelError {
+  margin-top: 12px;
 }
 
 /* Mobile: tabel menjadi kartu */
@@ -667,6 +690,30 @@
 
   .emptyWrap {
     padding: 16px;
+  }
+
+  .confirmPanel {
+    margin-top: 14px;
+    padding: 16px;
+    padding-bottom: 20px;
+  }
+
+  .confirmGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .confirmActions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .confirmActions > button {
+    width: 100%;
+  }
+
+  .verifyInput {
+    max-width: none;
   }
 
   .dialog {
