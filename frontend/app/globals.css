@@ -1195,3 +1195,391 @@ a {
     transition: none !important;
   }
 }
+
+/* Checkbox kustom, pengganti tampilan bawaan HTML. */
+.checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.checkbox input {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.checkbox-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #c9c9bf;
+  border-radius: 6px;
+  background: white;
+  color: white;
+  transition:
+    background 160ms var(--ease-out),
+    border-color 160ms var(--ease-out);
+}
+
+.checkbox-box svg {
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out);
+}
+
+.checkbox:hover .checkbox-box {
+  border-color: var(--blue);
+  background: #fafaf7;
+}
+
+.checkbox input:checked + .checkbox-box {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+.checkbox:hover input:checked + .checkbox-box {
+  border-color: var(--blue-hover);
+  background: var(--blue-hover);
+}
+
+.checkbox input:checked + .checkbox-box svg {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.checkbox input:focus-visible + .checkbox-box {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.checkbox.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.checkbox.disabled input {
+  cursor: not-allowed;
+}
+
+/* Halaman Layanan dan Tarif, kartu mengikuti desain Figma Make */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.service-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 190px;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 22px;
+  padding: 18px;
+}
+
+.service-toolbar .dropdown-button {
+  min-height: 46px;
+}
+
+.service-group {
+  margin-bottom: 26px;
+}
+
+.service-group h2 {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.service-list {
+  display: grid;
+  gap: 14px;
+}
+
+.service-card {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) minmax(285px, 1.2fr) minmax(225px, 0.9fr) auto auto auto;
+  gap: 16px;
+  align-items: center;
+  padding: 22px;
+}
+
+.service-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.service-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.service-title .badge {
+  flex: 0 0 auto;
+}
+
+.service-name strong {
+  min-width: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.service-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+
+.service-field {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  min-height: 46px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+
+.service-field:focus-within {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.service-field-prefix {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 12px;
+  border-right: 1px solid var(--line);
+  background: #f4f4f0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.service-field input {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+}
+
+.service-field input:focus {
+  border-color: transparent;
+  outline: 0;
+}
+
+.service-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.service-save {
+  min-width: 92px;
+}
+
+.service-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Titik tiga vertikal aksi baris, dipakai halaman tabel berikutnya */
+.row-menu {
+  position: relative;
+}
+
+.row-menu-button {
+  width: 40px;
+  height: 46px;
+}
+
+.row-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  min-width: 190px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #1a1a1822;
+  display: grid;
+  gap: 2px;
+}
+
+.row-menu-list button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.row-menu-list button:hover {
+  background: #f1f1ee;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #1a1a1866;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.modal-card {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px #1a1a1833;
+  padding: 24px;
+  display: grid;
+  gap: 15px;
+}
+
+.modal-card h2 {
+  font-size: 21px;
+}
+
+.modal-card .dropdown-button {
+  min-height: 46px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.form-error {
+  color: #8c2b1f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 70;
+  max-width: min(380px, calc(100vw - 44px));
+  background: var(--navy);
+  color: white;
+  border-radius: 10px;
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 12px 32px #1a1a1833;
+}
+
+@media (max-width: 1100px) {
+  .service-card {
+    grid-template-columns: minmax(220px, 1fr) minmax(270px, 1.15fr) minmax(215px, 0.85fr) auto;
+  }
+
+  .service-save {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 760px) {
+  .page-actions {
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    flex: 1 1 150px;
+  }
+
+  .service-toolbar {
+    grid-template-columns: 1fr 1fr;
+    padding: 15px;
+  }
+
+  .service-search {
+    grid-column: 1 / -1;
+  }
+
+  .service-card {
+    grid-template-columns: 1fr auto;
+    padding: 17px;
+  }
+
+  .service-name {
+    grid-column: 1;
+  }
+
+  .service-title {
+    align-items: flex-start;
+  }
+
+  .service-title .badge {
+    margin-top: 1px;
+  }
+
+  .service-card .row-menu {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .service-field {
+    grid-column: 1 / -1;
+  }
+
+  .service-active {
+    grid-column: 1;
+  }
+
+  .service-save {
+    grid-column: 2;
+    min-width: 104px;
+  }
+
+  .toast {
+    right: 16px;
+    bottom: 92px;
+  }
+}

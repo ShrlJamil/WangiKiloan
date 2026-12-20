@@ -29,6 +29,8 @@ export type Transaction = {
   tahapProses?: string;
   alasanPembatalan?: string;
   waktuPengambilan?: string;
+  namaLayanan?: string;
+  waktuSiapDiambil?: string;
 };
 
 export type StatusHistoryEntry = {

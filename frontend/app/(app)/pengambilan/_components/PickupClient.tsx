@@ -117,21 +117,7 @@ function matchesSearch(transaction: Transaction, rawQuery: string): boolean {
   return (transaction.nomorTelepon ?? "").replace(/\D/g, "").includes(digits);
 }
 
-function uniqueServiceNames(detail: TransactionDetail): string {
-  const names = detail.detail
-    .map((line) => line.namaLayanan)
-    .filter((name) => name.length > 0);
-  return Array.from(new Set(names)).join(", ");
-}
 
-function lastReadyAt(history: StatusHistoryEntry[] | undefined): string {
-  if (!history) return "";
-  for (let index = history.length - 1; index >= 0; index -= 1) {
-    const entry = history[index];
-    if (entry?.statusBaru === "SIAP_DIAMBIL") return entry.dibuatPada;
-  }
-  return "";
-}
 
 function TableSkeleton() {
   return (
@@ -163,8 +149,6 @@ export default function PickupClient() {
   const redirectingRef = useRef(false);
   const detailCacheRef = useRef(new Map<number, TransactionDetail | null>());
   const detailPendingRef = useRef(new Set<number>());
-  const detailQueueRef = useRef<number[]>([]);
-  const detailRunningRef = useRef(0);
   const detailEpochRef = useRef(0);
   const [detailTick, bumpDetail] = useReducer((value: number) => value + 1, 0);
 
@@ -292,14 +276,12 @@ export default function PickupClient() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const pumpDetailQueue: () => void = useCallback(() => {
-    while (
-      detailRunningRef.current < 4 &&
-      detailQueueRef.current.length > 0
-    ) {
-      const id = detailQueueRef.current.shift();
-      if (id === undefined) break;
-      detailRunningRef.current += 1;
+  const ensureDetail = useCallback(
+    (id: number) => {
+      if (detailCacheRef.current.has(id) || detailPendingRef.current.has(id)) {
+        return;
+      }
+      detailPendingRef.current.add(id);
       const epoch = detailEpochRef.current;
       fetch(`/api/proxy/transactions/${id}`, { cache: "no-store" })
         .then(async (response) => {
@@ -319,30 +301,17 @@ export default function PickupClient() {
           detailCacheRef.current.set(id, null);
         })
         .finally(() => {
-          detailRunningRef.current -= 1;
+          detailPendingRef.current.delete(id);
           bumpDetail();
-          pumpDetailQueue();
         });
-    }
-  }, [redirectToLogin]);
-
-  const ensureDetail = useCallback(
-    (id: number) => {
-      if (detailCacheRef.current.has(id) || detailPendingRef.current.has(id)) {
-        return;
-      }
-      detailPendingRef.current.add(id);
-      detailQueueRef.current.push(id);
-      pumpDetailQueue();
     },
-    [pumpDetailQueue],
+    [redirectToLogin],
   );
 
   const invalidateDetails = useCallback(() => {
     detailEpochRef.current += 1;
     detailCacheRef.current.clear();
     detailPendingRef.current.clear();
-    detailQueueRef.current = [];
     bumpDetail();
   }, []);
 
@@ -355,21 +324,6 @@ export default function PickupClient() {
     [activeList.items, search],
   );
 
-  const visibleIds = useMemo(
-    () => filteredRows.map((item) => item.idTransaksi),
-    [filteredRows],
-  );
-
-  useEffect(() => {
-    for (const id of visibleIds) {
-      if (detailCacheRef.current.has(id) || detailPendingRef.current.has(id)) {
-        continue;
-      }
-      detailPendingRef.current.add(id);
-      detailQueueRef.current.push(id);
-    }
-    pumpDetailQueue();
-  }, [visibleIds, detailTick, pumpDetailQueue]);
 
   const counts: Record<TabKey, number> = {
     ready: lists.ready.items.length,
@@ -654,13 +608,8 @@ export default function PickupClient() {
               </thead>
               <tbody>
                 {filteredRows.map((transaction) => {
-                  const detail = detailCacheRef.current.get(
-                    transaction.idTransaksi,
-                  );
-                  const services = detail ? uniqueServiceNames(detail) : "";
-                  const readySince = detail
-                    ? lastReadyAt(detail.riwayatStatus)
-                    : "";
+                  const services = transaction.namaLayanan ?? "";
+                  const readySince = transaction.waktuSiapDiambil ?? "";
                   return (
                     <tr key={transaction.idTransaksi}>
                       <td className={styles.customerCell}>

@@ -112,8 +112,10 @@ pelanggan, `tanggal` format `yyyy-MM-dd`. Item berisi `idTransaksi`,
 `tanggalMasuk`, `estimasiSelesai`, `subtotal`, `nilaiDiskon`,
 `potonganPoin`, `ongkosAntarJemput`, `totalHarga`, `totalTerbayar`,
 `sisaTagihan`, `statusTransaksi`, `statusPembayaran`, `tahapProses`,
-`terlambat`, dan bila fitur pelacakan aktif `tokenPelacakan` serta
-`tautanPelacakan`.
+`terlambat`, `namaLayanan` (nama layanan transaksi, digabung koma bila
+lebih dari satu), `waktuSiapDiambil` bila cucian sudah siap, dan bila
+fitur pelacakan aktif `tokenPelacakan` serta `tautanPelacakan`. Daftar
+ini cukup untuk tabel Pengambilan tanpa mengambil detail per baris.
 
 ### POST /api/transactions
 
@@ -196,8 +198,10 @@ Aturan mengikuti konfigurasi:
   tidak ada payment gateway.
 - Skema produk `BAYAR_LUNAS`: pembayaran harus menutup seluruh sisa
   tagihan, `jumlahBayar` boleh dikosongkan.
-- Skema `DP_DAN_PELUNASAN`: pembayaran pertama DP harus lebih dari 0 dan
-  kurang dari total, pesannya `DP harus kurang dari total biaya`.
+- Skema `DP_DAN_PELUNASAN`: DP sebagian harus lebih dari 0 dan kurang
+  dari sisa tagihan. Pelanggan yang belum pernah membayar tetap boleh
+  melunasi penuh sekali bayar menutup seluruh sisa, misalnya saat
+  pengambilan, dengan skema bawaan produk atau `skema: "BAYAR_LUNAS"`.
   Pelunasan berikutnya menutup sisa.
 - Metode `SALDO` (fitur paket langganan): potong saldo rupiah pelanggan,
   atau kuota kg bila paketnya kuota dan jumlah menutup sisa tagihan.
@@ -215,7 +219,9 @@ mulai langsung di `PENYETRIKAAN`. Tahap `SELESAI` mengubah status menjadi
 ### POST /api/transactions/{id}/pickup (Pencatatan Pengambilan)
 
 Hanya status `SIAP_DIAMBIL` dan sudah lunas. Belum lunas dijawab `422`
-dengan pesan persis `Tagihan belum lunas`.
+dengan pesan persis `Tagihan belum lunas`. Di produk Hak Akses endpoint
+ini menegakkan izin ubah menu Pengambilan dan batas cabang pegawai,
+transaksi cabang lain dijawab `403`.
 
 ### GET /api/reports/daily?tanggal=2026-12-19 (Laporan Harian Sederhana, pengelola)
 
@@ -443,7 +449,8 @@ menu daun biasa dengan `indukKode` menunjuk induknya dan izin CRUD sendiri.
 
 ### Riwayat, pesan, lampiran, audit
 
-- `GET /api/transactions/:id/status-history` riwayat status beserta pegawai.
+- `GET /api/transactions/:id/status-history` riwayat status beserta
+  pegawai, menegakkan izin baca menu Pengambilan dan batas cabang.
 - `GET /api/notifications/whatsapp` daftar pesan tercatat, status DRAF atau
   TERKIRIM, hanya bila fitur WhatsApp aktif.
 - `POST /api/attachments` badan JSON `jenis` (BUKTI_BAYAR wajib

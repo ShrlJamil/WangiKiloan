@@ -24,8 +24,8 @@ func (a *App) DaftarkanTransaksi(e *echo.Echo) {
 	masuk.POST("/api/transactions/:id/cancel", a.batalkanTransaksi)
 	masuk.GET("/api/transactions/:id/receipt", a.notaTransaksi)
 	masuk.PATCH("/api/transactions/:id/status", a.majukanStatus)
-	masuk.POST("/api/transactions/:id/pickup", a.catatPengambilan)
-	masuk.GET("/api/transactions/:id/status-history", a.riwayatStatus)
+	masuk.POST("/api/transactions/:id/pickup", a.catatPengambilan, a.WajibMenu("pengambilan", "ubah"))
+	masuk.GET("/api/transactions/:id/status-history", a.riwayatStatus, a.WajibMenu("pengambilan", "baca"))
 }
 
 type transaksi struct {
@@ -50,6 +50,8 @@ type transaksi struct {
 	WaktuPengambilan  sql.NullTime
 	TokenPelacakan    sql.NullString
 	TahapSaatIni      sql.NullString
+	NamaLayanan       string
+	WaktuSiapDiambil  sql.NullTime
 }
 
 func (t transaksi) sisaTagihan() int64 {
@@ -88,6 +90,12 @@ func (t transaksi) json() map[string]any {
 	if t.TahapSaatIni.Valid {
 		hasil["tahapProses"] = t.TahapSaatIni.String
 	}
+	if t.NamaLayanan != "" {
+		hasil["namaLayanan"] = t.NamaLayanan
+	}
+	if t.WaktuSiapDiambil.Valid {
+		hasil["waktuSiapDiambil"] = WaktuJSON(t.WaktuSiapDiambil.Time)
+	}
 	if t.AlasanPembatalan != "" {
 		hasil["alasanPembatalan"] = t.AlasanPembatalan
 	}
@@ -109,7 +117,11 @@ const kolomTransaksi = `
 	t.status_transaksi, t.status_pembayaran, t.alasan_pembatalan,
 	t.waktu_pengambilan, t.token_pelacakan,
 	(SELECT tahap FROM proses_pengerjaan WHERE transaksi_id = t.id AND waktu_selesai IS NULL
-	 ORDER BY waktu_mulai DESC LIMIT 1)`
+	 ORDER BY waktu_mulai DESC LIMIT 1),
+	COALESCE((SELECT string_agg(DISTINCT l.nama_layanan, ', ' ORDER BY l.nama_layanan)
+	 FROM detail_transaksi d JOIN layanan l ON l.id = d.layanan_id
+	 WHERE d.transaksi_id = t.id), ''),
+	t.waktu_siap_diambil`
 
 func pindaiTransaksi(scan func(...any) error) (transaksi, error) {
 	var t transaksi
@@ -118,7 +130,8 @@ func pindaiTransaksi(scan func(...any) error) (transaksi, error) {
 		&t.EstimasiSelesai, &t.Subtotal, &t.NilaiDiskon, &t.PotonganPoin,
 		&t.OngkosAntarJemput, &t.TotalHarga, &t.TotalTerbayar,
 		&t.StatusTransaksi, &t.StatusPembayaran, &t.AlasanPembatalan,
-		&t.WaktuPengambilan, &t.TokenPelacakan, &t.TahapSaatIni)
+		&t.WaktuPengambilan, &t.TokenPelacakan, &t.TahapSaatIni,
+		&t.NamaLayanan, &t.WaktuSiapDiambil)
 	return t, err
 }
 
@@ -773,6 +786,13 @@ func (a *App) ambilRiwayatStatus(ctx context.Context, id int64) ([]map[string]an
 func (a *App) riwayatStatus(c echo.Context) error {
 	id, err := IDParam(c, "id")
 	if err != nil {
+		return TulisGalat(c, err)
+	}
+	t, err := a.ambilTransaksi(c.Request().Context(), a.DB, id)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	if err := a.PeriksaCabangTransaksi(c, t); err != nil {
 		return TulisGalat(c, err)
 	}
 	data, err := a.ambilRiwayatStatus(c.Request().Context(), id)

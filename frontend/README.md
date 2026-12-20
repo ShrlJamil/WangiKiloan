@@ -19,6 +19,9 @@ Komponen bersama:
   `options` berisi `{ value, label }`, dan `onSelect`. Klik luar dan
   Escape menutup, panah atas bawah dan Enter memilih. Jangan memakai
   `select` polos.
+- `components/Checkbox.tsx`: centang kustom dengan prop `checked`,
+  `onChange`, `label`, dan `disabled` bila perlu. Jangan memakai
+  checkbox bawaan HTML polos.
 - `components/Icon.tsx`: ikon dari nama ikon menu.
 - `lib/format.ts`: `formatRupiah`, `formatDate`, `formatDateTime`,
   `formatWeightKg`.

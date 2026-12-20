@@ -116,7 +116,12 @@ func (a *App) catatPembayaran(c echo.Context) error {
 	if req.Skema == configloader.SkemaPotongSaldo && req.Metode != "SALDO" {
 		return TulisGalat(c, Validasi("skema POTONG_SALDO hanya untuk metode SALDO"))
 	}
-	if req.Skema != configloader.SkemaPotongSaldo && req.Skema != a.Config.SkemaPembayaran() {
+	// Di produk DP dan pelunasan, pelanggan yang belum pernah membayar
+	// tetap boleh melunasi penuh sekali bayar, misalnya saat pengambilan.
+	// Skema BAYAR_LUNAS diterima sebagai pelunasan penuh, bukan DP.
+	pelunasanPenuh := req.Skema == configloader.SkemaBayarLunas &&
+		a.Config.SkemaPembayaran() == configloader.SkemaDPDanPelunasan
+	if req.Skema != configloader.SkemaPotongSaldo && req.Skema != a.Config.SkemaPembayaran() && !pelunasanPenuh {
 		return TulisGalat(c, Validasi("skema pembayaran produk ini adalah %s", a.Config.SkemaPembayaran()))
 	}
 	if req.Metode == "TRANSFER" && (req.NamaPengirim == "" || req.BankPengirim == "") {
@@ -157,9 +162,10 @@ func (a *App) catatPembayaran(c echo.Context) error {
 			}
 			jumlah = sisa
 		case configloader.SkemaDPDanPelunasan:
-			if t.TotalTerbayar == 0 && jumlah >= t.TotalHarga {
-				return Validasi("DP harus kurang dari total biaya")
-			}
+			// Pembayaran pertama yang menutup seluruh sisa adalah
+			// pelunasan penuh sekali bayar, bukan DP, jadi diterima.
+			// DP sebagian tetap harus kurang dari total karena jumlah
+			// di bawah sisa tidak menutup tagihan.
 			if jumlah > sisa {
 				jumlah = sisa
 			}
