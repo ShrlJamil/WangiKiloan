@@ -3,9 +3,12 @@ package core
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"math"
 	"os"
 	"strings"
+	"time"
 
 	configloader "wangikiloan/backend/config-loader"
 )
@@ -186,7 +189,326 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 		}
 	}
 
+	// Data contoh halaman Pengambilan, hanya untuk demo P3. Tidak ada
+	// penghapusan atau penimpaan data yang sudah ada.
+	if err := seedDemoTransactions(ctx, tx, cfg, cabangID); err != nil {
+		return err
+	}
+
 	return tx.Commit()
+}
+
+// --- Data demo halaman Pengambilan ---
+
+type demoProcessStage struct {
+	tahap   string
+	mulai   time.Time
+	selesai *time.Time
+}
+
+type demoHistoryEntry struct {
+	lama, baru, catatan string
+	pada                time.Time
+}
+
+type demoTransactionSeed struct {
+	nomorNota       string
+	namaPelanggan   string
+	nomorTelepon    string
+	beratKg         float64
+	masuk           time.Time
+	siapPada        *time.Time
+	pengambilanPada *time.Time
+	statusTransaksi string
+	sisaTarget      int64
+	tanpaPembayaran bool
+	proses          []demoProcessStage
+	riwayat         []demoHistoryEntry
+}
+
+func waktuDemo(hari, jam, menit int) time.Time {
+	return time.Date(2026, time.December, hari, jam, menit, 0, 0, WIB)
+}
+
+func waktuPtr(t time.Time) *time.Time {
+	return &t
+}
+
+func prosesDemoSiap(masuk, siap time.Time) []demoProcessStage {
+	return []demoProcessStage{
+		{"PENCUCIAN", masuk, waktuPtr(masuk.Add(12 * time.Hour))},
+		{"PENGERINGAN", masuk.Add(12 * time.Hour), waktuPtr(masuk.Add(24 * time.Hour))},
+		{"PENYETRIKAAN", masuk.Add(24 * time.Hour), waktuPtr(siap)},
+		{"SELESAI", siap, nil},
+	}
+}
+
+// seedDemoTransactions mengisi contoh halaman Pengambilan. Hanya berjalan
+// pada P3, konfigurasi yang punya Banyak Cabang dan Hak Akses. Semua
+// penulisan dijaga ON CONFLICT atau NOT EXISTS supaya aman diulang dan
+// tidak menghapus atau menimpa data pengguna.
+func seedDemoTransactions(ctx context.Context, tx *sql.Tx, cfg configloader.Konfigurasi, cabangID int64) error {
+	if !cfg.Aktif(configloader.FiturBanyakCabang) || !cfg.Aktif(configloader.FiturHakAkses) {
+		return nil
+	}
+	var layananID, tarifReguler int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT id, tarif_per_kg FROM layanan WHERE kode_layanan = 'KILOAN-REGULER'`).
+		Scan(&layananID, &tarifReguler); err != nil {
+		return fmt.Errorf("seed demo pengambilan layanan: %w", err)
+	}
+	if tarifReguler <= 0 {
+		return fmt.Errorf("seed demo pengambilan: tarif Reguler tidak valid")
+	}
+	var kasirID int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT id FROM pegawai WHERE username = 'kasir'`).Scan(&kasirID); err != nil {
+		return fmt.Errorf("seed demo pengambilan kasir: %w", err)
+	}
+
+	rows := []demoTransactionSeed{}
+
+	// Enam cucian siap diambil, dua di antaranya masih DP.
+	for _, item := range []struct {
+		nomorNota, nama, telepon string
+		beratKg                  float64
+		sisa                     int64
+		siap                     time.Time
+	}{
+		{"PST-20261210-003", "Budi Santoso", "081200000001", 5.0, 0, waktuDemo(10, 9, 0)},
+		{"PST-20261212-007", "Sari Wulandari", "081200000004", 10.0, 35000, waktuDemo(12, 9, 0)},
+		{"PST-20261214-002", "Andi Pratama", "081200000005", 4.0, 0, waktuDemo(14, 9, 0)},
+		{"PST-20261215-009", "Dewi Lestari", "081200000006", 6.3, 22000, waktuDemo(15, 9, 0)},
+		{"PST-20261219-001", "Budi Santoso", "081200000001", 3.5, 0, waktuDemo(19, 15, 0)},
+		{"PST-20261219-004", "Budi Santoso", "081200000001", 6.0, 0, waktuDemo(19, 17, 5)},
+	} {
+		masuk := item.siap.Add(-48 * time.Hour)
+		rows = append(rows, demoTransactionSeed{
+			nomorNota: item.nomorNota, namaPelanggan: item.nama,
+			nomorTelepon: item.telepon, beratKg: item.beratKg,
+			masuk: masuk, siapPada: waktuPtr(item.siap),
+			statusTransaksi: "SIAP_DIAMBIL", sisaTarget: item.sisa,
+			proses: prosesDemoSiap(masuk, item.siap),
+			riwayat: []demoHistoryEntry{
+				{"", "DITERIMA", "transaksi dibuat", masuk},
+				{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", masuk.Add(24 * time.Hour)},
+				{"DIPROSES", "SIAP_DIAMBIL", "tahap SELESAI", item.siap},
+			},
+		})
+	}
+
+	// Tiga tagihan belum lunas dengan status proses berbeda.
+	mayaMasuk := waktuDemo(18, 8, 0)
+	rows = append(rows, demoTransactionSeed{
+		nomorNota: "PST-20261218-003", namaPelanggan: "Maya Anggraini",
+		nomorTelepon: "081200000007", beratKg: 3.0, masuk: mayaMasuk,
+		statusTransaksi: "DIPROSES", sisaTarget: 11000,
+		proses: []demoProcessStage{
+			{"PENCUCIAN", mayaMasuk, waktuPtr(mayaMasuk.Add(12 * time.Hour))},
+			{"PENGERINGAN", mayaMasuk.Add(12 * time.Hour), waktuPtr(mayaMasuk.Add(24 * time.Hour))},
+			{"PENYETRIKAAN", mayaMasuk.Add(24 * time.Hour), nil},
+		},
+		riwayat: []demoHistoryEntry{
+			{"", "DITERIMA", "transaksi dibuat", mayaMasuk},
+			{"DITERIMA", "DIPROSES", "tahap PENYETRIKAAN", mayaMasuk.Add(24 * time.Hour)},
+		},
+	})
+
+	rinaMasuk := waktuDemo(19, 9, 0)
+	rows = append(rows, demoTransactionSeed{
+		nomorNota: "PST-20261219-005", namaPelanggan: "Rina Marlina",
+		nomorTelepon: "081200000008", beratKg: 4.0, masuk: rinaMasuk,
+		statusTransaksi: "DITERIMA", tanpaPembayaran: true,
+		proses: []demoProcessStage{{"PENCUCIAN", rinaMasuk, nil}},
+		riwayat: []demoHistoryEntry{
+			{"", "DITERIMA", "transaksi dibuat", rinaMasuk},
+		},
+	})
+
+	hendraMasuk := waktuDemo(19, 10, 0)
+	rows = append(rows, demoTransactionSeed{
+		nomorNota: "PST-20261219-006", namaPelanggan: "Hendra Gunawan",
+		nomorTelepon: "081200000009", beratKg: 7.0, masuk: hendraMasuk,
+		statusTransaksi: "DIPROSES", sisaTarget: 29000,
+		proses: []demoProcessStage{{"PENCUCIAN", hendraMasuk, nil}},
+		riwayat: []demoHistoryEntry{
+			{"", "DITERIMA", "transaksi dibuat", hendraMasuk},
+			{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", hendraMasuk.Add(time.Hour)},
+		},
+	})
+
+	// Satu transaksi sudah diambil kemarin, jadi tab hari ini tetap 0.
+	jokoMasuk := waktuDemo(16, 9, 0)
+	jokoSiap := waktuDemo(18, 9, 0)
+	jokoAmbil := waktuDemo(18, 11, 0)
+	rows = append(rows, demoTransactionSeed{
+		nomorNota: "PST-20261218-001", namaPelanggan: "Joko Prasetyo",
+		nomorTelepon: "081200000010", beratKg: 2.0, masuk: jokoMasuk,
+		siapPada: waktuPtr(jokoSiap), pengambilanPada: waktuPtr(jokoAmbil),
+		statusTransaksi: "SUDAH_DIAMBIL", sisaTarget: 0,
+		proses: prosesDemoSiap(jokoMasuk, jokoSiap),
+		riwayat: []demoHistoryEntry{
+			{"", "DITERIMA", "transaksi dibuat", jokoMasuk},
+			{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", jokoMasuk.Add(24 * time.Hour)},
+			{"DIPROSES", "SIAP_DIAMBIL", "tahap SELESAI", jokoSiap},
+			{"SIAP_DIAMBIL", "SUDAH_DIAMBIL", "pengambilan dicatat", jokoAmbil},
+		},
+	})
+
+	for _, row := range rows {
+		if err := seedDemoTransaction(ctx, tx, row, cabangID, kasirID, layananID, tarifReguler); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func demoPelangganID(ctx context.Context, tx *sql.Tx, nama, telepon string) (int64, error) {
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO pelanggan (nama, nomor_telepon, alamat)
+		VALUES ($1, $2, '')
+		ON CONFLICT (nama, nomor_telepon) DO NOTHING`, nama, telepon); err != nil {
+		return 0, fmt.Errorf("seed demo pelanggan %s: %w", nama, err)
+	}
+	var id int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT id FROM pelanggan WHERE nama = $1 AND nomor_telepon = $2`, nama, telepon).
+		Scan(&id); err != nil {
+		return 0, fmt.Errorf("seed demo pelanggan %s: %w", nama, err)
+	}
+	return id, nil
+}
+
+func seedDemoTransaction(ctx context.Context, tx *sql.Tx, seed demoTransactionSeed, cabangID, pegawaiID, layananID, tarif int64) error {
+	pelangganID, err := demoPelangganID(ctx, tx, seed.namaPelanggan, seed.nomorTelepon)
+	if err != nil {
+		return err
+	}
+	total := int64(math.Round(seed.beratKg * float64(tarif)))
+	if total <= 0 {
+		return fmt.Errorf("seed demo pengambilan %s: total harga tidak valid", seed.nomorNota)
+	}
+	var dibayar int64
+	statusBayar := "BELUM_LUNAS"
+	if !seed.tanpaPembayaran {
+		dibayar = total - seed.sisaTarget
+		if dibayar < 0 {
+			dibayar = 0
+		}
+		if dibayar >= total {
+			dibayar = total
+			statusBayar = "LUNAS"
+		} else if dibayar > 0 {
+			statusBayar = "DP"
+		}
+	}
+
+	estimasi := seed.masuk.Add(48 * time.Hour)
+	diperbarui := seed.masuk
+	for _, entry := range seed.riwayat {
+		if entry.pada.After(diperbarui) {
+			diperbarui = entry.pada
+		}
+	}
+	if seed.pengambilanPada != nil {
+		diperbarui = *seed.pengambilanPada
+	}
+	var siap, ambil any
+	if seed.siapPada != nil {
+		siap = *seed.siapPada
+	}
+	if seed.pengambilanPada != nil {
+		ambil = *seed.pengambilanPada
+	}
+
+	var transaksiID int64
+	err = tx.QueryRowContext(ctx, `
+		INSERT INTO transaksi (nomor_nota, pelanggan_id, pegawai_id, cabang_id,
+			tanggal_masuk, estimasi_selesai, subtotal, total_harga,
+			status_transaksi, status_pembayaran, waktu_siap_diambil,
+			waktu_pengambilan, dibuat_pada, diperbarui_pada)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, $5, $12)
+		ON CONFLICT (nomor_nota) DO NOTHING
+		RETURNING id`,
+		seed.nomorNota, pelangganID, pegawaiID, cabangID, seed.masuk, estimasi,
+		total, seed.statusTransaksi, statusBayar, siap, ambil, diperbarui).
+		Scan(&transaksiID)
+	if errors.Is(err, sql.ErrNoRows) {
+		var pemilikID, pencatatID int64
+		if err := tx.QueryRowContext(ctx,
+			`SELECT id, pelanggan_id, pegawai_id FROM transaksi WHERE nomor_nota = $1`,
+			seed.nomorNota).Scan(&transaksiID, &pemilikID, &pencatatID); err != nil {
+			return fmt.Errorf("seed demo pengambilan %s: %w", seed.nomorNota, err)
+		}
+		if pemilikID != pelangganID || pencatatID != pegawaiID {
+			// Nomor nota sudah dipakai transaksi lain. Jangan disentuh.
+			return nil
+		}
+	} else if err != nil {
+		return fmt.Errorf("seed demo pengambilan %s: %w", seed.nomorNota, err)
+	}
+
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO detail_transaksi (transaksi_id, layanan_id, jumlah_kg,
+			tarif_saat_transaksi, subtotal)
+		SELECT $1, $2, $3, $4, $5
+		WHERE NOT EXISTS (SELECT 1 FROM detail_transaksi WHERE transaksi_id = $1)`,
+		transaksiID, layananID, seed.beratKg, tarif, total); err != nil {
+		return fmt.Errorf("seed demo pengambilan detail %s: %w", seed.nomorNota, err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO nota (transaksi_id) VALUES ($1) ON CONFLICT (transaksi_id) DO NOTHING`,
+		transaksiID); err != nil {
+		return fmt.Errorf("seed demo pengambilan nota %s: %w", seed.nomorNota, err)
+	}
+	for _, stage := range seed.proses {
+		var selesai any
+		if stage.selesai != nil {
+			selesai = *stage.selesai
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO proses_pengerjaan (transaksi_id, tahap, waktu_mulai, waktu_selesai)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (transaksi_id, tahap) DO NOTHING`,
+			transaksiID, stage.tahap, stage.mulai, selesai); err != nil {
+			return fmt.Errorf("seed demo pengambilan proses %s: %w", seed.nomorNota, err)
+		}
+	}
+	for _, entry := range seed.riwayat {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO riwayat_status_transaksi
+				(transaksi_id, status_lama, status_baru, pegawai_id, catatan, dibuat_pada)
+			SELECT $1, $2, $3, $4, $5, $6
+			WHERE NOT EXISTS (
+				SELECT 1 FROM riwayat_status_transaksi
+				WHERE transaksi_id = $1 AND status_baru = $3 AND dibuat_pada = $6)`,
+			transaksiID, entry.lama, entry.baru, pegawaiID, entry.catatan, entry.pada); err != nil {
+			return fmt.Errorf("seed demo pengambilan riwayat %s: %w", seed.nomorNota, err)
+		}
+	}
+	if dibayar > 0 {
+		bayarPada := seed.masuk.Add(time.Hour)
+		if statusBayar == "LUNAS" {
+			if seed.pengambilanPada != nil {
+				bayarPada = *seed.pengambilanPada
+			} else if seed.siapPada != nil {
+				bayarPada = *seed.siapPada
+			}
+		}
+		skema := "DP_DAN_PELUNASAN"
+		if statusBayar == "LUNAS" {
+			skema = "BAYAR_LUNAS"
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO pembayaran (transaksi_id, pegawai_id, tanggal_bayar,
+				jumlah_bayar, uang_diterima, kembalian, metode, skema, status_pembayaran)
+			SELECT $1, $2, $3, $4, $4, 0, 'TUNAI', $5, $6
+			WHERE NOT EXISTS (SELECT 1 FROM pembayaran WHERE transaksi_id = $1)`,
+			transaksiID, pegawaiID, bayarPada, dibayar, skema, statusBayar); err != nil {
+			return fmt.Errorf("seed demo pengambilan pembayaran %s: %w", seed.nomorNota, err)
+		}
+	}
+	return nil
 }
 
 // SeedOwner memastikan akun pemilik (owner) ada. Kredensialnya dibaca
