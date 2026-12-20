@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import PickupClient from "./_components/PickupClient";
 
-// Page Pengambilan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Pengambilan" />;
+  return <PickupClient />;
 }
