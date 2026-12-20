@@ -1,6 +1,5 @@
-import EmptyPage from "../../../../components/EmptyPage";
+import DailyReportClient from "./_components/DailyReportClient";
 
-// Page Laporan Harian siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Laporan Harian" />;
+  return <DailyReportClient />;
 }
