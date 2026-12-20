@@ -12,55 +12,137 @@ import (
 // Pengelolaan Data Pelanggan dan Pengelolaan Layanan dan Tarif).
 func (a *App) DaftarkanMaster(e *echo.Echo) {
 	masuk := e.Group("", a.WajibMasuk)
-	masuk.GET("/api/customers", a.daftarPelanggan)
-	masuk.POST("/api/customers", a.buatPelanggan)
-	masuk.PATCH("/api/customers/:id", a.ubahPelanggan)
-	masuk.GET("/api/customers/:id/transactions", a.riwayatPelanggan)
-	masuk.GET("/api/services", a.daftarLayanan)
-	masuk.POST("/api/services", a.buatLayanan, a.WajibPengelola)
-	masuk.PATCH("/api/services/:id", a.ubahLayanan, a.WajibPengelola)
+	// Daftar pelanggan dan layanan juga dipakai pemilih di halaman
+	// Transaksi, jadi izin baca menu transaksi ikut diterima. Pelanggan
+	// baru boleh dibuat dari halaman Pelanggan maupun Transaksi.
+	masuk.GET("/api/customers", a.daftarPelanggan,
+		a.WajibMenuAny("baca", "pelanggan", "transaksi"))
+	masuk.POST("/api/customers", a.buatPelanggan,
+		a.WajibMenuAny("buat", "pelanggan", "transaksi"))
+	masuk.PATCH("/api/customers/:id", a.ubahPelanggan, a.WajibMenu("pelanggan", "ubah"))
+	masuk.GET("/api/customers/:id/transactions", a.riwayatPelanggan,
+		a.WajibMenuAny("baca", "pelanggan", "transaksi"))
+	masuk.GET("/api/services", a.daftarLayanan,
+		a.WajibMenuAny("baca", "layanan", "transaksi"))
+	masuk.POST("/api/services", a.buatLayanan, a.WajibPengelola, a.WajibMenu("layanan", "buat"))
+	masuk.PATCH("/api/services/:id", a.ubahLayanan, a.WajibPengelola, a.WajibMenu("layanan", "ubah"))
 }
 
 // --- Pelanggan (FR-CUS-01 sampai FR-CUS-03) ---
 
 type pelanggan struct {
-	ID            int64
-	Nama          string
-	NomorTelepon  string
-	Alamat        string
-	Catatan       string
-	TanggalDaftar time.Time
+	ID             int64
+	Nama           string
+	NomorTelepon   string
+	Alamat         string
+	Catatan        string
+	TanggalDaftar  time.Time
+	AlamatUtama    string
+	NamaPaketAktif string
+	SisaSaldo      int64
+	SisaKuotaKg    float64
+	SaldoPoin      int64
+	JumlahPesanan  int64
 }
 
 func (p pelanggan) json() map[string]any {
 	return map[string]any{
-		"idPelanggan":   p.ID,
-		"nama":          p.Nama,
-		"nomorTelepon":  p.NomorTelepon,
-		"alamat":        p.Alamat,
-		"catatan":       p.Catatan,
-		"tanggalDaftar": p.TanggalDaftar.In(WIB).Format("2006-01-02"),
+		"idPelanggan":    p.ID,
+		"nama":           p.Nama,
+		"nomorTelepon":   p.NomorTelepon,
+		"alamat":         p.Alamat,
+		"catatan":        p.Catatan,
+		"tanggalDaftar":  p.TanggalDaftar.In(WIB).Format("2006-01-02"),
+		"alamatUtama":    p.AlamatUtama,
+		"namaPaketAktif": p.NamaPaketAktif,
+		"sisaSaldo":      p.SisaSaldo,
+		"sisaKuotaKg":    p.SisaKuotaKg,
+		"saldoPoin":      p.SaldoPoin,
+		"jumlahPesanan":  p.JumlahPesanan,
 	}
+}
+
+// kolomPelanggan memuat kolom dasar pelanggan (alias p) ditambah field
+// turunan daftar: alamat utama teks lengkap dari alamat_pelanggan aktif
+// (utama lebih dulu, lalu terbaru) beserta rantai wilayahnya, nama paket
+// langganan aktif terakhir, sisa saldo dan kuota seluruh saldo aktif,
+// saldo poin, dan jumlah pesanan selain yang dibatalkan. Saldo aktif
+// adalah saldo yang tanggal berakhirnya belum lewat menurut WIB.
+const kolomPelanggan = `
+	p.id, p.nama, p.nomor_telepon, p.alamat, p.catatan, p.tanggal_daftar,
+	COALESCE(NULLIF(concat_ws(', ',
+		NULLIF(ap.jalan, ''),
+		CASE WHEN COALESCE(ap.kampung, '') <> '' THEN 'Kampung ' || ap.kampung END,
+		CASE WHEN COALESCE(ap.rt, '') <> '' OR COALESCE(ap.rw, '') <> ''
+			THEN 'RT ' || ap.rt || '/RW ' || ap.rw END,
+		w1.nama, w2.nama, w3.nama, w4.nama,
+		NULLIF(ap.kode_pos, ''),
+		CASE WHEN COALESCE(ap.patokan, '') <> '' THEN 'Patokan: ' || ap.patokan END
+	), ''), p.alamat),
+	COALESCE((SELECT pk.nama_paket
+		FROM saldo_pelanggan s JOIN paket_langganan pk ON pk.id = s.paket_langganan_id
+		WHERE s.pelanggan_id = p.id
+		  AND s.tanggal_berakhir >= (now() AT TIME ZONE 'Asia/Jakarta')::date
+		ORDER BY s.tanggal_berakhir DESC, s.id DESC LIMIT 1), ''),
+	COALESCE((SELECT SUM(sisa_saldo) FROM saldo_pelanggan
+		WHERE pelanggan_id = p.id
+		  AND tanggal_berakhir >= (now() AT TIME ZONE 'Asia/Jakarta')::date), 0),
+	COALESCE((SELECT SUM(sisa_kuota_kg) FROM saldo_pelanggan
+		WHERE pelanggan_id = p.id
+		  AND tanggal_berakhir >= (now() AT TIME ZONE 'Asia/Jakarta')::date), 0)::float8,
+	COALESCE((SELECT SUM(CASE WHEN jenis = 'PEROLEHAN' THEN jumlah_poin ELSE -jumlah_poin END)
+		FROM poin_loyalitas WHERE pelanggan_id = p.id), 0),
+	(SELECT COUNT(*) FROM transaksi
+		WHERE pelanggan_id = p.id AND status_transaksi <> 'DIBATALKAN')`
+
+const dariPelanggan = `
+	FROM pelanggan p
+	LEFT JOIN LATERAL (
+		SELECT * FROM alamat_pelanggan
+		WHERE pelanggan_id = p.id AND aktif
+		ORDER BY utama DESC, diperbarui_pada DESC, id DESC LIMIT 1
+	) ap ON true
+	LEFT JOIN wilayah w1 ON w1.kode = ap.desa_kode
+	LEFT JOIN wilayah w2 ON w2.kode = w1.kode_induk
+	LEFT JOIN wilayah w3 ON w3.kode = w2.kode_induk
+	LEFT JOIN wilayah w4 ON w4.kode = w3.kode_induk`
+
+func pindaiPelanggan(scan func(...any) error) (pelanggan, error) {
+	var p pelanggan
+	err := scan(&p.ID, &p.Nama, &p.NomorTelepon, &p.Alamat, &p.Catatan,
+		&p.TanggalDaftar, &p.AlamatUtama, &p.NamaPaketAktif, &p.SisaSaldo,
+		&p.SisaKuotaKg, &p.SaldoPoin, &p.JumlahPesanan)
+	return p, err
+}
+
+// ambilPelanggan membaca satu pelanggan beserta field turunannya, dipakai
+// jawaban buat dan ubah supaya tidak menampilkan angka turunan nol palsu.
+func (a *App) ambilPelanggan(c echo.Context, id int64) (pelanggan, error) {
+	row := a.DB.QueryRowContext(c.Request().Context(),
+		`SELECT `+kolomPelanggan+dariPelanggan+` WHERE p.id = $1`, id)
+	return pindaiPelanggan(row.Scan)
 }
 
 func (a *App) daftarPelanggan(c echo.Context) error {
 	q := "%" + strings.TrimSpace(c.QueryParam("q")) + "%"
 	rows, err := a.DB.QueryContext(c.Request().Context(), `
-		SELECT id, nama, nomor_telepon, alamat, catatan, tanggal_daftar
-		FROM pelanggan
-		WHERE nama ILIKE $1 OR nomor_telepon ILIKE $1
-		ORDER BY nama LIMIT 200`, q)
+		SELECT `+kolomPelanggan+dariPelanggan+`
+		WHERE p.nama ILIKE $1 OR p.nomor_telepon ILIKE $1
+		ORDER BY p.nama LIMIT 200`, q)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
 	defer rows.Close()
 	daftar := []map[string]any{}
 	for rows.Next() {
-		var p pelanggan
-		if err := rows.Scan(&p.ID, &p.Nama, &p.NomorTelepon, &p.Alamat, &p.Catatan, &p.TanggalDaftar); err != nil {
+		p, err := pindaiPelanggan(rows.Scan)
+		if err != nil {
 			return TulisGalat(c, err)
 		}
 		daftar = append(daftar, p.json())
+	}
+	if err := rows.Err(); err != nil {
+		return TulisGalat(c, err)
 	}
 	return c.JSON(http.StatusOK, map[string]any{"data": daftar})
 }
@@ -101,6 +183,10 @@ func (a *App) buatPelanggan(c echo.Context) error {
 		}
 		return TulisGalat(c, err)
 	}
+	p, err = a.ambilPelanggan(c, p.ID)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
 	return c.JSON(http.StatusCreated, p.json())
 }
 
@@ -130,6 +216,10 @@ func (a *App) ubahPelanggan(c echo.Context) error {
 		}
 		return TulisGalat(c, err)
 	}
+	p, err = a.ambilPelanggan(c, p.ID)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
 	return c.JSON(http.StatusOK, p.json())
 }
 
@@ -146,7 +236,14 @@ func (a *App) riwayatPelanggan(c echo.Context) error {
 	if !ada {
 		return TulisGalat(c, TidakDitemukan("pelanggan"))
 	}
-	daftar, err := a.daftarTransaksiQuery(c, "t.pelanggan_id = $1", id)
+	// Riwayat menghormati batas cabang pegawai seperti daftar transaksi.
+	syarat := "t.pelanggan_id = $1"
+	args := []any{id}
+	if batas := a.CabangTerbatas(PegawaiMasuk(c)); batas != 0 {
+		syarat += " AND t.cabang_id = $2"
+		args = append(args, batas)
+	}
+	daftar, err := a.daftarTransaksiQuery(c, syarat, args...)
 	if err != nil {
 		return TulisGalat(c, err)
 	}

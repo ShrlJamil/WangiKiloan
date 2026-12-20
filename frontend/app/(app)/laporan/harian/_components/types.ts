@@ -19,15 +19,54 @@ export type ServiceIncome = {
   jumlahBaris: number;
 };
 
+export type MethodIncome = {
+  metode: string;
+  pendapatan: number;
+  jumlahPembayaran: number;
+};
+
+// Satu baris transaksi atau rincian piutang pada laporan harian.
+export type ReportTransaction = {
+  idTransaksi: number;
+  nomorNota: string;
+  namaPelanggan: string;
+  nomorTelepon: string;
+  namaLayanan: string;
+  namaCabang: string;
+  cabangId: number | null;
+  tanggalMasuk: string;
+  totalKg: number;
+  totalItem: number;
+  totalHarga: number;
+  totalTerbayar: number;
+  sisaTagihan: number;
+  statusTransaksi: string;
+  statusPembayaran: string;
+};
+
 // Jawaban GET /api/reports/daily. Angka ringkasan selalu dari server,
 // frontend tidak menjumlah ulang.
 export type DailyReport = {
   tanggal: string;
+  cabangId: number | null;
+  namaCabang: string;
   jumlahTransaksi: number;
+  totalPesanan: number;
   totalKg: number;
+  totalItem: number;
   pendapatan: number;
   pendapatanTampil: string;
   pendapatanPerLayanan: ServiceIncome[];
+  pendapatanPerMetode: MethodIncome[];
+  totalPiutang: number;
+  totalPiutangTampil: string;
+  piutangDp: number;
+  piutangBelumDibayar: number;
+  jumlahPiutang: number;
+  jumlahPiutangDp: number;
+  jumlahPiutangBelumDibayar: number;
+  rincianPiutang: ReportTransaction[];
+  transaksi: ReportTransaction[];
   siapBelumDiambil: number;
 };
 
@@ -51,6 +90,15 @@ export type TransactionListItem = {
   statusPembayaran: string;
   tahapProses?: string;
   namaLayanan?: string;
+  cabangId: number | null;
+  namaCabang: string;
+  totalKg: number;
+  totalItem: number;
+  prosesPengerjaan: {
+    tahap: string;
+    waktuMulai: string | null;
+    waktuSelesai: string | null;
+  }[];
 };
 
 export type TransactionDetailLine = {

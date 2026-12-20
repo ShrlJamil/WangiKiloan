@@ -3,9 +3,11 @@ package core
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,14 +20,20 @@ import (
 // dan satuan, nota, status proses, dan pengambilan.
 func (a *App) DaftarkanTransaksi(e *echo.Echo) {
 	masuk := e.Group("", a.WajibMasuk)
-	masuk.GET("/api/transactions", a.daftarTransaksi)
-	masuk.POST("/api/transactions", a.buatTransaksi)
-	masuk.GET("/api/transactions/:id", a.detailTransaksi)
-	masuk.POST("/api/transactions/:id/cancel", a.batalkanTransaksi)
-	masuk.GET("/api/transactions/:id/receipt", a.notaTransaksi)
-	masuk.PATCH("/api/transactions/:id/status", a.majukanStatus)
+	// Daftar dan detail dipakai halaman Transaksi, Pengambilan, dan
+	// Laporan Harian, jadi izin baca salah satu menu itu cukup.
+	masuk.GET("/api/transactions", a.daftarTransaksi,
+		a.WajibMenuAny("baca", "transaksi", "pengambilan", "laporan-harian"))
+	masuk.POST("/api/transactions", a.buatTransaksi, a.WajibMenu("transaksi", "buat"))
+	masuk.GET("/api/transactions/:id", a.detailTransaksi,
+		a.WajibMenuAny("baca", "transaksi", "pengambilan", "laporan-harian"))
+	masuk.POST("/api/transactions/:id/cancel", a.batalkanTransaksi, a.WajibMenu("transaksi", "ubah"))
+	masuk.GET("/api/transactions/:id/receipt", a.notaTransaksi,
+		a.WajibMenuAny("baca", "transaksi", "pengambilan"))
+	masuk.PATCH("/api/transactions/:id/status", a.majukanStatus, a.WajibMenu("transaksi", "ubah"))
 	masuk.POST("/api/transactions/:id/pickup", a.catatPengambilan, a.WajibMenu("pengambilan", "ubah"))
-	masuk.GET("/api/transactions/:id/status-history", a.riwayatStatus, a.WajibMenu("pengambilan", "baca"))
+	masuk.GET("/api/transactions/:id/status-history", a.riwayatStatus,
+		a.WajibMenuAny("baca", "pengambilan", "transaksi"))
 }
 
 type transaksi struct {
@@ -52,6 +60,17 @@ type transaksi struct {
 	TahapSaatIni      sql.NullString
 	NamaLayanan       string
 	WaktuSiapDiambil  sql.NullTime
+	NamaCabang        string
+	TotalKg           float64
+	TotalItem         int64
+	ProsesPengerjaan  []tahapProses
+}
+
+// tahapProses adalah satu tahap proses_pengerjaan untuk stepper daftar.
+type tahapProses struct {
+	Tahap        string     `json:"tahap"`
+	WaktuMulai   *time.Time `json:"waktuMulai"`
+	WaktuSelesai *time.Time `json:"waktuSelesai"`
 }
 
 func (t transaksi) sisaTagihan() int64 {
@@ -83,10 +102,27 @@ func (t transaksi) json() map[string]any {
 		"terlambat": time.Now().After(t.EstimasiSelesai) &&
 			t.StatusTransaksi != "SIAP_DIAMBIL" && t.StatusTransaksi != "SUDAH_DIAMBIL" &&
 			t.StatusTransaksi != "DIBATALKAN",
+		"namaCabang": t.NamaCabang,
+		"totalKg":    t.TotalKg,
+		"totalItem":  t.TotalItem,
 	}
 	if t.CabangID.Valid {
 		hasil["cabangId"] = t.CabangID.Int64
+	} else {
+		hasil["cabangId"] = nil
 	}
+	proses := []map[string]any{}
+	for _, p := range t.ProsesPengerjaan {
+		baris := map[string]any{"tahap": p.Tahap, "waktuMulai": nil, "waktuSelesai": nil}
+		if p.WaktuMulai != nil {
+			baris["waktuMulai"] = WaktuJSON(*p.WaktuMulai)
+		}
+		if p.WaktuSelesai != nil {
+			baris["waktuSelesai"] = WaktuJSON(*p.WaktuSelesai)
+		}
+		proses = append(proses, baris)
+	}
+	hasil["prosesPengerjaan"] = proses
 	if t.TahapSaatIni.Valid {
 		hasil["tahapProses"] = t.TahapSaatIni.String
 	}
@@ -121,18 +157,35 @@ const kolomTransaksi = `
 	COALESCE((SELECT string_agg(DISTINCT l.nama_layanan, ', ' ORDER BY l.nama_layanan)
 	 FROM detail_transaksi d JOIN layanan l ON l.id = d.layanan_id
 	 WHERE d.transaksi_id = t.id), ''),
-	t.waktu_siap_diambil`
+	t.waktu_siap_diambil,
+	COALESCE((SELECT nama_cabang FROM cabang WHERE id = t.cabang_id), ''),
+	COALESCE((SELECT SUM(jumlah_kg) FROM detail_transaksi WHERE transaksi_id = t.id), 0)::float8,
+	COALESCE((SELECT SUM(jumlah_item) FROM detail_transaksi WHERE transaksi_id = t.id), 0),
+	COALESCE((SELECT json_agg(json_build_object(
+		'tahap', pp.tahap, 'waktuMulai', pp.waktu_mulai, 'waktuSelesai', pp.waktu_selesai)
+		ORDER BY pp.waktu_mulai, pp.id)
+	 FROM proses_pengerjaan pp WHERE pp.transaksi_id = t.id), '[]'::json)`
 
 func pindaiTransaksi(scan func(...any) error) (transaksi, error) {
 	var t transaksi
+	var prosesJSON []byte
 	err := scan(&t.ID, &t.NomorNota, &t.PelangganID, &t.NamaPelanggan,
 		&t.TeleponPelanggan, &t.PegawaiID, &t.CabangID, &t.TanggalMasuk,
 		&t.EstimasiSelesai, &t.Subtotal, &t.NilaiDiskon, &t.PotonganPoin,
 		&t.OngkosAntarJemput, &t.TotalHarga, &t.TotalTerbayar,
 		&t.StatusTransaksi, &t.StatusPembayaran, &t.AlasanPembatalan,
 		&t.WaktuPengambilan, &t.TokenPelacakan, &t.TahapSaatIni,
-		&t.NamaLayanan, &t.WaktuSiapDiambil)
-	return t, err
+		&t.NamaLayanan, &t.WaktuSiapDiambil, &t.NamaCabang,
+		&t.TotalKg, &t.TotalItem, &prosesJSON)
+	if err != nil {
+		return t, err
+	}
+	if len(prosesJSON) > 0 {
+		if err := json.Unmarshal(prosesJSON, &t.ProsesPengerjaan); err != nil {
+			return t, err
+		}
+	}
+	return t, nil
 }
 
 func (a *App) ambilTransaksi(ctx context.Context, q interface {
@@ -149,10 +202,29 @@ func (a *App) ambilTransaksi(ctx context.Context, q interface {
 // pada produk Banyak Cabang (FR-ACL-01).
 func (a *App) PeriksaCabangTransaksi(c echo.Context, t transaksi) error {
 	batas := a.CabangTerbatas(PegawaiMasuk(c))
-	if batas != 0 && t.CabangID.Valid && t.CabangID.Int64 != batas {
+	if batas != 0 && (!t.CabangID.Valid || t.CabangID.Int64 != batas) {
 		return GalatBaru(http.StatusForbidden, "transaksi ini milik cabang lain")
 	}
 	return nil
+}
+
+// cabangFilter membaca query cabangId dan menegakkan batas cabang pegawai:
+// pegawai terbatas selalu dipaksa ke cabangnya sendiri, dan meminta cabang
+// lain ditolak 403. Hasil 0 berarti semua cabang (pemilik tanpa filter).
+func (a *App) cabangFilter(c echo.Context) (int64, error) {
+	batas := a.CabangTerbatas(PegawaiMasuk(c))
+	s := strings.TrimSpace(c.QueryParam("cabangId"))
+	if s == "" {
+		return batas, nil
+	}
+	id, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || id <= 0 {
+		return 0, Validasi("cabangId harus bilangan bulat positif")
+	}
+	if batas != 0 && id != batas {
+		return 0, GalatBaru(http.StatusForbidden, "data cabang lain tidak dapat diakses")
+	}
+	return id, nil
 }
 
 func (a *App) daftarTransaksiQuery(c echo.Context, syarat string, args ...any) ([]map[string]any, error) {
@@ -176,22 +248,50 @@ func (a *App) daftarTransaksiQuery(c echo.Context, syarat string, args ...any) (
 	return daftar, rows.Err()
 }
 
+// daftarTransaksi mendukung filter status, statusPembayaran, cabangId,
+// q (nomor nota, nama, atau telepon pelanggan), telepon, tanggal (masuk),
+// dan tanggalPengambilan. Jawaban membawa ringkasan jumlah per status dari
+// seluruh data yang cocok dengan filter selain status, supaya kartu dan
+// tab berangka tidak bergantung pada batas 200 baris daftar.
 func (a *App) daftarTransaksi(c echo.Context) error {
+	cabangID, err := a.cabangFilter(c)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
 	syarat := []string{"true"}
 	args := []any{}
 	tambah := func(kondisi string, nilai any) {
 		args = append(args, nilai)
 		syarat = append(syarat, fmt.Sprintf(kondisi, len(args)))
 	}
-	if status := c.QueryParam("status"); status != "" {
-		tambah("t.status_transaksi = $%d", status)
+	// tambahMulti untuk kondisi dengan beberapa placeholder bernilai sama,
+	// karena pgx tidak mendukung satu placeholder dipakai berulang.
+	tambahMulti := func(kondisi string, nilai ...any) {
+		nomor := make([]any, len(nilai))
+		for i, n := range nilai {
+			args = append(args, n)
+			nomor[i] = len(args)
+		}
+		syarat = append(syarat, fmt.Sprintf(kondisi, nomor...))
+	}
+	if cabangID != 0 {
+		tambah("t.cabang_id = $%d", cabangID)
 	}
 	if q := strings.TrimSpace(c.QueryParam("q")); q != "" {
-		tambah("(t.nomor_nota ILIKE $%d OR p.nama ILIKE $%d)", "%"+q+"%")
-		// Dua pemakaian placeholder yang sama tidak didukung pgx, jadi
-		// kondisi di atas diganti bentuk dua parameter di bawah.
-		args = append(args, "%"+q+"%")
-		syarat[len(syarat)-1] = fmt.Sprintf("(t.nomor_nota ILIKE $%d OR p.nama ILIKE $%d)", len(args)-1, len(args))
+		pola := "%" + q + "%"
+		tambahMulti("(t.nomor_nota ILIKE $%d OR p.nama ILIKE $%d OR p.nomor_telepon ILIKE $%d)",
+			pola, pola, pola)
+	}
+	if telepon := strings.TrimSpace(c.QueryParam("telepon")); telepon != "" {
+		tambah("p.nomor_telepon ILIKE $%d", "%"+telepon+"%")
+	}
+	if statusPembayaran := strings.TrimSpace(c.QueryParam("statusPembayaran")); statusPembayaran != "" {
+		switch statusPembayaran {
+		case "BELUM_LUNAS", "DP", "LUNAS":
+			tambah("t.status_pembayaran = $%d", statusPembayaran)
+		default:
+			return TulisGalat(c, Validasi("statusPembayaran harus BELUM_LUNAS, DP, atau LUNAS"))
+		}
 	}
 	if tanggal := c.QueryParam("tanggal"); tanggal != "" {
 		awal, err := UraiTanggal(tanggal)
@@ -201,14 +301,90 @@ func (a *App) daftarTransaksi(c echo.Context) error {
 		tambah("t.tanggal_masuk >= $%d", awal)
 		tambah("t.tanggal_masuk < $%d", awal.AddDate(0, 0, 1))
 	}
-	if batas := a.CabangTerbatas(PegawaiMasuk(c)); batas != 0 {
-		tambah("t.cabang_id = $%d", batas)
+	if tanggal := c.QueryParam("tanggalPengambilan"); tanggal != "" {
+		awal, err := UraiTanggal(tanggal)
+		if err != nil {
+			return TulisGalat(c, Validasi("format tanggalPengambilan harus yyyy-MM-dd"))
+		}
+		tambah("t.waktu_pengambilan >= $%d", awal)
+		tambah("t.waktu_pengambilan < $%d", awal.AddDate(0, 0, 1))
+	}
+
+	// Ringkasan dihitung sebelum filter status transaksi ditambahkan,
+	// supaya angka tab lain tetap terlihat saat satu tab dipilih.
+	ringkasan, err := a.ringkasanStatusTransaksi(c, strings.Join(syarat, " AND "), args)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+
+	status := strings.TrimSpace(c.QueryParam("status"))
+	if status == "" {
+		status = strings.TrimSpace(c.QueryParam("statusTransaksi"))
+	}
+	if status != "" {
+		switch status {
+		case "DITERIMA", "DIPROSES", "SIAP_DIAMBIL", "SUDAH_DIAMBIL", "DIBATALKAN":
+			tambah("t.status_transaksi = $%d", status)
+		default:
+			return TulisGalat(c, Validasi("status harus DITERIMA, DIPROSES, SIAP_DIAMBIL, SUDAH_DIAMBIL, atau DIBATALKAN"))
+		}
 	}
 	daftar, err := a.daftarTransaksiQuery(c, strings.Join(syarat, " AND "), args...)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
-	return c.JSON(http.StatusOK, map[string]any{"data": daftar})
+	return c.JSON(http.StatusOK, map[string]any{
+		"data":            daftar,
+		"ringkasan":       ringkasan,
+		"ringkasanStatus": ringkasan["perStatus"],
+	})
+}
+
+// ringkasanStatusTransaksi menghitung jumlah transaksi per status transaksi
+// dan per status pembayaran untuk syarat filter yang diberikan. Syarat
+// memakai alias t (transaksi) dan p (pelanggan) seperti daftarTransaksi.
+func (a *App) ringkasanStatusTransaksi(c echo.Context, syarat string, args []any) (map[string]any, error) {
+	rows, err := a.DB.QueryContext(c.Request().Context(), `
+		SELECT t.status_transaksi, t.status_pembayaran, COUNT(*)
+		FROM transaksi t JOIN pelanggan p ON p.id = t.pelanggan_id
+		WHERE `+syarat+`
+		GROUP BY t.status_transaksi, t.status_pembayaran`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	perStatus := map[string]int64{
+		"DITERIMA": 0, "DIPROSES": 0, "SIAP_DIAMBIL": 0, "SUDAH_DIAMBIL": 0, "DIBATALKAN": 0,
+	}
+	perPembayaran := map[string]int64{"BELUM_LUNAS": 0, "DP": 0, "LUNAS": 0}
+	var total int64
+	for rows.Next() {
+		var statusTransaksi, statusPembayaran string
+		var jumlah int64
+		if err := rows.Scan(&statusTransaksi, &statusPembayaran, &jumlah); err != nil {
+			return nil, err
+		}
+		perStatus[statusTransaksi] += jumlah
+		perPembayaran[statusPembayaran] += jumlah
+		total += jumlah
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"total":               total,
+		"diterima":            perStatus["DITERIMA"],
+		"diproses":            perStatus["DIPROSES"],
+		"dalamProses":         perStatus["DITERIMA"] + perStatus["DIPROSES"],
+		"siapDiambil":         perStatus["SIAP_DIAMBIL"],
+		"sudahDiambil":        perStatus["SUDAH_DIAMBIL"],
+		"dibatalkan":          perStatus["DIBATALKAN"],
+		"belumLunas":          perPembayaran["BELUM_LUNAS"],
+		"dp":                  perPembayaran["DP"],
+		"lunas":               perPembayaran["LUNAS"],
+		"perStatus":           perStatus,
+		"perStatusPembayaran": perPembayaran,
+	}, nil
 }
 
 // --- Pembuatan transaksi (FR-TRX-01 sampai FR-TRX-05) ---
@@ -308,6 +484,13 @@ func (a *App) buatTransaksi(c echo.Context) error {
 	}
 
 	pegawai := PegawaiMasuk(c)
+	// Pegawai terbatas cabang tidak boleh mencatat transaksi cabang lain.
+	if batas := a.CabangTerbatas(pegawai); batas != 0 {
+		if req.CabangID != nil && *req.CabangID != batas {
+			return TulisGalat(c, GalatBaru(http.StatusForbidden, "data cabang lain tidak dapat diakses"))
+		}
+		req.CabangID = &batas
+	}
 	ctx := c.Request().Context()
 	var hasil transaksi
 	err := a.DalamTransaksi(ctx, func(tx *sql.Tx) error {
@@ -389,7 +572,7 @@ func (a *App) buatTransaksi(c echo.Context) error {
 				SELECT v.id, v.promo_id, v.status_pakai, pr.jenis_diskon, pr.nilai_diskon,
 				       pr.tanggal_mulai, pr.tanggal_berakhir, pr.batas_pemakaian, pr.minimal_transaksi
 				FROM voucher v JOIN promo pr ON pr.id = v.promo_id AND pr.aktif
-				WHERE v.kode_voucher = $1 FOR UPDATE OF v`, kodeVoucher).
+				WHERE v.kode_voucher = $1 AND v.aktif FOR UPDATE OF v`, kodeVoucher).
 				Scan(&vID, &promoID, &terpakai, &jenisDiskon, &nilaiDiskon, &mulai, &berakhir, &batas, &minimal)
 			if errors.Is(err, sql.ErrNoRows) {
 				return Validasi("kode voucher tidak ditemukan")

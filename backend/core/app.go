@@ -280,6 +280,34 @@ func (a *App) WajibMenu(menuKode, aksi string) echo.MiddlewareFunc {
 	}
 }
 
+// WajibMenuAny lolos bila salah satu menu memberi izin aksi.
+func (a *App) WajibMenuAny(aksi string, menuKode ...string) echo.MiddlewareFunc {
+	kolom := map[string]string{"buat": "bisa_buat", "baca": "bisa_baca", "ubah": "bisa_ubah", "hapus": "bisa_hapus"}[aksi]
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			if !a.Config.Aktif(configloader.FiturHakAkses) {
+				return next(c)
+			}
+			p := PegawaiMasuk(c)
+			if p.PunyaPeran("PEMILIK") {
+				return next(c)
+			}
+			var boleh bool
+			tempat := make([]string, len(menuKode))
+			args := []any{p.ID}
+			for i, kode := range menuKode {
+				tempat[i] = fmt.Sprintf("$%d", i+2)
+				args = append(args, kode)
+			}
+			err := a.DB.QueryRowContext(c.Request().Context(), `SELECT COALESCE(bool_or(pm.`+kolom+`),false) FROM peran_menu pm JOIN peran_pegawai pp ON pp.peran_kode=pm.peran_kode WHERE pp.pegawai_id=$1 AND pm.menu_kode IN (`+strings.Join(tempat, ",")+`)`, args...).Scan(&boleh)
+			if err != nil || !boleh {
+				return c.JSON(http.StatusForbidden, map[string]string{"pesan": "menu ini tidak diberikan untuk peran Anda"})
+			}
+			return next(c)
+		}
+	}
+}
+
 // WajibPeran membatasi endpoint ke peran tertentu bila fitur Hak Akses
 // aktif; tanpa fitur itu semua pegawai yang masuk boleh (FR-USR-03).
 func (a *App) WajibPeran(peran ...string) echo.MiddlewareFunc {

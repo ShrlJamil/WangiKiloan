@@ -1,12 +1,16 @@
 package core
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
+
+	configloader "wangikiloan/backend/config-loader"
 
 	"github.com/labstack/echo/v4"
 )
@@ -100,6 +104,7 @@ func (a *App) login(c echo.Context) error {
 		VALUES ($1, $2, $3, $4, $5)`, p.ID, HashToken(token), kedaluwarsa, req.Perangkat, c.RealIP()); err != nil {
 		return TulisGalat(c, err)
 	}
+	a.Audit(c.Request().Context(), p.ID, "LOGIN", "pegawai", fmt.Sprint(p.ID), nil, p.Username)
 	// Bersihkan sesi kedaluwarsa pegawai ini sekalian.
 	_, _ = a.DB.ExecContext(c.Request().Context(),
 		`DELETE FROM sesi_pegawai WHERE pegawai_id = $1 AND kedaluwarsa_pada <= now()`, p.ID)
@@ -124,15 +129,46 @@ func (a *App) profilSaya(c echo.Context) error {
 	return c.JSON(http.StatusOK, pegawaiJSON(PegawaiMasuk(c)))
 }
 
+// daftarPegawai menyaring menurut q (nama, username, telepon, jabatan),
+// peran, cabangId, dan statusAktif. Ringkasan kartu dihitung dari seluruh
+// pegawai pada cakupan cabang yang sama, tidak ikut menyempit oleh q.
 func (a *App) daftarPegawai(c echo.Context) error {
-	rows, err := a.DB.QueryContext(c.Request().Context(), `
+	ctx := c.Request().Context()
+	q := strings.TrimSpace(c.QueryParam("q"))
+	peran := strings.ToUpper(strings.TrimSpace(c.QueryParam("peran")))
+	if peran != "" && !peranValid(peran) {
+		return TulisGalat(c, Validasi("peran harus PEMILIK, ADMIN_CABANG, atau KASIR"))
+	}
+	var cabangID int64
+	if s := c.QueryParam("cabangId"); s != "" {
+		id, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || id <= 0 {
+			return TulisGalat(c, Validasi("cabangId tidak valid"))
+		}
+		cabangID = id
+	}
+	var statusAktif any
+	if s := c.QueryParam("statusAktif"); s != "" {
+		b, err := strconv.ParseBool(s)
+		if err != nil {
+			return TulisGalat(c, Validasi("statusAktif harus true atau false"))
+		}
+		statusAktif = b
+	}
+	rows, err := a.DB.QueryContext(ctx, `
 		SELECT pg.id, pg.cabang_id, pg.username, pg.nama, pg.nomor_telepon,
 		       pg.jabatan, pg.status_aktif, COALESCE(cb.nama_cabang, ''),
 		       COALESCE((SELECT string_agg(pp.peran_kode, ',' ORDER BY pr.urutan)
 		                 FROM peran_pegawai pp JOIN peran pr ON pr.kode=pp.peran_kode
 		                 WHERE pp.pegawai_id=pg.id), '')
 		FROM pegawai pg LEFT JOIN cabang cb ON cb.id = pg.cabang_id
-		ORDER BY pg.nama`)
+		WHERE ($1='' OR pg.nama ILIKE '%'||$1||'%' OR pg.username ILIKE '%'||$1||'%'
+		       OR pg.nomor_telepon ILIKE '%'||$1||'%' OR pg.jabatan ILIKE '%'||$1||'%')
+		  AND ($2='' OR EXISTS (SELECT 1 FROM peran_pegawai pp
+			WHERE pp.pegawai_id=pg.id AND pp.peran_kode=$2))
+		  AND ($3=0 OR pg.cabang_id=$3)
+		  AND ($4::boolean IS NULL OR pg.status_aktif=$4)
+		ORDER BY pg.nama`, q, peran, cabangID, statusAktif)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
@@ -152,7 +188,63 @@ func (a *App) daftarPegawai(c echo.Context) error {
 		item["namaCabang"] = namaCabang
 		daftar = append(daftar, item)
 	}
-	return c.JSON(http.StatusOK, map[string]any{"data": daftar})
+	if err := rows.Err(); err != nil {
+		return TulisGalat(c, err)
+	}
+	var total, aktif, pemilik, admin, kasir, tanpaPeran int64
+	_ = a.DB.QueryRowContext(ctx, `
+		SELECT COUNT(*),
+		  COUNT(*) FILTER (WHERE pg.status_aktif),
+		  COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM peran_pegawai pp
+			WHERE pp.pegawai_id=pg.id AND pp.peran_kode='PEMILIK')),
+		  COUNT(*) FILTER (WHERE pg.status_aktif AND EXISTS (SELECT 1 FROM peran_pegawai pp
+			WHERE pp.pegawai_id=pg.id AND pp.peran_kode='ADMIN_CABANG')),
+		  COUNT(*) FILTER (WHERE pg.status_aktif AND EXISTS (SELECT 1 FROM peran_pegawai pp
+			WHERE pp.pegawai_id=pg.id AND pp.peran_kode='KASIR')),
+		  COUNT(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM peran_pegawai pp
+			WHERE pp.pegawai_id=pg.id))
+		FROM pegawai pg WHERE ($1=0 OR pg.cabang_id=$1)`, cabangID).
+		Scan(&total, &aktif, &pemilik, &admin, &kasir, &tanpaPeran)
+	return c.JSON(http.StatusOK, map[string]any{
+		"data": daftar, "totalTersaring": len(daftar),
+		"ringkasan": map[string]any{
+			"totalPegawai": total, "pegawaiAktif": aktif,
+			"pegawaiNonaktif": total - aktif, "pemilik": pemilik,
+			"adminCabang": admin, "kasir": kasir, "tanpaPeran": tanpaPeran,
+		},
+	})
+}
+
+// peranPegawai mengambil daftar peran satu pegawai.
+func (a *App) peranPegawai(ctx context.Context, id int64) ([]string, error) {
+	var daftar string
+	err := a.DB.QueryRowContext(ctx, `
+		SELECT COALESCE((SELECT string_agg(pp.peran_kode, ',' ORDER BY pr.urutan)
+			FROM peran_pegawai pp JOIN peran pr ON pr.kode=pp.peran_kode
+			WHERE pp.pegawai_id=$1), '')`, id).Scan(&daftar)
+	if err != nil || daftar == "" {
+		return []string{}, err
+	}
+	return strings.Split(daftar, ","), nil
+}
+
+func punyaPeranDaftar(daftar []string, kode string) bool {
+	for _, r := range daftar {
+		if r == kode {
+			return true
+		}
+	}
+	return false
+}
+
+// jumlahPemilikAktif menghitung pemilik aktif selain pegawai tertentu.
+func (a *App) jumlahPemilikAktif(ctx context.Context, selainID int64) int64 {
+	var n int64
+	_ = a.DB.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM pegawai pg
+		JOIN peran_pegawai pp ON pp.pegawai_id=pg.id AND pp.peran_kode='PEMILIK'
+		WHERE pg.status_aktif AND pg.id<>$1`, selainID).Scan(&n)
+	return n
 }
 
 type permintaanPegawai struct {
@@ -199,6 +291,11 @@ func (a *App) buatPegawai(c echo.Context) error {
 	daftarPeran, err := daftarPeranPermintaan(req, "KASIR")
 	if err != nil {
 		return TulisGalat(c, err)
+	}
+	if punyaPeranDaftar(daftarPeran, "PEMILIK") &&
+		a.Config.Aktif(configloader.FiturHakAkses) && !PegawaiMasuk(c).PunyaPeran("PEMILIK") {
+		return c.JSON(http.StatusForbidden, map[string]string{
+			"pesan": "hanya pemilik yang dapat membuat pegawai berperan PEMILIK"})
 	}
 	hash, err := HashKataSandi(*req.KataSandi)
 	if err != nil {
@@ -259,6 +356,38 @@ func (a *App) ubahPegawai(c echo.Context) error {
 	}
 	if req.StatusAktif != nil && !*req.StatusAktif && id == PegawaiMasuk(c).ID {
 		return TulisGalat(c, Validasi("tidak dapat menonaktifkan akun sendiri"))
+	}
+	// Perlindungan pemilik: baris pemilik hanya diubah pemilik lain atau
+	// dirinya, peran PEMILIK tidak dicabut sembarangan, dan sistem tidak
+	// boleh kehilangan pemilik aktif terakhirnya.
+	ctx := c.Request().Context()
+	peranTarget, err := a.peranPegawai(ctx, id)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	targetPemilik := punyaPeranDaftar(peranTarget, "PEMILIK")
+	aktor := PegawaiMasuk(c)
+	if a.Config.Aktif(configloader.FiturHakAkses) {
+		if targetPemilik && id != aktor.ID && !aktor.PunyaPeran("PEMILIK") {
+			return c.JSON(http.StatusForbidden, map[string]string{
+				"pesan": "data pemilik hanya dapat diubah oleh pemilik"})
+		}
+		if punyaPeranDaftar(daftarPeran, "PEMILIK") && !aktor.PunyaPeran("PEMILIK") {
+			return c.JSON(http.StatusForbidden, map[string]string{
+				"pesan": "hanya pemilik yang dapat memberi peran PEMILIK"})
+		}
+	}
+	if targetPemilik {
+		kehilanganPeran := len(daftarPeran) > 0 && !punyaPeranDaftar(daftarPeran, "PEMILIK")
+		dinonaktifkan := req.StatusAktif != nil && !*req.StatusAktif
+		if kehilanganPeran && a.jumlahPemilikAktif(ctx, id) == 0 {
+			return TulisGalat(c, Validasi(
+				"peran PEMILIK tidak dapat dicabut dari pemilik aktif terakhir"))
+		}
+		if dinonaktifkan && a.jumlahPemilikAktif(ctx, id) == 0 {
+			return TulisGalat(c, Validasi(
+				"pemilik aktif terakhir tidak dapat dinonaktifkan"))
+		}
 	}
 	var hash any
 	if req.KataSandi != nil {

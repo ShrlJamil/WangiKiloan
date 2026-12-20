@@ -87,10 +87,10 @@ type permintaanAlamat struct {
 // bila fitur Antar Jemput aktif.
 func (a *App) DaftarkanAlamat(e *echo.Echo) {
 	masuk := e.Group("", a.WajibMasuk)
-	masuk.GET("/api/customers/:id/addresses", a.daftarAlamat)
-	masuk.POST("/api/customers/:id/addresses", a.buatAlamat)
-	masuk.PATCH("/api/customers/:id/addresses/:alamatId", a.ubahAlamat)
-	masuk.DELETE("/api/customers/:id/addresses/:alamatId", a.hapusAlamat)
+	masuk.GET("/api/customers/:id/addresses", a.daftarAlamat, a.WajibMenu("pelanggan", "baca"))
+	masuk.POST("/api/customers/:id/addresses", a.buatAlamat, a.WajibMenu("pelanggan", "buat"))
+	masuk.PATCH("/api/customers/:id/addresses/:alamatId", a.ubahAlamat, a.WajibMenu("pelanggan", "ubah"))
+	masuk.DELETE("/api/customers/:id/addresses/:alamatId", a.hapusAlamat, a.WajibMenu("pelanggan", "hapus"))
 }
 
 func (a *App) daftarAlamat(c echo.Context) error {

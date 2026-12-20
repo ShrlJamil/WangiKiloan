@@ -458,3 +458,57 @@ menu daun biasa dengan `indukKode` menunjuk induknya dan izin CRUD sendiri.
   `namaBerkas`, `dataUrl` gambar PNG/JPEG/WebP maksimal 2 MB. Bukti bayar
   otomatis terhubung ke pembayaran. `GET /api/attachments/:id` mengambilnya.
 - `GET /api/audit-logs` hanya pemilik, 100 perubahan terakhir.
+
+## Kelengkapan backend audit desain 2026-12-20
+
+Bagian ini tambahan di luar Tabel 7.2 agar halaman frontend tidak
+terhalang endpoint daftar dan agregasi. Semua daftar mengikuti gating
+fitur paket dan, di P3, izin menu serta batas cabang pegawai.
+
+- `GET /api/transactions` membawa `cabangId`, `namaCabang`, `totalKg`,
+  `totalItem`, `prosesPengerjaan`, dan `ringkasanStatus`; filter
+  `cabangId`, `statusPembayaran`, `tanggalPengambilan`, pencarian `q`
+  mencakup nomor telepon.
+- `GET /api/customers` membawa `alamatUtama`, `namaPaketAktif`,
+  `sisaSaldo`, `sisaKuotaKg`, `saldoPoin`, dan `jumlahPesanan`.
+- `GET /api/reports/daily?tanggal=&cabangId=` membawa `totalItem`,
+  `namaCabang`, `totalPiutang`, `piutangDp`, `piutangBelumDibayar`,
+  `rincianPiutang`, `pendapatanPerMetode`, dan `transaksi` berberat item.
+  Ekspor nyata `GET /api/reports/daily/export?format=pdf|xlsx`.
+- `GET /api/deliveries` filter `q`, `jenis`, `status`, `tanggal`,
+  `cabangId`, respons `data` dan `ringkasan`; `GET/PATCH
+  /api/deliveries/{id}` detail dan sunting jadwal, pembatalan
+  mengembalikan ongkos dari total transaksi.
+- `GET /api/attendance?tanggal=&cabangId=` semua pegawai aktif beserta
+  status turunan dan ringkasan; koreksi menerima `catatan`.
+  `GET /api/commissions` membawa `totalKomisi` dan `ringkasan`.
+- `GET /api/subscriptions?q=&status=` daftar saldo semua pelanggan dan
+  ringkasan; `PATCH /api/subscriptions/packages/{id}` aktif nonaktif dan
+  sunting definisi; topup menerima `metodePembayaran`, `jumlahBayar`,
+  `namaPengirim`, `bankPengirim` dan mencatatnya di mutasi saldo.
+- `GET /api/promotions` membawa agregasi, field voucher lengkap, filter
+  pencarian status; `PATCH /api/promotions/{id}`,
+  `POST /api/promotions/{id}/vouchers`,
+  `PATCH /api/promotions/vouchers/{voucherId}` untuk aktif nonaktif.
+- `GET /api/loyalty` daftar poin semua pelanggan dan ringkasan;
+  `GET /api/loyalty/history` riwayat global.
+- `POST /api/inventory`, `PATCH /api/inventory/{id}`,
+  `GET /api/inventory/movements` dan
+  `GET /api/inventory/{id}/movements` riwayat mutasi beserta pegawai.
+- `GET /api/reminders` membawa tagihan, status bayar, sisa, dan ringkasan;
+  riwayat WhatsApp membawa nama relasi dan filter jenis;
+  `POST /api/notifications/whatsapp/{id}/sent` menandai terkirim.
+- `GET /api/reports/analytics` membawa rata-rata, pelanggan baru,
+  `deretHarian`, pendapatan per metode, berat item layanan, promo voucher
+  dan poin terpakai; ekspor `GET /api/reports/analytics/export?format=pdf|xlsx`.
+- Cabang membawa `cabangPusat` dan `jumlahPegawai`;
+  `POST /api/branches/{id}/center` menjadikan pusat, satu pusat saja.
+- Pengaturan membawa `gerai.logo`; unggah lampiran `LOGO_GERAI` dan
+  `GAMBAR_QRIS` menyatu memperbarui pengaturan. Data cetak QRIS di
+  `GET /api/settings/qris-print`; pelanggan memindai cetakan di meja,
+  sistem hanya mencatat metode dan verifikasi bukti manual.
+- `GET /api/audit-logs` filter `q`, `pegawaiId`, `aksi`, `entitas`,
+  `dari`, `sampai`, `limit`, `offset`, membawa ringkasan dan
+  `ringkasanPerubahan`; login dan aksi bisnis penting dicatat.
+- Migrasi aditif `00007` menambah `cabang.pusat`, `absensi.catatan`,
+  `voucher.aktif`, dan kolom pembayaran pada `mutasi_saldo`.

@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/labstack/echo/v4"
 
@@ -20,8 +22,8 @@ var regionDataset []byte
 
 type MenuDeclaration struct {
 	Code, Label, Icon, Path, Feature, Parent string
-	Order                                int
-	Admin, Cashier                          [4]bool // create, read, update, delete
+	Order                                    int
+	Admin, Cashier                           [4]bool // create, read, update, delete
 }
 
 // MenuGroupDeclaration adalah menu pengelompok dropdown di sidebar. Parent
@@ -29,7 +31,7 @@ type MenuDeclaration struct {
 // tampil bila ada anaknya yang lolos gating paket dan peran.
 type MenuGroupDeclaration struct {
 	Code, Label, Icon string
-	Order            int
+	Order             int
 }
 
 var MenuGroups = []MenuGroupDeclaration{
@@ -79,6 +81,7 @@ type SettingDeclaration struct {
 
 var SettingDeclarations = []SettingDeclaration{
 	{"gerai.nama", "Nama Gerai", "teks", "Gerai", "", "WangiKiloan"},
+	{"gerai.logo", "Logo Gerai", "gambar", "Gerai", "", ""},
 	{"transfer.namaBank", "Nama Bank", "teks", "Transfer", configloader.FiturTransfer, ""},
 	{"transfer.nomorRekening", "Nomor Rekening", "teks", "Transfer", configloader.FiturTransfer, ""},
 	{"transfer.atasNamaRekening", "Atas Nama Rekening", "teks", "Transfer", configloader.FiturTransfer, ""},
@@ -236,12 +239,13 @@ func (a *App) SimpanPengaturan(ctx context.Context, kunci string, nilai any, peg
 	return err
 }
 
-// ProvinsiTerkunci diturunkan dari alamat cabang pusat, bawaan Jawa Barat 32.
+// ProvinsiTerkunci diturunkan dari alamat cabang pusat (kolom
+// cabang.pusat, cadangan kode PUSAT untuk data lama), bawaan Jawa Barat 32.
 func (a *App) ProvinsiTerkunci(ctx context.Context) string {
 	var kode string
 	err := a.DB.QueryRowContext(ctx, `WITH RECURSIVE rantai AS (
 		SELECT w.kode,w.tingkat,w.kode_induk FROM cabang c JOIN wilayah w ON w.kode=c.desa_kode
-		WHERE c.kode_cabang='PUSAT'
+		WHERE c.id=(SELECT id FROM cabang ORDER BY pusat DESC, (kode_cabang='PUSAT') DESC, id LIMIT 1)
 		UNION ALL SELECT w.kode,w.tingkat,w.kode_induk FROM wilayah w JOIN rantai r ON w.kode=r.kode_induk)
 		SELECT kode FROM rantai WHERE tingkat='PROVINSI' LIMIT 1`).Scan(&kode)
 	if err != nil || kode == "" {
@@ -256,11 +260,11 @@ func (a *App) DaftarkanModular(e *echo.Echo) {
 	masuk.GET("/api/role-menus", a.daftarPeranMenu, a.WajibPemilik)
 	masuk.PUT("/api/role-menus/:peran", a.ubahPeranMenu, a.WajibPemilik)
 	masuk.POST("/api/role-menus/:peran/reset", a.resetPeranMenu, a.WajibPemilik)
-	masuk.GET("/api/pengaturan", a.daftarPengaturan)
-	masuk.PUT("/api/pengaturan/:kunci", a.ubahPengaturan, a.WajibPemilik)
+	masuk.GET("/api/pengaturan", a.daftarPengaturan, a.WajibMenu("pengaturan", "baca"))
+	masuk.PUT("/api/pengaturan/:kunci", a.ubahPengaturan, a.WajibPemilik, a.WajibMenu("pengaturan", "ubah"))
 	masuk.GET("/api/wilayah", a.daftarWilayah)
 	masuk.GET("/api/wilayah/cari", a.cariWilayah)
-	masuk.GET("/api/audit-logs", a.daftarAudit, a.WajibPemilik)
+	masuk.GET("/api/audit-logs", a.daftarAudit, a.WajibPemilik, a.WajibMenu("log-audit", "baca"))
 	masuk.POST("/api/attachments", a.buatLampiran)
 	masuk.GET("/api/attachments/:id", a.ambilLampiran)
 }
@@ -280,8 +284,8 @@ func (a *App) menuSaya(c echo.Context) error {
 	defer rows.Close()
 	type barisMenu struct {
 		kode, label, labelPendek, ikon, path, fitur, induk string
-		urutan                                int
-		buat, bacaI, ubah, hapus              bool
+		urutan                                             int
+		buat, bacaI, ubah, hapus                           bool
 	}
 	semua := []barisMenu{}
 	for rows.Next() {
@@ -474,6 +478,60 @@ func (a *App) daftarPengaturan(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{"data": data})
 }
 
+// validasiGambarPengaturan menerima kosong (hapus gambar), URL http(s),
+// atau data URL gambar PNG/JPEG/WebP maksimal 2 MB. Tipe dan ukuran hanya
+// terisi untuk data URL.
+func validasiGambarPengaturan(nilai string) (tipe string, ukuran int, err error) {
+	if nilai == "" || strings.HasPrefix(nilai, "https://") || strings.HasPrefix(nilai, "http://") {
+		return "", 0, nil
+	}
+	for _, t := range []string{"image/png", "image/jpeg", "image/webp"} {
+		if strings.HasPrefix(nilai, "data:"+t+";base64,") {
+			tipe = t
+		}
+	}
+	if tipe == "" {
+		return "", 0, Validasi("gambar harus URL atau data URL PNG, JPEG, atau WebP")
+	}
+	isi, e := base64.StdEncoding.DecodeString(strings.TrimPrefix(nilai, "data:"+tipe+";base64,"))
+	if e != nil || len(isi) == 0 || len(isi) > 2*1024*1024 {
+		return "", 0, Validasi("ukuran gambar harus antara 1 byte dan 2 MB")
+	}
+	return tipe, len(isi), nil
+}
+
+// jenisLampiranPengaturan memetakan kunci gambar ke jenis lampiran.
+func jenisLampiranPengaturan(kunci string) string {
+	switch kunci {
+	case "gerai.logo":
+		return "LOGO_GERAI"
+	case "qris.gambar":
+		return "GAMBAR_QRIS"
+	}
+	return ""
+}
+
+// catatLampiranPengaturan menyimpan salinan lampiran untuk gambar yang
+// masuk lewat pengaturan, menyatu dengan unggahan lampiran langsung.
+func (a *App) catatLampiranPengaturan(ctx context.Context, kunci, nilai string, pegawaiID int64) error {
+	jenis := jenisLampiranPengaturan(kunci)
+	if jenis == "" {
+		return nil
+	}
+	tipe, ukuran, err := validasiGambarPengaturan(nilai)
+	if err != nil || tipe == "" {
+		return err
+	}
+	nama := "qris"
+	if jenis == "LOGO_GERAI" {
+		nama = "logo-gerai"
+	}
+	_, err = a.DB.ExecContext(ctx, `INSERT INTO lampiran
+		(jenis,nama_berkas,tipe_konten,ukuran_byte,data_url,pengunggah_id)
+		VALUES($1,$2,$3,$4,$5,$6)`, jenis, nama, tipe, ukuran, nilai, pegawaiID)
+	return err
+}
+
 func (a *App) ubahPengaturan(c echo.Context) error {
 	kunci := c.Param("kunci")
 	var deklarasi *SettingDeclaration
@@ -511,12 +569,30 @@ func (a *App) ubahPengaturan(c echo.Context) error {
 			return TulisGalat(c, Validasi("nilai %s harus teks", kunci))
 		}
 	}
+	if deklarasi.Type == "gambar" {
+		if _, _, err := validasiGambarPengaturan(req.Nilai.(string)); err != nil {
+			return TulisGalat(c, err)
+		}
+	}
 	ctx := c.Request().Context()
 	sebelum, _ := a.NilaiPengaturan(ctx, kunci)
 	if err := a.SimpanPengaturan(ctx, kunci, req.Nilai, PegawaiMasuk(c).ID); err != nil {
 		return TulisGalat(c, err)
 	}
-	a.Audit(ctx, PegawaiMasuk(c).ID, "UBAH", "pengaturan", kunci, json.RawMessage(sebelum), req.Nilai)
+	if deklarasi.Type == "gambar" {
+		if err := a.catatLampiranPengaturan(ctx, kunci, req.Nilai.(string), PegawaiMasuk(c).ID); err != nil {
+			return TulisGalat(c, err)
+		}
+	}
+	// Nilai gambar tidak ditulis utuh ke log audit, cukup penandanya.
+	auditSebelum, auditSesudah := any(json.RawMessage(sebelum)), req.Nilai
+	if deklarasi.Type == "gambar" {
+		auditSebelum, auditSesudah = "[gambar]", "[gambar diperbarui]"
+		if req.Nilai.(string) == "" {
+			auditSesudah = "[gambar dihapus]"
+		}
+	}
+	a.Audit(ctx, PegawaiMasuk(c).ID, "UBAH", "pengaturan", kunci, auditSebelum, auditSesudah)
 	return c.JSON(http.StatusOK, map[string]any{"kunci": kunci, "nilai": req.Nilai})
 }
 
@@ -613,10 +689,156 @@ func (a *App) TeksWilayah(ctx context.Context, desaKode string) string {
 	return strings.Join(bagian, ", ")
 }
 
+// ringkasanAudit menulis satu baris log sebagai kalimat manusiawi,
+// misalnya "Sari mengubah pengaturan gerai.nama".
+func ringkasanAudit(nama, aksi, entitas, entitasID string, sesudah []byte) string {
+	aktor := nama
+	if aktor == "" {
+		aktor = "Sistem"
+	}
+	kataKerja := map[string]string{
+		"BUAT": "membuat", "UBAH": "mengubah", "HAPUS": "menghapus",
+		"RESET": "mengembalikan ke bawaan", "LOGIN": "masuk sebagai",
+		"LOGOUT": "keluar", "JADIKAN_PUSAT": "menjadikan pusat",
+		"BATAL": "membatalkan", "SETUJUI": "menyetujui",
+	}[aksi]
+	if kataKerja == "" {
+		kataKerja = strings.ToLower(strings.ReplaceAll(aksi, "_", " "))
+	}
+	labelEntitas := map[string]string{
+		"peran_menu": "checklist peran menu", "pengaturan": "pengaturan",
+		"cabang": "cabang", "pegawai": "pegawai", "transaksi": "transaksi",
+		"pelanggan": "pelanggan", "layanan": "layanan", "promo": "promo",
+		"voucher": "voucher", "paket_langganan": "paket langganan",
+		"stok_bahan": "stok bahan", "absensi": "absensi",
+		"jadwal_antar_jemput": "jadwal antar jemput", "lampiran": "lampiran",
+	}[entitas]
+	if labelEntitas == "" {
+		labelEntitas = strings.ReplaceAll(entitas, "_", " ")
+	}
+	// Nilai sesudah berupa teks pendek (misalnya kode cabang) ikut disebut.
+	detail := entitasID
+	var teksSesudah string
+	if json.Unmarshal(sesudah, &teksSesudah) == nil && teksSesudah != "" &&
+		len(teksSesudah) <= 40 && !strings.HasPrefix(teksSesudah, "[") {
+		detail = teksSesudah
+	}
+	if detail != "" {
+		return fmt.Sprintf("%s %s %s %s", aktor, kataKerja, labelEntitas, detail)
+	}
+	return fmt.Sprintf("%s %s %s", aktor, kataKerja, labelEntitas)
+}
+
+func uraiWaktuAudit(s string, akhirHari bool) (time.Time, error) {
+	if t, err := UraiTanggal(s); err == nil {
+		if akhirHari {
+			t = t.AddDate(0, 0, 1)
+		}
+		return t, nil
+	}
+	return time.Parse(time.RFC3339, s)
+}
+
+// daftarAudit menyaring log audit menurut q, pegawaiId, aksi, entitas,
+// dan rentang dari/sampai (tanggal yyyy-MM-dd inklusif atau RFC3339),
+// dengan limit/offset dan agregasi ringkasan untuk kartu halaman.
 func (a *App) daftarAudit(c echo.Context) error {
-	rows, err := a.DB.QueryContext(c.Request().Context(), `SELECT l.id,COALESCE(p.nama,''),l.aksi,l.entitas,
-		l.entitas_id,l.sebelum,l.sesudah,l.dibuat_pada FROM log_audit l
-		LEFT JOIN pegawai p ON p.id=l.pegawai_id ORDER BY l.id DESC LIMIT 100`)
+	ctx := c.Request().Context()
+	q := strings.TrimSpace(c.QueryParam("q"))
+	aksi := strings.ToUpper(strings.TrimSpace(c.QueryParam("aksi")))
+	entitas := strings.TrimSpace(c.QueryParam("entitas"))
+	var pegawaiID int64
+	if s := c.QueryParam("pegawaiId"); s != "" {
+		id, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || id <= 0 {
+			return TulisGalat(c, Validasi("pegawaiId tidak valid"))
+		}
+		pegawaiID = id
+	}
+	var dari, sampai any
+	if s := c.QueryParam("dari"); s != "" {
+		t, err := uraiWaktuAudit(s, false)
+		if err != nil {
+			return TulisGalat(c, Validasi("dari harus tanggal yyyy-MM-dd atau RFC3339"))
+		}
+		dari = t
+	}
+	if s := c.QueryParam("sampai"); s != "" {
+		t, err := uraiWaktuAudit(s, true)
+		if err != nil {
+			return TulisGalat(c, Validasi("sampai harus tanggal yyyy-MM-dd atau RFC3339"))
+		}
+		sampai = t
+	}
+	limit, offset := 100, 0
+	if s := c.QueryParam("limit"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n <= 0 {
+			return TulisGalat(c, Validasi("limit harus bilangan bulat positif"))
+		}
+		limit = n
+	}
+	if limit > 500 {
+		limit = 500
+	}
+	if s := c.QueryParam("offset"); s != "" {
+		n, err := strconv.Atoi(s)
+		if err != nil || n < 0 {
+			return TulisGalat(c, Validasi("offset tidak boleh negatif"))
+		}
+		offset = n
+	}
+	syarat := `FROM log_audit l LEFT JOIN pegawai p ON p.id=l.pegawai_id
+		WHERE ($1='' OR p.nama ILIKE '%'||$1||'%' OR l.aksi ILIKE '%'||$1||'%'
+		       OR l.entitas ILIKE '%'||$1||'%' OR l.entitas_id ILIKE '%'||$1||'%'
+		       OR COALESCE(l.sebelum::text,'') ILIKE '%'||$1||'%'
+		       OR COALESCE(l.sesudah::text,'') ILIKE '%'||$1||'%')
+		  AND ($2=0 OR l.pegawai_id=$2)
+		  AND ($3='' OR l.aksi=$3)
+		  AND ($4='' OR l.entitas=$4)
+		  AND ($5::timestamptz IS NULL OR l.dibuat_pada>=$5)
+		  AND ($6::timestamptz IS NULL OR l.dibuat_pada<$6)`
+	args := []any{q, pegawaiID, aksi, entitas, dari, sampai}
+
+	var total, checklist, pengaturan int64
+	err := a.DB.QueryRowContext(ctx, `SELECT COUNT(*),
+		COUNT(*) FILTER (WHERE l.entitas='peran_menu'),
+		COUNT(*) FILTER (WHERE l.entitas='pengaturan') `+syarat, args...).
+		Scan(&total, &checklist, &pengaturan)
+	if err != nil {
+		return TulisGalat(c, err)
+	}
+	// Kartu hari ini dihitung dari hari WIB berjalan, lepas dari saringan.
+	hariIni := TanggalHariIniWIB()
+	var aktivitasHariIni, checklistHariIni, pengaturanHariIni int64
+	_ = a.DB.QueryRowContext(ctx, `SELECT COUNT(*),
+		COUNT(*) FILTER (WHERE entitas='peran_menu'),
+		COUNT(*) FILTER (WHERE entitas='pengaturan')
+		FROM log_audit WHERE dibuat_pada>=$1 AND dibuat_pada<$2`,
+		hariIni, hariIni.AddDate(0, 0, 1)).
+		Scan(&aktivitasHariIni, &checklistHariIni, &pengaturanHariIni)
+
+	agregasi := func(kolom string) []map[string]any {
+		rows, err := a.DB.QueryContext(ctx,
+			`SELECT l.`+kolom+`, COUNT(*) `+syarat+` GROUP BY l.`+kolom+` ORDER BY 2 DESC, 1`, args...)
+		if err != nil {
+			return []map[string]any{}
+		}
+		defer rows.Close()
+		hasil := []map[string]any{}
+		for rows.Next() {
+			var nama string
+			var jumlah int64
+			if rows.Scan(&nama, &jumlah) == nil {
+				hasil = append(hasil, map[string]any{kolom: nama, "jumlah": jumlah})
+			}
+		}
+		return hasil
+	}
+
+	rows, err := a.DB.QueryContext(ctx, `SELECT l.id,l.pegawai_id,COALESCE(p.nama,''),l.aksi,l.entitas,
+		l.entitas_id,l.sebelum,l.sesudah,l.dibuat_pada `+syarat+
+		` ORDER BY l.id DESC LIMIT $7 OFFSET $8`, append(args, limit, offset)...)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
@@ -624,17 +846,40 @@ func (a *App) daftarAudit(c echo.Context) error {
 	data := []map[string]any{}
 	for rows.Next() {
 		var id int64
-		var nama, aksi, entitas, entitasID string
+		var pid sql.NullInt64
+		var nama, aksiBaris, entitasBaris, entitasID string
 		var sebelum, sesudah []byte
 		var waktu sql.NullTime
-		if err := rows.Scan(&id, &nama, &aksi, &entitas, &entitasID, &sebelum, &sesudah, &waktu); err != nil {
+		if err := rows.Scan(&id, &pid, &nama, &aksiBaris, &entitasBaris, &entitasID, &sebelum, &sesudah, &waktu); err != nil {
 			return TulisGalat(c, err)
 		}
-		data = append(data, map[string]any{"id": id, "pegawai": nama, "aksi": aksi, "entitas": entitas,
-			"entitasId": entitasID, "sebelum": json.RawMessage(sebelum), "sesudah": json.RawMessage(sesudah),
+		var pegawaiIDBaris any
+		if pid.Valid {
+			pegawaiIDBaris = pid.Int64
+		}
+		data = append(data, map[string]any{"id": id, "pegawaiId": pegawaiIDBaris,
+			"pegawai": nama, "namaPegawai": nama, "aksi": aksiBaris, "entitas": entitasBaris,
+			"entitasId": entitasID,
+			"ringkasan": ringkasanAudit(nama, aksiBaris, entitasBaris, entitasID, sesudah),
+			"sebelum":   json.RawMessage(sebelum), "sesudah": json.RawMessage(sesudah),
 			"dibuatPada": WaktuJSONNull(waktu)})
 	}
-	return c.JSON(http.StatusOK, map[string]any{"data": data})
+	if err := rows.Err(); err != nil {
+		return TulisGalat(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{
+		"data": data, "total": total, "limit": limit, "offset": offset,
+		"ringkasan": map[string]any{
+			"totalTersaring":      total,
+			"aktivitasHariIni":    aktivitasHariIni,
+			"perubahanChecklist":  checklist,
+			"perubahanPengaturan": pengaturan,
+			"checklistHariIni":    checklistHariIni,
+			"pengaturanHariIni":   pengaturanHariIni,
+			"perAksi":             agregasi("aksi"),
+			"perEntitas":          agregasi("entitas"),
+		},
+	})
 }
 
 func (a *App) buatLampiran(c echo.Context) error {
@@ -671,6 +916,20 @@ func (a *App) buatLampiran(c echo.Context) error {
 			return TulisGalat(c, Validasi("foto item wajib itemPakaianId"))
 		}
 	case "GAMBAR_QRIS", "LOGO_GERAI":
+		// Gambar gerai adalah pengaturan: hanya pemilik, atau peran yang
+		// diberi izin ubah menu Pengaturan pada checklist.
+		p := PegawaiMasuk(c)
+		if a.Config.Aktif(configloader.FiturHakAkses) && !p.PunyaPeran("PEMILIK") {
+			var boleh bool
+			_ = a.DB.QueryRowContext(c.Request().Context(),
+				`SELECT COALESCE(bool_or(pm.bisa_ubah),false) FROM peran_menu pm
+				 JOIN peran_pegawai pp ON pp.peran_kode=pm.peran_kode
+				 WHERE pp.pegawai_id=$1 AND pm.menu_kode='pengaturan'`, p.ID).Scan(&boleh)
+			if !boleh {
+				return c.JSON(http.StatusForbidden, map[string]string{
+					"pesan": "mengubah gambar QRIS dan logo gerai hanya untuk pemilik"})
+			}
+		}
 	default:
 		return TulisGalat(c, Validasi("jenis lampiran tidak dikenal"))
 	}
@@ -685,8 +944,23 @@ func (a *App) buatLampiran(c echo.Context) error {
 	if req.Jenis == "BUKTI_BAYAR" {
 		_, _ = a.DB.ExecContext(c.Request().Context(), `UPDATE pembayaran SET lampiran_id=$1 WHERE id=$2`, id, *req.PembayaranID)
 	}
-	return c.JSON(http.StatusCreated, map[string]any{"idLampiran": id, "jenis": req.Jenis,
-		"namaBerkas": req.NamaBerkas, "tipeKonten": tipe, "ukuranByte": len(isi)})
+	// Unggahan QRIS/logo langsung menjadi nilai pengaturan yang berlaku,
+	// satu alur dengan PUT /api/pengaturan dan PATCH settings/payment.
+	kunciPengaturan := map[string]string{"GAMBAR_QRIS": "qris.gambar", "LOGO_GERAI": "gerai.logo"}[req.Jenis]
+	if kunciPengaturan != "" {
+		if err := a.SimpanPengaturan(c.Request().Context(), kunciPengaturan,
+			req.DataURL, PegawaiMasuk(c).ID); err != nil {
+			return TulisGalat(c, err)
+		}
+		a.Audit(c.Request().Context(), PegawaiMasuk(c).ID, "UBAH", "pengaturan",
+			kunciPengaturan, nil, "[gambar diperbarui]")
+	}
+	hasil := map[string]any{"idLampiran": id, "jenis": req.Jenis,
+		"namaBerkas": req.NamaBerkas, "tipeKonten": tipe, "ukuranByte": len(isi)}
+	if kunciPengaturan != "" {
+		hasil["kunciPengaturan"] = kunciPengaturan
+	}
+	return c.JSON(http.StatusCreated, hasil)
 }
 func (a *App) ambilLampiran(c echo.Context) error {
 	id, err := IDParam(c, "id")

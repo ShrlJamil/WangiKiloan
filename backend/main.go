@@ -79,6 +79,19 @@ func buatServer(db *sql.DB, cfg configloader.Konfigurasi) *echo.Echo {
 	e.HideBanner = true
 	e.Use(pulihDariPanic)
 	e.Use(corsSederhana)
+	e.Use(func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			err := next(c)
+			if err == nil && c.Request().Method != "GET" && c.Response().Status >= 200 && c.Response().Status < 300 && c.Path() != "" && c.Path() != "/api/auth/login" {
+				p := core.PegawaiMasuk(c)
+				if p.ID > 0 {
+					aksi := map[string]string{"POST": "BUAT", "PATCH": "UBAH", "PUT": "UBAH", "DELETE": "HAPUS"}[c.Request().Method]
+					app.Audit(c.Request().Context(), p.ID, aksi, "api", c.Path(), nil, map[string]any{"metode": c.Request().Method, "status": c.Response().Status})
+				}
+			}
+			return err
+		}
+	})
 
 	e.GET("/healthz", func(c echo.Context) error {
 		if db == nil {

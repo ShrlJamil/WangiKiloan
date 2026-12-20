@@ -69,5 +69,5 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 			})
 		}
 		return c.JSON(http.StatusCreated, map[string]any{"idTransaksi": id, "data": hasil})
-	})
+	}, app.WajibMenu("transaksi", "ubah"))
 }

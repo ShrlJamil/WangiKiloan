@@ -18,7 +18,7 @@ import (
 // langganan, dan skema utama mengikuti grup XOR.
 func (a *App) DaftarkanPembayaran(e *echo.Echo) {
 	masuk := e.Group("", a.WajibMasuk)
-	masuk.POST("/api/transactions/:id/payments", a.catatPembayaran)
+	masuk.POST("/api/transactions/:id/payments", a.catatPembayaran, a.WajibMenuAny("ubah", "transaksi", "pengambilan"))
 }
 
 type permintaanPembayaran struct {

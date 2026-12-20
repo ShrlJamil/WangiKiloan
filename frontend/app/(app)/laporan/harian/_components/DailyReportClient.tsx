@@ -89,6 +89,8 @@ export default function DailyReportClient() {
     error: "",
   });
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
+  const [exportError, setExportError] = useState("");
 
   const redirectingRef = useRef(false);
   const loadSeqRef = useRef(0);
@@ -247,12 +249,66 @@ export default function DailyReportClient() {
     setDate(value > today ? today : value);
   }
 
+  // Unduh ekspor laporan tanggal terpilih dari backend; berkasnya dibuat
+  // server supaya angkanya sama persis dengan laporan di halaman ini.
+  async function downloadExport(format: "pdf" | "xlsx") {
+    if (exporting) return;
+    setExporting(format);
+    setExportError("");
+    try {
+      const response = await fetch(
+        `/api/proxy/reports/daily/export?format=${format}&tanggal=${encodeURIComponent(date)}`,
+        { cache: "no-store" },
+      );
+      if (response.status === 401) {
+        redirectToLogin();
+        return;
+      }
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => ({}))) as {
+          pesan?: string;
+        };
+        setExportError(payload.pesan || "Ekspor belum bisa dibuat. Coba lagi.");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `laporan-harian-${date}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setExportError("Ekspor belum bisa dibuat. Coba lagi.");
+    } finally {
+      setExporting(null);
+    }
+  }
+
   return (
     <div className={styles.page}>
       <PageHeader
         title="Laporan Harian"
         action={
           <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={`btn btn-secondary ${styles.actionButton}`}
+              onClick={() => void downloadExport("pdf")}
+              disabled={!canRead || exporting !== null}
+            >
+              {exporting === "pdf" ? "Membuat PDF..." : "Unduh PDF"}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-secondary ${styles.actionButton}`}
+              onClick={() => void downloadExport("xlsx")}
+              disabled={!canRead || exporting !== null}
+            >
+              {exporting === "xlsx" ? "Membuat Excel..." : "Unduh Excel"}
+            </button>
             <button
               type="button"
               className={`btn btn-primary ${styles.actionButton}`}
@@ -296,8 +352,16 @@ export default function DailyReportClient() {
         </EmptyCard>
       ) : (
         <>
+          {exportError ? (
+            <p role="alert" className={styles.errorText}>
+              {exportError}
+            </p>
+          ) : null}
           <div className={styles.dateRow}>
-            <p className={styles.dateTitle}>{formatDateLong(date)}</p>
+            <p className={styles.dateTitle}>
+              {formatDateLong(date)}
+              {report.data?.namaCabang ? ` · ${report.data.namaCabang}` : ""}
+            </p>
             <label className={styles.dateField}>
               <span>Tanggal laporan</span>
               <input
@@ -346,7 +410,8 @@ export default function DailyReportClient() {
                 <div className={styles.summaryCard}>
                   <span className={styles.summaryLabel}>Kiloan / Satuan</span>
                   <strong className={styles.summaryValue}>
-                    {formatWeightKgId(report.data.totalKg)}
+                    {formatWeightKgId(report.data.totalKg)} /{" "}
+                    {report.data.totalItem.toLocaleString("id-ID")} item
                   </strong>
                 </div>
                 <div className={styles.summaryCard}>
@@ -356,9 +421,40 @@ export default function DailyReportClient() {
                       formatRupiahTight(report.data.pendapatan)}
                   </strong>
                 </div>
+                <div className={styles.summaryCard}>
+                  <span className={styles.summaryLabel}>
+                    Total Piutang ({report.data.jumlahPiutang.toLocaleString("id-ID")}{" "}
+                    transaksi)
+                  </span>
+                  <strong className={styles.summaryValue}>
+                    {report.data.totalPiutangTampil ||
+                      formatRupiahTight(report.data.totalPiutang)}
+                  </strong>
+                  <span className={styles.summaryLabel}>
+                    DP {formatRupiahTight(report.data.piutangDp)} · Belum dibayar{" "}
+                    {formatRupiahTight(report.data.piutangBelumDibayar)}
+                  </span>
+                </div>
               </>
             ) : null}
           </section>
+
+          {report.data ? (
+            <section className={styles.panel} aria-label="Pendapatan per metode">
+              <h2 className={styles.detailSectionTitle}>Pendapatan per Metode</h2>
+              <ul className={styles.serviceList}>
+                {report.data.pendapatanPerMetode.map((entry) => (
+                  <li key={entry.metode} className={styles.serviceRow}>
+                    <span>{entry.metode}</span>
+                    <span className={styles.serviceAmount}>
+                      {entry.jumlahPembayaran.toLocaleString("id-ID")} pembayaran
+                    </span>
+                    <strong>{formatRupiahTight(entry.pendapatan)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section
             className={`${styles.panel} ${styles.tablePanel}`}
