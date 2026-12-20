@@ -1,0 +1,456 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
+import DetailDialog from "./DetailDialog";
+import {
+  formatDateLong,
+  formatDateTimeLong,
+  formatRupiahTight,
+  formatWeightKgId,
+  todayJakarta,
+} from "./format";
+import { paymentBadgeClass, paymentStatusLabel } from "./labels";
+import type {
+  DailyReport,
+  MenuItem,
+  MenuPermissions,
+  TransactionListItem,
+} from "./types";
+import styles from "../laporan-harian.module.css";
+
+const MENU_CODE = "laporan-harian";
+
+const REPORT_ERROR_FALLBACK = "Laporan belum bisa dimuat. Coba lagi.";
+const TRANSACTIONS_ERROR_FALLBACK = "Transaksi belum bisa dimuat. Coba lagi.";
+const MENU_ERROR_FALLBACK = "Halaman belum bisa dimuat. Coba lagi.";
+
+type ReportState = {
+  data: DailyReport | null;
+  loading: boolean;
+  error: string;
+};
+
+type TransactionsState = {
+  items: TransactionListItem[];
+  loading: boolean;
+  error: string;
+};
+
+type MenuState = {
+  permissions: MenuPermissions | null;
+  loading: boolean;
+  error: string;
+};
+
+function SummarySkeleton() {
+  return (
+    <>
+      {[0, 1, 2].map((index) => (
+        <div key={index} className={styles.summaryCard} aria-hidden="true">
+          <span className={styles.skeletonLineShort} />
+          <span className={styles.skeletonLineLong} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div className={styles.tableState} role="status" aria-live="polite">
+      <p className={styles.stateText}>Memuat laporan...</p>
+      <div className={styles.skeletonList} aria-hidden="true">
+        {[0, 1, 2, 3].map((row) => (
+          <span key={row} className={styles.skeletonRow} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function DailyReportClient() {
+  const router = useRouter();
+  const [date, setDate] = useState(() => todayJakarta());
+  const [menu, setMenu] = useState<MenuState>({
+    permissions: null,
+    loading: true,
+    error: "",
+  });
+  const [report, setReport] = useState<ReportState>({
+    data: null,
+    loading: false,
+    error: "",
+  });
+  const [transactions, setTransactions] = useState<TransactionsState>({
+    items: [],
+    loading: false,
+    error: "",
+  });
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const redirectingRef = useRef(false);
+  const loadSeqRef = useRef(0);
+
+  const today = todayJakarta();
+
+  const redirectToLogin = useCallback(() => {
+    if (redirectingRef.current) return;
+    redirectingRef.current = true;
+    // Hapus sesi lama lewat route logout yang sudah ada supaya
+    // middleware tidak memantulkan /login kembali ke halaman aplikasi.
+    void fetch("/api/auth/logout", { method: "POST" })
+      .catch(() => undefined)
+      .finally(() => router.push("/login"));
+  }, [router]);
+
+  const loadMenu = useCallback(async () => {
+    setMenu({ permissions: null, loading: true, error: "" });
+    try {
+      const response = await fetch("/api/proxy/menu", { cache: "no-store" });
+      if (response.status === 401) {
+        redirectToLogin();
+        return;
+      }
+      const payload = (await response.json().catch(() => ({}))) as {
+        data?: MenuItem[];
+        pesan?: string;
+      };
+      if (!response.ok) {
+        setMenu({
+          permissions: null,
+          loading: false,
+          error: payload.pesan || MENU_ERROR_FALLBACK,
+        });
+        return;
+      }
+      const item = Array.isArray(payload.data)
+        ? payload.data.find((entry) => entry.kode === MENU_CODE)
+        : undefined;
+      setMenu({
+        permissions: item?.izin ?? null,
+        loading: false,
+        error: "",
+      });
+    } catch {
+      setMenu({
+        permissions: null,
+        loading: false,
+        error: MENU_ERROR_FALLBACK,
+      });
+    }
+  }, [redirectToLogin]);
+
+  // Penanda urutan: jawaban tanggal lama tidak boleh menimpa tanggal baru.
+  const loadDay = useCallback(
+    async (day: string) => {
+      const seq = loadSeqRef.current + 1;
+      loadSeqRef.current = seq;
+      setReport({ data: null, loading: true, error: "" });
+      setTransactions({ items: [], loading: true, error: "" });
+
+      const loadReport = async () => {
+        try {
+          const response = await fetch(
+            `/api/proxy/reports/daily?tanggal=${encodeURIComponent(day)}`,
+            { cache: "no-store" },
+          );
+          if (response.status === 401) {
+            redirectToLogin();
+            return;
+          }
+          const payload = (await response.json().catch(() => ({}))) as
+            | DailyReport
+            | { pesan?: string };
+          if (loadSeqRef.current !== seq) return;
+          if (!response.ok) {
+            const pesan = (payload as { pesan?: string }).pesan;
+            setReport({
+              data: null,
+              loading: false,
+              error: pesan || REPORT_ERROR_FALLBACK,
+            });
+            return;
+          }
+          setReport({
+            data: payload as DailyReport,
+            loading: false,
+            error: "",
+          });
+        } catch {
+          if (loadSeqRef.current !== seq) return;
+          setReport({
+            data: null,
+            loading: false,
+            error: REPORT_ERROR_FALLBACK,
+          });
+        }
+      };
+
+      const loadTransactions = async () => {
+        try {
+          const response = await fetch(
+            `/api/proxy/transactions?tanggal=${encodeURIComponent(day)}`,
+            { cache: "no-store" },
+          );
+          if (response.status === 401) {
+            redirectToLogin();
+            return;
+          }
+          const payload = (await response.json().catch(() => ({}))) as {
+            data?: TransactionListItem[];
+            pesan?: string;
+          };
+          if (loadSeqRef.current !== seq) return;
+          if (!response.ok) {
+            setTransactions({
+              items: [],
+              loading: false,
+              error: payload.pesan || TRANSACTIONS_ERROR_FALLBACK,
+            });
+            return;
+          }
+          setTransactions({
+            items: Array.isArray(payload.data) ? payload.data : [],
+            loading: false,
+            error: "",
+          });
+        } catch {
+          if (loadSeqRef.current !== seq) return;
+          setTransactions({
+            items: [],
+            loading: false,
+            error: TRANSACTIONS_ERROR_FALLBACK,
+          });
+        }
+      };
+
+      await Promise.all([loadReport(), loadTransactions()]);
+    },
+    [redirectToLogin],
+  );
+
+  useEffect(() => {
+    void loadMenu();
+  }, [loadMenu]);
+
+  const canRead = menu.permissions?.bisaBaca ?? false;
+
+  useEffect(() => {
+    if (!canRead) return;
+    void loadDay(date);
+  }, [canRead, date, loadDay]);
+
+  function handleDateChange(value: string) {
+    if (!value) return;
+    setDate(value > today ? today : value);
+  }
+
+  return (
+    <div className={styles.page}>
+      <PageHeader
+        title="Laporan Harian"
+        action={
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={`btn btn-primary ${styles.actionButton}`}
+              onClick={() => window.print()}
+            >
+              Cetak
+            </button>
+          </div>
+        }
+      />
+
+      {menu.loading ? (
+        <section className={styles.panel} aria-busy="true">
+          <div className={styles.skeletonList} aria-hidden="true">
+            {[0, 1, 2].map((row) => (
+              <span key={row} className={styles.skeletonRow} />
+            ))}
+          </div>
+          <span className={styles.srOnly} role="status">
+            Memuat halaman...
+          </span>
+        </section>
+      ) : menu.error ? (
+        <EmptyCard>
+          <div className={styles.stateBlock}>
+            <p role="alert" className={styles.errorText}>
+              {menu.error}
+            </p>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => void loadMenu()}
+            >
+              Coba lagi
+            </button>
+          </div>
+        </EmptyCard>
+      ) : !canRead ? (
+        <EmptyCard>
+          <p>Anda tidak memiliki akses ke halaman ini.</p>
+        </EmptyCard>
+      ) : (
+        <>
+          <div className={styles.dateRow}>
+            <p className={styles.dateTitle}>{formatDateLong(date)}</p>
+            <label className={styles.dateField}>
+              <span>Tanggal laporan</span>
+              <input
+                type="date"
+                className={styles.dateInput}
+                value={date}
+                max={today}
+                onChange={(event) => handleDateChange(event.target.value)}
+              />
+            </label>
+          </div>
+
+          <section
+            className={styles.summaryGrid}
+            aria-label="Ringkasan laporan"
+            aria-busy={report.loading}
+          >
+            {report.loading ? (
+              <>
+                <span className={styles.srOnly} role="status">
+                  Memuat laporan...
+                </span>
+                <SummarySkeleton />
+              </>
+            ) : report.error ? (
+              <div className={`${styles.summaryCard} ${styles.stateCard}`}>
+                <p role="alert" className={styles.errorText}>
+                  {report.error}
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => void loadDay(date)}
+                >
+                  Coba lagi
+                </button>
+              </div>
+            ) : report.data ? (
+              <>
+                <div className={styles.summaryCard}>
+                  <span className={styles.summaryLabel}>Total Pesanan</span>
+                  <strong className={styles.summaryValue}>
+                    {report.data.jumlahTransaksi.toLocaleString("id-ID")}
+                  </strong>
+                </div>
+                <div className={styles.summaryCard}>
+                  <span className={styles.summaryLabel}>Kiloan / Satuan</span>
+                  <strong className={styles.summaryValue}>
+                    {formatWeightKgId(report.data.totalKg)}
+                  </strong>
+                </div>
+                <div className={styles.summaryCard}>
+                  <span className={styles.summaryLabel}>Pendapatan</span>
+                  <strong className={styles.summaryValue}>
+                    {report.data.pendapatanTampil ||
+                      formatRupiahTight(report.data.pendapatan)}
+                  </strong>
+                </div>
+              </>
+            ) : null}
+          </section>
+
+          <section
+            className={`${styles.panel} ${styles.tablePanel}`}
+            aria-label="Daftar transaksi"
+            aria-busy={transactions.loading}
+          >
+            {transactions.loading ? (
+              <TableSkeleton />
+            ) : transactions.error ? (
+              <div className={styles.tableState}>
+                <div className={styles.stateBlock}>
+                  <p role="alert" className={styles.errorText}>
+                    {transactions.error}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => void loadDay(date)}
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              </div>
+            ) : transactions.items.length === 0 ? (
+              <div className={styles.emptyWrap}>
+                <EmptyCard>
+                  <p>Tidak ada transaksi pada tanggal ini.</p>
+                </EmptyCard>
+              </div>
+            ) : (
+              <table
+                className={styles.table}
+                aria-label="Transaksi pada tanggal terpilih"
+              >
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Nomor Nota</th>
+                    <th>Pelanggan</th>
+                    <th>Status</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {transactions.items.map((transaction) => (
+                    <tr
+                      key={transaction.idTransaksi}
+                      tabIndex={0}
+                      aria-label={`Buka detail transaksi ${transaction.nomorNota}`}
+                      onClick={() => setSelectedId(transaction.idTransaksi)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedId(transaction.idTransaksi);
+                        }
+                      }}
+                    >
+                      <td data-label="Waktu" className={styles.timeCell}>
+                        {formatDateTimeLong(transaction.tanggalMasuk)}
+                      </td>
+                      <td data-label="Nomor Nota" className={styles.notaCell}>
+                        {transaction.nomorNota}
+                      </td>
+                      <td data-label="Pelanggan" className={styles.customerCell}>
+                        {transaction.namaPelanggan}
+                      </td>
+                      <td data-label="Status" className={styles.statusCell}>
+                        <span
+                          className={`badge ${paymentBadgeClass(transaction.statusPembayaran)}`}
+                        >
+                          {paymentStatusLabel(transaction.statusPembayaran)}
+                        </span>
+                      </td>
+                      <td data-label="Total" className={styles.totalCell}>
+                        {formatRupiahTight(transaction.totalHarga)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        </>
+      )}
+
+      {selectedId !== null ? (
+        <DetailDialog
+          transactionId={selectedId}
+          onClose={() => setSelectedId(null)}
+          onUnauthorized={redirectToLogin}
+        />
+      ) : null}
+    </div>
+  );
+}
