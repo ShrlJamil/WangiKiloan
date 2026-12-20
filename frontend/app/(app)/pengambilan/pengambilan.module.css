@@ -1,0 +1,689 @@
+.page {
+  min-width: 0;
+}
+
+.toolbar {
+  margin-bottom: 18px;
+}
+
+.searchField {
+  max-width: 540px;
+}
+
+.notice {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: normal;
+}
+
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+/* Tab */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tabActive {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
+.tabCount {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tabCountActive {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* Tabel desktop */
+.tableWrap {
+  padding-bottom: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  padding: 16px 18px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th {
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table th:nth-child(1) {
+  width: 26%;
+}
+
+.table th:nth-child(2) {
+  width: 22%;
+}
+
+.table th:nth-child(3) {
+  width: 22%;
+}
+
+.table th:nth-child(4) {
+  width: 16%;
+}
+
+.table th:nth-child(5) {
+  width: 14%;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.customerCell {
+  min-width: 0;
+}
+
+.customerName {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.noteNumber {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.moneyCell {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.actionsHeader,
+.actionCell {
+  padding-left: 8px;
+  padding-right: 18px;
+  text-align: right;
+}
+
+.actionCell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.dotsButton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+}
+
+.dotsButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dotsButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Menu aksi baris, dirender lewat portal */
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 188px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowMenuItem:hover {
+  background: #f0f0ec;
+}
+
+/* Keadaan tabel */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px 22px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.emptyWrap {
+  padding: 20px 22px 24px;
+}
+
+/* Dialog */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+  animation: dialogIn 160ms var(--ease-out) both;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.closeButton {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.closeButton:hover:not(:disabled) {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.closeButton:disabled {
+  opacity: 0.4;
+}
+
+.dialogBody {
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.dialogLead {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.hintText {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.successText {
+  color: #1e5b2e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mutedText {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Ringkasan angka */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.summaryItem {
+  min-width: 0;
+}
+
+.summaryLabel {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summaryValue {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Form */
+.fieldGroup {
+  display: grid;
+  gap: 7px;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.readonlyField {
+  display: grid;
+  gap: 7px;
+}
+
+.readonlyValue {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Detail */
+.detailStack {
+  display: grid;
+  gap: 18px;
+}
+
+.detailCustomer {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sectionTitle {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.serviceList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serviceItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.serviceItem:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.serviceAmount {
+  color: var(--muted);
+  text-align: right;
+}
+
+.historyList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.historyHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.historyHead span {
+  color: var(--muted);
+}
+
+.historyMeta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Mobile: tabel menjadi kartu */
+@media (max-width: 768px) {
+  .page {
+    padding-bottom: 16px;
+  }
+
+  .tabs {
+    gap: 18px;
+    padding: 0 16px;
+  }
+
+  .tab {
+    min-height: 52px;
+    font-size: 13px;
+  }
+
+  .tableWrap {
+    padding: 0 14px 14px;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table {
+    table-layout: auto;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td.customerCell {
+    padding-right: 42px;
+  }
+
+  .customerName {
+    font-size: 15px;
+  }
+
+  .table td.actionCell {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: auto;
+    padding: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 116px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .moneyCell {
+    font-weight: 700;
+    white-space: normal;
+  }
+
+  .stateBlock {
+    padding: 20px 16px;
+  }
+
+  .emptyWrap {
+    padding: 16px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogBody {
+    padding: 16px;
+  }
+
+  .dialogFooter {
+    padding: 12px 16px 16px;
+  }
+
+  .dialogFooter button,
+  .dialogActions button {
+    flex: 1 1 auto;
+  }
+}
