@@ -195,6 +195,11 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 		return err
 	}
 
+	// Data contoh halaman Program Loyalitas, hanya untuk demo P3.
+	if err := seedDemoLoyalty(ctx, tx, cfg, cabangID); err != nil {
+		return err
+	}
+
 	return tx.Commit()
 }
 
@@ -221,6 +226,7 @@ type demoTransactionSeed struct {
 	pengambilanPada *time.Time
 	statusTransaksi string
 	sisaTarget      int64
+	potonganPoin    int64
 	tanpaPembayaran bool
 	proses          []demoProcessStage
 	riwayat         []demoHistoryEntry
@@ -385,6 +391,8 @@ func seedDemoTransaction(ctx context.Context, tx *sql.Tx, seed demoTransactionSe
 		return err
 	}
 	total := int64(math.Round(seed.beratKg * float64(tarif)))
+	subtotal := total
+	total -= seed.potonganPoin
 	if total <= 0 {
 		return fmt.Errorf("seed demo pengambilan %s: total harga tidak valid", seed.nomorNota)
 	}
@@ -424,14 +432,15 @@ func seedDemoTransaction(ctx context.Context, tx *sql.Tx, seed demoTransactionSe
 	var transaksiID int64
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO transaksi (nomor_nota, pelanggan_id, pegawai_id, cabang_id,
-			tanggal_masuk, estimasi_selesai, subtotal, total_harga,
+			tanggal_masuk, estimasi_selesai, subtotal, potongan_poin, total_harga,
 			status_transaksi, status_pembayaran, waktu_siap_diambil,
 			waktu_pengambilan, dibuat_pada, diperbarui_pada)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $9, $10, $11, $5, $12)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $5, $14)
 		ON CONFLICT (nomor_nota) DO NOTHING
 		RETURNING id`,
 		seed.nomorNota, pelangganID, pegawaiID, cabangID, seed.masuk, estimasi,
-		total, seed.statusTransaksi, statusBayar, siap, ambil, diperbarui).
+		subtotal, seed.potonganPoin, total, seed.statusTransaksi, statusBayar,
+		siap, ambil, diperbarui).
 		Scan(&transaksiID)
 	if errors.Is(err, sql.ErrNoRows) {
 		var pemilikID, pencatatID int64
@@ -453,7 +462,7 @@ func seedDemoTransaction(ctx context.Context, tx *sql.Tx, seed demoTransactionSe
 			tarif_saat_transaksi, subtotal)
 		SELECT $1, $2, $3, $4, $5
 		WHERE NOT EXISTS (SELECT 1 FROM detail_transaksi WHERE transaksi_id = $1)`,
-		transaksiID, layananID, seed.beratKg, tarif, total); err != nil {
+		transaksiID, layananID, seed.beratKg, tarif, subtotal); err != nil {
 		return fmt.Errorf("seed demo pengambilan detail %s: %w", seed.nomorNota, err)
 	}
 	if _, err := tx.ExecContext(ctx,
@@ -506,6 +515,158 @@ func seedDemoTransaction(ctx context.Context, tx *sql.Tx, seed demoTransactionSe
 			WHERE NOT EXISTS (SELECT 1 FROM pembayaran WHERE transaksi_id = $1)`,
 			transaksiID, pegawaiID, bayarPada, dibayar, skema, statusBayar); err != nil {
 			return fmt.Errorf("seed demo pengambilan pembayaran %s: %w", seed.nomorNota, err)
+		}
+	}
+	return nil
+}
+
+// --- Data demo halaman Program Loyalitas ---
+
+type demoLoyaltyEntry struct {
+	namaPelanggan string
+	nomorTelepon  string
+	jenis         string
+	jumlahPoin    int
+	tanggal       string
+	nomorNota     string
+}
+
+// seedDemoLoyalty mengisi poin demo halaman Program Loyalitas. Hanya
+// berjalan pada P3 lengkap. Saldo pelanggan adalah jumlah riwayat poin,
+// jadi satu-satunya data yang ditulis adalah riwayat yang konsisten.
+func seedDemoLoyalty(ctx context.Context, tx *sql.Tx, cfg configloader.Konfigurasi, cabangID int64) error {
+	if !cfg.Aktif(configloader.FiturLoyalitas) ||
+		!cfg.Aktif(configloader.FiturBanyakCabang) ||
+		!cfg.Aktif(configloader.FiturHakAkses) {
+		return nil
+	}
+	var layananID, tarifReguler int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT id, tarif_per_kg FROM layanan WHERE kode_layanan = 'KILOAN-REGULER'`).
+		Scan(&layananID, &tarifReguler); err != nil {
+		return fmt.Errorf("seed demo loyalitas layanan: %w", err)
+	}
+	if tarifReguler <= 0 {
+		return fmt.Errorf("seed demo loyalitas: tarif Reguler tidak valid")
+	}
+	var kasirID int64
+	if err := tx.QueryRowContext(ctx,
+		`SELECT id FROM pegawai WHERE username = 'kasir'`).Scan(&kasirID); err != nil {
+		return fmt.Errorf("seed demo loyalitas kasir: %w", err)
+	}
+
+	// Transaksi pendukung nomor nota di riwayat: lunas dan sudah diambil
+	// pada tanggal lampau supaya tab halaman Pengambilan tidak berubah.
+	budiMasuk := waktuDemo(16, 9, 0)
+	budiSiap := waktuDemo(18, 14, 0)
+	budiAmbil := waktuDemo(18, 14, 20)
+	sariMasuk := waktuDemo(15, 8, 0)
+	sariSiap := waktuDemo(17, 10, 30)
+	sariAmbil := waktuDemo(17, 11, 5)
+	andiMasuk := waktuDemo(14, 10, 0)
+	andiSiap := waktuDemo(16, 9, 30)
+	andiAmbil := waktuDemo(16, 9, 45)
+	pendukung := []demoTransactionSeed{
+		{
+			nomorNota: "PST-20261218-011", namaPelanggan: "Budi Santoso",
+			nomorTelepon: "081200000001", beratKg: 5.0, masuk: budiMasuk,
+			siapPada: waktuPtr(budiSiap), pengambilanPada: waktuPtr(budiAmbil),
+			statusTransaksi: "SUDAH_DIAMBIL", sisaTarget: 0,
+			proses: prosesDemoSiap(budiMasuk, budiSiap),
+			riwayat: []demoHistoryEntry{
+				{"", "DITERIMA", "transaksi dibuat", budiMasuk},
+				{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", budiMasuk.Add(24 * time.Hour)},
+				{"DIPROSES", "SIAP_DIAMBIL", "tahap SELESAI", budiSiap},
+				{"SIAP_DIAMBIL", "SUDAH_DIAMBIL", "pengambilan dicatat", budiAmbil},
+			},
+		},
+		{
+			nomorNota: "PST-20261217-004", namaPelanggan: "Sari Wulandari",
+			nomorTelepon: "081200000004", beratKg: 6.0, masuk: sariMasuk,
+			siapPada: waktuPtr(sariSiap), pengambilanPada: waktuPtr(sariAmbil),
+			statusTransaksi: "SUDAH_DIAMBIL", sisaTarget: 0, potonganPoin: 5000,
+			proses: prosesDemoSiap(sariMasuk, sariSiap),
+			riwayat: []demoHistoryEntry{
+				{"", "DITERIMA", "transaksi dibuat", sariMasuk},
+				{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", sariMasuk.Add(24 * time.Hour)},
+				{"DIPROSES", "SIAP_DIAMBIL", "tahap SELESAI", sariSiap},
+				{"SIAP_DIAMBIL", "SUDAH_DIAMBIL", "pengambilan dicatat", sariAmbil},
+			},
+		},
+		{
+			nomorNota: "PST-20261216-002", namaPelanggan: "Andi Pratama",
+			nomorTelepon: "081200000005", beratKg: 3.5, masuk: andiMasuk,
+			siapPada: waktuPtr(andiSiap), pengambilanPada: waktuPtr(andiAmbil),
+			statusTransaksi: "SUDAH_DIAMBIL", sisaTarget: 0,
+			proses: prosesDemoSiap(andiMasuk, andiSiap),
+			riwayat: []demoHistoryEntry{
+				{"", "DITERIMA", "transaksi dibuat", andiMasuk},
+				{"DITERIMA", "DIPROSES", "tahap PENCUCIAN", andiMasuk.Add(24 * time.Hour)},
+				{"DIPROSES", "SIAP_DIAMBIL", "tahap SELESAI", andiSiap},
+				{"SIAP_DIAMBIL", "SUDAH_DIAMBIL", "pengambilan dicatat", andiAmbil},
+			},
+		},
+	}
+	for _, row := range pendukung {
+		if err := seedDemoTransaction(ctx, tx, row, cabangID, kasirID, layananID, tarifReguler); err != nil {
+			return err
+		}
+	}
+
+	// Tiga baris teratas mengikuti desain, sisanya perolehan lebih lama
+	// sebelum 15 Desember supaya saldo akhir 128, 96, 57, dan 23.
+	entri := []demoLoyaltyEntry{
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 3, "2026-12-18", "PST-20261218-011"},
+		{"Sari Wulandari", "081200000004", "PENUKARAN", 50, "2026-12-17", "PST-20261217-004"},
+		{"Andi Pratama", "081200000005", "PEROLEHAN", 2, "2026-12-16", "PST-20261216-002"},
+		{"Dewi Lestari", "081200000006", "PEROLEHAN", 4, "2026-12-15", ""},
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 25, "2026-12-14", ""},
+		{"Sari Wulandari", "081200000004", "PEROLEHAN", 26, "2026-12-14", ""},
+		{"Andi Pratama", "081200000005", "PEROLEHAN", 15, "2026-12-13", ""},
+		{"Dewi Lestari", "081200000006", "PEROLEHAN", 9, "2026-12-12", ""},
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 40, "2026-12-10", ""},
+		{"Sari Wulandari", "081200000004", "PEROLEHAN", 50, "2026-12-09", ""},
+		{"Andi Pratama", "081200000005", "PEROLEHAN", 20, "2026-12-08", ""},
+		{"Dewi Lestari", "081200000006", "PEROLEHAN", 10, "2026-12-06", ""},
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 30, "2026-12-05", ""},
+		{"Sari Wulandari", "081200000004", "PEROLEHAN", 40, "2026-12-04", ""},
+		{"Andi Pratama", "081200000005", "PEROLEHAN", 10, "2026-12-02", ""},
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 20, "2026-11-28", ""},
+		{"Sari Wulandari", "081200000004", "PEROLEHAN", 20, "2026-11-25", ""},
+		{"Andi Pratama", "081200000005", "PEROLEHAN", 10, "2026-11-22", ""},
+		{"Budi Santoso", "081200000001", "PEROLEHAN", 10, "2026-11-20", ""},
+		{"Sari Wulandari", "081200000004", "PEROLEHAN", 10, "2026-11-18", ""},
+	}
+	for _, e := range entri {
+		pelangganID, err := demoPelangganID(ctx, tx, e.namaPelanggan, e.nomorTelepon)
+		if err != nil {
+			return err
+		}
+		// Nomor nota hanya dipakai bila transaksinya memang milik pelanggan
+		// ini; selain itu riwayat tetap sah dengan transaksi kosong.
+		var transaksiID any
+		if e.nomorNota != "" {
+			var id, pemilik int64
+			err := tx.QueryRowContext(ctx,
+				`SELECT id, pelanggan_id FROM transaksi WHERE nomor_nota = $1`,
+				e.nomorNota).Scan(&id, &pemilik)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return fmt.Errorf("seed demo loyalitas transaksi %s: %w", e.nomorNota, err)
+			}
+			if err == nil && pemilik == pelangganID {
+				transaksiID = id
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO poin_loyalitas (pelanggan_id, transaksi_id, jenis, jumlah_poin, tanggal_perolehan)
+			SELECT $1, $2::bigint, $3, $4, $5::date
+			WHERE NOT EXISTS (
+				SELECT 1 FROM poin_loyalitas
+				WHERE pelanggan_id = $1 AND jenis = $3 AND jumlah_poin = $4
+				  AND tanggal_perolehan = $5::date
+				  AND transaksi_id IS NOT DISTINCT FROM $2::bigint)`,
+			pelangganID, transaksiID, e.jenis, e.jumlahPoin, e.tanggal); err != nil {
+			return fmt.Errorf("seed demo loyalitas poin %s: %w", e.namaPelanggan, err)
 		}
 	}
 	return nil
