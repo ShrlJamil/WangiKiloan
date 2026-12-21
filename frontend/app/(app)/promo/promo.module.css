@@ -1,0 +1,817 @@
+.page {
+  min-width: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Tombol utama halaman dan dialog */
+.primaryButton {
+  min-height: 50px;
+  padding: 0 26px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+}
+
+.primaryButton:disabled {
+  background: #e3e3dd;
+  border-color: #d5d5ce;
+  color: #51514a;
+}
+
+.secondaryButton {
+  min-height: 50px;
+  padding: 0 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 150ms ease;
+}
+
+.secondaryButton:hover:not(:disabled) {
+  background: #f4f4f0;
+}
+
+.secondaryButton:disabled {
+  opacity: 0.55;
+}
+
+/* Tiga kartu ringkasan */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.summaryGridFew {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.summaryCard {
+  min-width: 0;
+  padding: 26px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.summaryLabel {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.summaryValue {
+  display: block;
+  margin-top: 8px;
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* Tab pill */
+.tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.tab {
+  min-height: 46px;
+  padding: 0 28px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tab:hover:not(.tabActive) {
+  background: #f7f7f4;
+}
+
+.tabActive {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+
+.tabActive:hover {
+  background: var(--blue);
+}
+
+/* Pencarian dan filter status */
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.searchWrap {
+  display: block;
+  flex: 1 1 540px;
+  max-width: 540px;
+  min-width: 0;
+}
+
+.searchInput {
+  width: 100%;
+  min-height: 50px;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  outline: 0;
+}
+
+.searchInput::placeholder {
+  color: #88887f;
+}
+
+.searchInput:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.statusField {
+  position: relative;
+  flex: 0 0 auto;
+  width: 220px;
+}
+
+/* Label tetap ada untuk pembaca layar, desain tidak menampilkannya. */
+.statusField :global(.dropdown-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.statusField :global(.dropdown-button) {
+  min-height: 50px;
+  border-radius: 10px;
+}
+
+/* Tabel */
+.tableCard {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  height: 66px;
+  padding: 0 14px;
+  background: #f7f7f4;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.table td {
+  height: 76px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #fafaf7;
+}
+
+.table tbody tr:hover {
+  background: #f7f7f4;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 24px;
+}
+
+.promoTable th:nth-child(1) {
+  width: 21%;
+}
+.promoTable th:nth-child(2) {
+  width: 11%;
+}
+.promoTable th:nth-child(3) {
+  width: 9%;
+}
+.promoTable th:nth-child(4) {
+  width: 14%;
+}
+.promoTable th:nth-child(5) {
+  width: 30%;
+}
+.promoTable th:nth-child(6) {
+  width: 9%;
+}
+.promoTable th:nth-child(7) {
+  width: 6%;
+}
+
+.voucherTable th:nth-child(1) {
+  width: 14%;
+}
+.voucherTable th:nth-child(2) {
+  width: 19%;
+}
+.voucherTable th:nth-child(3) {
+  width: 7%;
+}
+.voucherTable th:nth-child(4) {
+  width: 9%;
+}
+.voucherTable th:nth-child(5) {
+  width: 6%;
+}
+.voucherTable th:nth-child(6) {
+  width: 30%;
+}
+.voucherTable th:nth-child(7) {
+  width: 9%;
+}
+.voucherTable th:nth-child(8) {
+  width: 6%;
+}
+
+.actionsHeader,
+.actionCell {
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+}
+
+.actionCell {
+  white-space: nowrap;
+}
+
+.nameCell {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Tombol titik tiga vertikal */
+.dotsButton {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.dotsButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+/* Menu aksi baris, portal ke document.body */
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 190px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.rowMenuItem:hover,
+.rowMenuItem:focus-visible {
+  background: #f0f0ec;
+}
+
+/* Dialog */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 40px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+  animation: dialogIn 160ms var(--ease-out) both;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dialogTitle {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.dialogBody {
+  margin-top: 28px;
+}
+
+.dialogForm {
+  display: grid;
+  gap: 24px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.halfWidth {
+  grid-column: 1;
+}
+
+.fieldGroup {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+
+.fieldLabel {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  outline: 0;
+}
+
+.input::placeholder {
+  color: #88887f;
+}
+
+.input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: #b24a3d;
+}
+
+.fieldError {
+  color: #8c2b1f;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.serverError {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #e6c3bd;
+  border-radius: 10px;
+  background: #fbf0ee;
+  color: #8c2b1f;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+
+/* Dropdown bersama di dalam dialog */
+.dialog :global(.dropdown-label) {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.dialog :global(.dropdown-button) {
+  min-height: 50px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.dialog :global(.dropdown-value) {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* Keadaan memuat, kosong, galat */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.skeletonLineShort {
+  display: block;
+  width: 42%;
+  height: 12px;
+  border-radius: 999px;
+  background: #eaeae5;
+}
+
+.skeletonLineLong {
+  display: block;
+  width: 68%;
+  height: 28px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: #eaeae5;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 300;
+  max-width: min(380px, calc(100vw - 44px));
+  margin: 0;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--navy);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 12px 32px #1a1a1833;
+}
+
+@media (max-width: 1100px) {
+  .table th,
+  .table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: 18px;
+  }
+}
+
+@media (max-width: 768px) {
+  .headerAction {
+    width: 100%;
+  }
+
+  .summaryGrid,
+  .summaryGridFew {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .tab {
+    width: 100%;
+    padding: 0 12px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .searchWrap {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .statusField {
+    width: 100%;
+  }
+
+  .tableCard {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+    table-layout: auto;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 14px;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 16px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .table tbody tr:nth-child(even),
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    font-size: 13.5px;
+  }
+
+  .table td:first-child {
+    padding-left: 0;
+  }
+
+  .table td.nameCell {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    font-size: 16px;
+    line-height: 1.3;
+  }
+
+  .table td.actionCell {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+    padding: 0;
+  }
+
+  .table td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    text-align: right;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .table td[data-label] > * {
+    min-width: 0;
+  }
+
+  .nowrap {
+    white-space: normal;
+  }
+
+  .dialogLayer {
+    padding: 12px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 24px 20px;
+    border-radius: 16px;
+  }
+
+  .dialogTitle {
+    font-size: 24px;
+  }
+
+  .dialogBody {
+    margin-top: 22px;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .fullWidth,
+  .halfWidth {
+    grid-column: auto;
+  }
+
+  .dialogActions {
+    margin-top: 24px;
+  }
+
+  .dialogActions button {
+    flex: 1 1 140px;
+  }
+
+  .toast {
+    left: 16px;
+    right: 16px;
+    bottom: 92px;
+    max-width: none;
+  }
+}
