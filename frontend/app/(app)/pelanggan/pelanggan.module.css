@@ -1,0 +1,804 @@
+.page {
+  min-width: 0;
+}
+
+/* Toolbar pencarian */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.searchField {
+  flex: 1 1 320px;
+  max-width: 540px;
+}
+
+.loadingHint {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notice {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: normal;
+}
+
+/* Kartu tabel */
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.tableWrap {
+  padding-bottom: 6px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.table th,
+.table td {
+  padding: 14px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th {
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.nameCell {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.addressCell {
+  min-width: 0;
+}
+
+.cellSub {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.moneyCell {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.numberCell {
+  white-space: nowrap;
+}
+
+.actionsHeader,
+.actionCell {
+  width: 1%;
+  padding-left: 8px;
+  padding-right: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Keadaan tabel */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px 22px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.emptyWrap {
+  padding: 20px 22px 24px;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.successText {
+  color: #1e5b2e;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hintText {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Tombol titik tiga dan menu aksi baris */
+.dotsButton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+}
+
+.dotsButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dotsButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 188px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowMenuItem:hover {
+  background: #f0f0ec;
+}
+
+/* Panel detail pelanggan */
+.detailPanel {
+  margin-top: 18px;
+  padding: 22px;
+  scroll-margin-top: 18px;
+}
+
+.detailHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.detailTitle {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.detailMeta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.statItem {
+  min-width: 0;
+}
+
+.statLabel {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.statValue {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.detailNote {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.detailSection {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sectionTitle {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sectionHint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.addressList {
+  display: grid;
+  gap: 10px;
+}
+
+.addressCard {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.addressBody {
+  min-width: 0;
+}
+
+.addressTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.addressLabel {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.addressText {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Riwayat transaksi ringkas */
+.historyTableWrap {
+  overflow-x: auto;
+}
+
+.historyTable {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+}
+
+.historyTable th,
+.historyTable td {
+  padding: 11px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.historyTable th {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.historyTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.historyNota {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.historySub {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.showMoreButton {
+  margin-top: 12px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.showMoreButton:hover {
+  background: #f4f4f0;
+}
+
+/* Dialog */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+  animation: dialogIn 160ms var(--ease-out) both;
+}
+
+.dialogWide {
+  width: min(740px, 100%);
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.closeButton {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.closeButton:hover:not(:disabled) {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.closeButton:disabled {
+  opacity: 0.4;
+}
+
+.dialogBody {
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* Form */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 7px;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.requiredMark {
+  color: #8c2b1f;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.textarea {
+  min-height: 78px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.formError {
+  color: #8c2b1f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.formHint {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.wilayahGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.lockedField {
+  display: grid;
+  gap: 5px;
+}
+
+.lockedValue {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.confirmText {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* Lebar sedang: tabel pelanggan berubah jadi kartu supaya kolom Aksi
+   tidak terpotong saat sidebar desktop masih tampil. */
+@media (max-width: 1020px) {
+  .tableWrap {
+    padding: 0 14px 14px;
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    display: block;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    display: block;
+    width: 100%;
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td.nameCell {
+    padding-right: 42px;
+    font-size: 15px;
+  }
+
+  .table td.actionCell {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: auto;
+    padding: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 96px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .moneyCell,
+  .numberCell {
+    white-space: normal;
+  }
+}
+
+/* Mobile: satu kolom, dialog penuh, riwayat jadi kartu */
+@media (max-width: 768px) {
+  .page {
+    padding-bottom: 16px;
+  }
+
+  .toolbar {
+    margin-bottom: 14px;
+  }
+
+  .searchField {
+    max-width: none;
+  }
+
+  .stateBlock {
+    padding: 20px 16px;
+  }
+
+  .emptyWrap {
+    padding: 16px;
+  }
+
+  .detailPanel {
+    padding: 16px;
+    padding-bottom: 20px;
+  }
+
+  .detailHead {
+    gap: 10px;
+  }
+
+  .detailActions {
+    width: 100%;
+  }
+
+  .detailActions > * {
+    flex: 1 1 auto;
+  }
+
+  .addressCard {
+    flex-direction: column;
+  }
+
+  .historyTableWrap {
+    overflow: visible;
+  }
+
+  .historyTable {
+    min-width: 0;
+  }
+
+  .historyTable thead {
+    display: none;
+  }
+
+  .historyTable tbody tr {
+    display: block;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .historyTable tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .historyTable td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .historyTable td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 92px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogBody {
+    padding: 16px;
+  }
+
+  .dialogFooter {
+    padding: 12px 16px 16px;
+  }
+
+  .dialogFooter button {
+    flex: 1 1 auto;
+  }
+}

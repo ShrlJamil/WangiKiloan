@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import CustomerClient from "./_components/CustomerClient";
 
-// Page Pelanggan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Pelanggan" />;
+  return <CustomerClient />;
 }
