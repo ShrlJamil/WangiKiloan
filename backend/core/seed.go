@@ -148,26 +148,9 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 		}
 	}
 
-	// Promo dan voucher demo HEMAT10, berlaku setahun sejak seed pertama.
-	var promoID int64
-	err = tx.QueryRowContext(ctx, `
-		INSERT INTO promo (nama_promo, jenis_diskon, nilai_diskon, tanggal_mulai,
-			tanggal_berakhir, batas_pemakaian, minimal_transaksi)
-		SELECT 'Promo Hemat 10 Persen', 'PERSEN', 10, CURRENT_DATE,
-			CURRENT_DATE + INTERVAL '365 days', 100, 20000
-		WHERE NOT EXISTS (SELECT 1 FROM promo WHERE nama_promo = 'Promo Hemat 10 Persen')
-		RETURNING id`).Scan(&promoID)
-	if err == sql.ErrNoRows {
-		err = tx.QueryRowContext(ctx,
-			`SELECT id FROM promo WHERE nama_promo = 'Promo Hemat 10 Persen'`).Scan(&promoID)
-	}
-	if err != nil {
-		return fmt.Errorf("seed promo: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO voucher (promo_id, kode_voucher) VALUES ($1, 'HEMAT10')
-		ON CONFLICT (kode_voucher) DO NOTHING`, promoID); err != nil {
-		return fmt.Errorf("seed voucher: %w", err)
+	// Data contoh halaman Promo dan Voucher, hanya untuk demo P3.
+	if err := seedDemoPromoVoucher(ctx, tx, cfg); err != nil {
+		return err
 	}
 
 	// Stok bahan demo cabang pusat.
@@ -201,6 +184,107 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 	}
 
 	return tx.Commit()
+}
+
+// --- Data demo halaman Promo dan Voucher ---
+
+type demoPromoSeed struct {
+	nama, jenis, kode     string
+	nilai, minimal, batas int64
+	mulai, berakhir       string
+	terpakai              int
+	dasarPemakaian        time.Time
+}
+
+// seedDemoPromoVoucher mengisi contoh halaman Promo dan Voucher. Hanya
+// berjalan pada konfigurasi yang mengaktifkan fiturnya. Semua penulisan
+// dijaga NOT EXISTS atau ON CONFLICT supaya aman diulang dan tidak
+// menghapus data yang sudah ada.
+func seedDemoPromoVoucher(ctx context.Context, tx *sql.Tx, cfg configloader.Konfigurasi) error {
+	if !cfg.Aktif(configloader.FiturPromoVoucher) {
+		return nil
+	}
+	// Promo demo lama sebelum halaman ini diubah menjadi Hemat Akhir Tahun
+	// supaya tidak tersisa promo ganda. Hanya baris demo lama yang cocok
+	// nilainya yang disentuh.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE promo SET nama_promo = 'Hemat Akhir Tahun', jenis_diskon = 'PERSEN',
+			nilai_diskon = 10, tanggal_mulai = DATE '2026-12-01',
+			tanggal_berakhir = DATE '2026-12-31', batas_pemakaian = 100,
+			minimal_transaksi = 30000, aktif = true
+		WHERE nama_promo = 'Promo Hemat 10 Persen'
+		  AND jenis_diskon = 'PERSEN' AND nilai_diskon = 10
+		  AND NOT EXISTS (SELECT 1 FROM promo p2 WHERE p2.nama_promo = 'Hemat Akhir Tahun')`); err != nil {
+		return fmt.Errorf("seed demo promo: %w", err)
+	}
+
+	promos := []demoPromoSeed{
+		{
+			nama: "Hemat Akhir Tahun", jenis: "PERSEN", kode: "HEMAT10",
+			nilai: 10, minimal: 30000, batas: 100,
+			mulai: "2026-12-01", berakhir: "2026-12-31", terpakai: 47,
+			dasarPemakaian: time.Date(2026, time.December, 1, 9, 0, 0, 0, WIB),
+		},
+		{
+			nama: "Potongan Pelanggan Baru", jenis: "NOMINAL", kode: "BARU5RB",
+			nilai: 5000, minimal: 25000, batas: 50,
+			mulai: "2026-12-01", berakhir: "2027-01-31", terpakai: 12,
+			dasarPemakaian: time.Date(2026, time.November, 1, 9, 0, 0, 0, WIB),
+		},
+		{
+			nama: "Cuci Bed Cover", jenis: "PERSEN", kode: "BED15",
+			nilai: 15, minimal: 50000, batas: 30,
+			mulai: "2026-11-01", berakhir: "2026-11-30", terpakai: 30,
+			dasarPemakaian: time.Date(2026, time.October, 1, 9, 0, 0, 0, WIB),
+		},
+	}
+
+	for _, p := range promos {
+		var promoID int64
+		err := tx.QueryRowContext(ctx, `
+			INSERT INTO promo (nama_promo, jenis_diskon, nilai_diskon, tanggal_mulai,
+				tanggal_berakhir, batas_pemakaian, minimal_transaksi, aktif)
+			SELECT $1, $2, $3, $4::date, $5::date, $6, $7, true
+			WHERE NOT EXISTS (SELECT 1 FROM promo WHERE nama_promo = $1)
+			RETURNING id`,
+			p.nama, p.jenis, p.nilai, p.mulai, p.berakhir, p.batas, p.minimal).
+			Scan(&promoID)
+		if errors.Is(err, sql.ErrNoRows) {
+			err = tx.QueryRowContext(ctx,
+				`SELECT id FROM promo WHERE nama_promo = $1`, p.nama).Scan(&promoID)
+		}
+		if err != nil {
+			return fmt.Errorf("seed demo promo %s: %w", p.nama, err)
+		}
+
+		mulai, err := time.ParseInLocation("2006-01-02", p.mulai, WIB)
+		if err != nil {
+			return fmt.Errorf("seed demo promo %s tanggal: %w", p.nama, err)
+		}
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO voucher (promo_id, kode_voucher, dibuat_pada)
+			VALUES ($1, $2, $3)
+			ON CONFLICT (kode_voucher) DO NOTHING`,
+			promoID, p.kode, mulai.Add(8*time.Hour)); err != nil {
+			return fmt.Errorf("seed demo voucher %s: %w", p.kode, err)
+		}
+
+		// Kode terpakai individual menopang angka Terpakai di tingkat promo.
+		// Tanggal pembuatannya disebar supaya hitungan pemakaian bulan
+		// berjalan konsisten dengan desain.
+		for i := 0; i < p.terpakai; i++ {
+			kode := fmt.Sprintf("%s-DEMO-%03d", p.kode, i+1)
+			pada := p.dasarPemakaian.Add(time.Duration(i) * 6 * time.Hour)
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO voucher (promo_id, kode_voucher, status_pakai, aktif, dibuat_pada)
+				VALUES ($1, $2, true, true, $3)
+				ON CONFLICT (kode_voucher) DO NOTHING`,
+				promoID, kode, pada); err != nil {
+				return fmt.Errorf("seed demo voucher terpakai %s: %w", kode, err)
+			}
+		}
+	}
+	return nil
 }
 
 // --- Data demo halaman Pengambilan ---
