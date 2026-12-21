@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import SubscriptionClient from "./_components/SubscriptionClient";
 
-// Page Paket Langganan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Paket Langganan" />;
+  return <SubscriptionClient />;
 }
