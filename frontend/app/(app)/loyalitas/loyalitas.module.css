@@ -129,7 +129,8 @@
 }
 
 .table th {
-  padding: 15px 18px;
+  height: 78px;
+  padding: 0 18px;
   background: #f7f7f4;
   color: var(--muted);
   font-size: 13px;
@@ -139,66 +140,84 @@
 }
 
 .table td {
-  padding: 22px 18px;
+  padding: 16px 18px;
   border-bottom: 1px solid var(--line);
   font-size: 14px;
   line-height: 1.45;
+}
+
+.customerTable td {
+  height: 90px;
+}
+
+.historyTable td {
+  height: 76px;
 }
 
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.table tbody tr:nth-child(even) {
+.customerTable tbody tr:nth-child(even) {
   background: #fafaf7;
 }
 
+/* Lebar kolom berjumlah 100% supaya kolom Aksi tidak menyerap sisa
+   ruang dan titik tiga tetap di tepi kanan kartu. */
 .customerTable th:nth-child(1) {
   width: 18%;
 }
 
 .customerTable th:nth-child(2) {
-  width: 15%;
+  width: 21%;
 }
 
 .customerTable th:nth-child(3) {
-  width: 12%;
-}
-
-.customerTable th:nth-child(4) {
-  width: 12%;
-}
-
-.customerTable th:nth-child(5) {
   width: 15%;
 }
 
-.customerTable th:nth-child(6) {
-  width: 64px;
-}
-
-.historyTable th:nth-child(1) {
-  width: 17%;
-}
-
-.historyTable th:nth-child(2) {
+.customerTable th:nth-child(4) {
   width: 14%;
 }
 
-.historyTable th:nth-child(3) {
-  width: 10%;
+.customerTable th:nth-child(5) {
+  width: 21%;
 }
 
-.historyTable th:nth-child(4) {
+.customerTable th:nth-child(6) {
+  width: 11%;
+}
+
+.historyTable th:nth-child(1) {
+  width: 21%;
+}
+
+.historyTable th:nth-child(2) {
+  width: 13%;
+}
+
+.historyTable th:nth-child(3) {
   width: 12%;
 }
 
+.historyTable th:nth-child(4) {
+  width: 14%;
+}
+
 .historyTable th:nth-child(5) {
-  width: 26%;
+  width: 23%;
 }
 
 .historyTable th:nth-child(6) {
-  width: 21%;
+  width: 17%;
+}
+
+/* Sel pertama sejajar judul kartu. */
+.customerTable th:first-child,
+.customerTable td:first-child,
+.historyTable th:first-child,
+.historyTable td:first-child {
+  padding-left: 24px;
 }
 
 .nameCell {
@@ -221,13 +240,21 @@
 
 .actionsHeader,
 .actionCell {
-  padding-left: 4px;
-  padding-right: 12px;
-  text-align: right;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
 }
 
 .actionCell {
-  width: 64px;
+  white-space: nowrap;
+}
+
+/* Kolom pendek tidak dibungkus, nama dan nomor WhatsApp tetap dibiarkan
+   membungkus rapi. */
+.customerTable td:nth-child(3),
+.customerTable td:nth-child(4),
+.customerTable td:nth-child(5),
+.customerTable td:nth-child(6) {
   white-space: nowrap;
 }
 
@@ -513,7 +540,7 @@
     box-shadow: var(--card-shadow);
   }
 
-  .table tbody tr:nth-child(even) {
+  .customerTable tbody tr:nth-child(even) {
     background: white;
   }
 
@@ -521,6 +548,18 @@
     padding: 3px 0;
     border: 0;
     font-size: 14px;
+  }
+
+  /* Kartu mobile tidak memakai tinggi baris tabel atau nowrap desktop. */
+  .customerTable td:nth-child(n),
+  .historyTable td:nth-child(n) {
+    height: auto;
+    white-space: normal;
+  }
+
+  .customerTable td:first-child,
+  .historyTable td:first-child {
+    padding-left: 0;
   }
 
   .table td[data-label]::before {
