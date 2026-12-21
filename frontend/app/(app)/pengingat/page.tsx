@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import ReminderClient from "./_components/ReminderClient";
 
-// Page Pengingat Pelanggan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Pengingat Pelanggan" />;
+  return <ReminderClient />;
 }
