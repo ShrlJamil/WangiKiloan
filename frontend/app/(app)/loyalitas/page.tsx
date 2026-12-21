@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import LoyaltyClient from "./_components/LoyaltyClient";
 
-// Page Program Loyalitas siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Program Loyalitas" />;
+  return <LoyaltyClient />;
 }
