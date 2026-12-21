@@ -1,0 +1,579 @@
+.page {
+  min-width: 0;
+}
+
+/* Kartu Aturan Poin */
+.rulesCard {
+  min-width: 0;
+  margin-bottom: 24px;
+  padding: 26px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.rulesTitle {
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.rulesList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 32px;
+  margin-top: 22px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Tiga kartu ringkasan */
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.summaryCard {
+  min-width: 0;
+  padding: 24px 26px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.summaryLabel {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.summaryValue {
+  display: block;
+  margin-top: 10px;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Pencarian dan urutan */
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.searchField {
+  flex: 1 1 540px;
+  max-width: 540px;
+}
+
+.searchInput {
+  min-height: 50px;
+  height: 50px;
+  border-radius: 10px;
+}
+
+.sortField {
+  position: relative;
+  flex: 0 0 auto;
+  width: 220px;
+}
+
+/* Label tetap ada untuk pembaca layar, desain tidak menampilkannya. */
+.sortField :global(.dropdown-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sortField :global(.dropdown-button) {
+  min-height: 50px;
+}
+
+/* Tabel umum */
+.tableCard {
+  min-width: 0;
+  margin-bottom: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  padding: 15px 18px;
+  background: #f7f7f4;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 22px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #fafaf7;
+}
+
+.customerTable th:nth-child(1) {
+  width: 18%;
+}
+
+.customerTable th:nth-child(2) {
+  width: 15%;
+}
+
+.customerTable th:nth-child(3) {
+  width: 12%;
+}
+
+.customerTable th:nth-child(4) {
+  width: 12%;
+}
+
+.customerTable th:nth-child(5) {
+  width: 15%;
+}
+
+.customerTable th:nth-child(6) {
+  width: 64px;
+}
+
+.historyTable th:nth-child(1) {
+  width: 17%;
+}
+
+.historyTable th:nth-child(2) {
+  width: 14%;
+}
+
+.historyTable th:nth-child(3) {
+  width: 10%;
+}
+
+.historyTable th:nth-child(4) {
+  width: 12%;
+}
+
+.historyTable th:nth-child(5) {
+  width: 26%;
+}
+
+.historyTable th:nth-child(6) {
+  width: 21%;
+}
+
+.nameCell {
+  overflow-wrap: anywhere;
+}
+
+.customerName {
+  font-weight: 700;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.moneyCell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.actionsHeader,
+.actionCell {
+  padding-left: 4px;
+  padding-right: 12px;
+  text-align: right;
+}
+
+.actionCell {
+  width: 64px;
+  white-space: nowrap;
+}
+
+/* Tombol titik tiga */
+.dotsButton {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.dotsButton:hover:not(:disabled) {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dotsButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Menu aksi baris, dirender lewat portal ke document.body */
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 190px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowMenuItem:hover {
+  background: #f0f0ec;
+}
+
+/* Keadaan memuat, kosong, galat */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.skeletonLineShort {
+  display: block;
+  width: 140px;
+  height: 14px;
+  border-radius: 6px;
+  background: #ecece7;
+}
+
+.skeletonLineLong {
+  display: block;
+  width: min(420px, 80%);
+  height: 18px;
+  margin-top: 16px;
+  border-radius: 6px;
+  background: var(--canvas);
+}
+
+.emptyWrap {
+  margin-bottom: 24px;
+}
+
+/* Kartu Riwayat Poin */
+.historyCard {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  scroll-margin-top: 18px;
+}
+
+.historyHead {
+  padding: 24px 26px 18px;
+}
+
+.historyTitle {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.historyTitle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.historyFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clearFilterButton {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.clearFilterButton:hover {
+  background: #f0f0ec;
+}
+
+.historyEmpty {
+  padding: 0 0 8px;
+}
+
+/* EmptyCard di dalam kartu riwayat dibuat menyatu, bukan panel bersarang. */
+.historyEmpty :global(.empty-card) {
+  padding: 2px 26px 26px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Mobile: tabel menjadi kartu per baris, tanpa gulir horizontal */
+@media (max-width: 768px) {
+  .page {
+    padding-bottom: 16px;
+  }
+
+  .rulesCard {
+    padding: 20px;
+    border-radius: 14px;
+  }
+
+  .rulesTitle {
+    font-size: 20px;
+  }
+
+  .rulesList {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+
+  .summaryGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .summaryCard {
+    padding: 18px 20px;
+    border-radius: 14px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .searchField {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .sortField {
+    width: 100%;
+  }
+
+  .tableCard,
+  .historyCard {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .table {
+    table-layout: auto;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+    box-shadow: var(--card-shadow);
+  }
+
+  .table tbody tr:nth-child(even) {
+    background: white;
+  }
+
+  .table td {
+    padding: 3px 0;
+    border: 0;
+    font-size: 14px;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 116px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .nameCell {
+    padding-right: 42px;
+  }
+
+  .customerName {
+    font-size: 15px;
+  }
+
+  .actionCell {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: auto;
+    padding: 0;
+  }
+
+  .timeCell {
+    padding-right: 8px;
+    font-weight: 700;
+  }
+
+  .moneyCell {
+    white-space: normal;
+  }
+
+  .historyHead {
+    padding: 4px 0 14px;
+  }
+
+  .historyTitle {
+    font-size: 20px;
+  }
+
+  .historyEmpty {
+    padding: 0;
+  }
+
+  .historyEmpty :global(.empty-card) {
+    padding: 0 0 4px;
+  }
+
+  .stateBlock {
+    padding: 18px 0;
+  }
+}
