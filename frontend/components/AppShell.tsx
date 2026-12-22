@@ -153,6 +153,16 @@ export default function AppShell({
     else if (branches[0]) setActiveBranch(String(branches[0].idCabang));
   }, [branches, employee.cabangId]);
 
+  // Halaman Cabang dapat mengganti Cabang Aktif tanpa memuat ulang shell.
+  useEffect(() => {
+    function handleBranchChange(event: Event) {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string" && detail) setActiveBranch(detail);
+    }
+    window.addEventListener("wk:ganti-cabang", handleBranchChange);
+    return () => window.removeEventListener("wk:ganti-cabang", handleBranchChange);
+  }, []);
+
   useEffect(() => {
     setSheetOpen(false);
     setSheetClosing(false);
