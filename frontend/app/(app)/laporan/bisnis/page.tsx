@@ -1,6 +1,5 @@
-import EmptyPage from "../../../../components/EmptyPage";
+import BusinessReportClient from "./_components/BusinessReportClient";
 
-// Page Laporan Bisnis siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Laporan Bisnis" />;
+  return <BusinessReportClient />;
 }
