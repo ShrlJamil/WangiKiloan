@@ -1,9 +1,12 @@
 ﻿"use client";
 
+import { useEffect, useState } from "react";
 import { formatDateTime, formatRupiah, formatWeightKg } from "../../../../lib/format";
 import Dialog from "./Dialog";
 import type { ReceiptData } from "./types";
 import styles from "../transaksi.module.css";
+
+type FetchResult = { ok: boolean; data?: ReceiptData; pesan?: string };
 
 function Copy({ data, label }: { data: ReceiptData; label: string }) {
   const lines = data.rincian ?? [];
@@ -29,15 +32,15 @@ function Copy({ data, label }: { data: ReceiptData; label: string }) {
           ) : lines.map((r, i) => (
             <tr key={i}>
               <td>{r.namaLayanan}</td>
-              <td>{r.beratKg != null && r.beratKg > 0 ? formatWeightKg(r.beratKg) : r.jumlah != null ? `${r.jumlah}` : "-"}</td>
+              <td>{r.jumlahKg != null && r.jumlahKg > 0 ? formatWeightKg(r.jumlahKg) : r.jumlahItem != null ? `${r.jumlahItem} item` : "-"}</td>
               <td>{formatRupiah(r.subtotal)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       {data.itemPakaian && data.itemPakaian.length > 0 ? (
-        <div style={{ marginTop: 8, fontSize: 12, color: "var(--muted)" }}>
-          <strong style={{ color: "var(--ink)" }}>Rincian item pakaian:</strong>{" "}
+        <div className={styles.receiptItems}>
+          <strong>Rincian item pakaian:</strong>{" "}
           {data.itemPakaian.map((it) => `${it.namaItem} (${it.jumlah})${it.keterangan ? ` - ${it.keterangan}` : ""}`).join(", ")}
         </div>
       ) : null}
@@ -50,30 +53,77 @@ function Copy({ data, label }: { data: ReceiptData; label: string }) {
         <div className={styles.receiptTotalRow}><span>Sisa tagihan</span><span>{formatRupiah(data.sisaTagihan)}</span></div>
         <div className={styles.receiptTotalRow}><span>Status pembayaran</span><span>{data.statusPembayaran}</span></div>
       </div>
-      <div className={styles.receiptFoot}>
-        Simpan nota ini sebagai bukti transaksi.{"\n"}
-        <span style={{ display: "block", marginTop: 4 }}>Terima kasih.</span>
-      </div>
+      <div className={styles.receiptFoot}>Simpan nota ini sebagai bukti transaksi. Terima kasih.</div>
     </div>
   );
 }
 
-export default function ReceiptDialog({ data, onClose }: { data: ReceiptData; onClose: () => void }) {
-  const copies = data.salinan && data.salinan.length > 0 ? data.salinan : ["arsip gerai", "pelanggan"];
+// Endpoint nota menandai cetak ulang pada setiap panggilan, jadi data
+// baru diambil saat pengguna benar-benar mencetak, bukan saat dialog dibuka.
+export default function ReceiptDialog({ onFetch, onClose }: { onFetch: () => Promise<FetchResult>; onClose: () => void }) {
+  const [data, setData] = useState<ReceiptData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [printPending, setPrintPending] = useState(false);
+
+  useEffect(() => {
+    if (!printPending) return;
+    setPrintPending(false);
+    const timer = window.setTimeout(() => window.print(), 60);
+    return () => window.clearTimeout(timer);
+  }, [printPending]);
+
+  async function cetak() {
+    setLoading(true);
+    setError("");
+    const result = await onFetch();
+    setLoading(false);
+    if (!result.ok || !result.data) {
+      setError(result.pesan || "Nota belum bisa dimuat.");
+      return;
+    }
+    setData(result.data);
+    setPrintPending(true);
+  }
+
+  const copies = data ? (data.salinan && data.salinan.length > 0 ? data.salinan : ["arsip gerai", "pelanggan"]).slice(0, data.jumlahRangkap || 2) : [];
+
   return (
-    <Dialog title={`Nota ${data.nomorNota}`} onClose={onClose} wide
+    <Dialog
+      title={data ? `Nota ${data.nomorNota}` : "Cetak Nota"}
+      onClose={onClose}
+      dismissible={!loading}
+      wide
       footer={<>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Tutup</button>
-        <button type="button" className="btn btn-primary" onClick={() => window.print()}>Cetak</button>
-      </>}>
-      <div className={`${styles.copyStack} print-area`}>
-        {copies.slice(0, data.jumlahRangkap || 2).map((label, i) => (
-          <Copy key={`${label}-${i}`} data={data} label={`Salinan: ${label}`} />
-        ))}
-      </div>
-      <p className={styles.formHint} style={{ marginTop: 12 }}>
-        {data.cetakUlang ? `Ini cetak ulang (jumlah cetak tercatat: ${data.jumlahCetak}).` : "Ini cetak pertama untuk nota ini."}
-      </p>
+        <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Tutup</button>
+        <button type="button" className="btn btn-primary" onClick={() => void cetak()} disabled={loading}>
+          {loading ? "Menyiapkan..." : data ? "Cetak Ulang" : "Cetak Sekarang"}
+        </button>
+      </>}
+    >
+      {error ? <p className={styles.formError} role="alert">{error}</p> : null}
+      {!data ? (
+        <div className={styles.receiptIntro}>
+          <p className={styles.hintText}>
+            Nota dicetak rangkap dua (arsip gerai dan pelanggan). Data nota diambil dari server tepat saat
+            mencetak supaya penanda cetak ulang tercatat dengan benar.
+          </p>
+          {error ? null : <p className={styles.formHint}>Tekan "Cetak Sekarang" untuk mengambil nota lalu mencetaknya.</p>}
+        </div>
+      ) : (
+        <>
+          <div className="print-area">
+            <div className={styles.copyStack}>
+              {copies.map((label, i) => <Copy key={`${label}-${i}`} data={data} label={`Salinan: ${label}`} />)}
+            </div>
+          </div>
+          <p className={styles.formHint} style={{ marginTop: 12 }}>
+            {data.cetakUlang
+              ? `Ini cetak ulang (jumlah cetak tercatat: ${data.jumlahCetak}).`
+              : "Ini cetak pertama untuk nota ini."}
+          </p>
+        </>
+      )}
     </Dialog>
   );
 }

@@ -5,7 +5,12 @@
   bisaHapus: boolean;
 };
 
-export type MenuItem = { kode: string; izin: MenuPermissions };
+export type MenuItem = {
+  kode: string;
+  label?: string;
+  path?: string;
+  izin: MenuPermissions;
+};
 
 export type AppConfig = {
   product: string;
@@ -15,15 +20,28 @@ export type AppConfig = {
   skemaPembayaran: string;
 };
 
+export type Pegawai = {
+  idPegawai: number;
+  cabangId: number | null;
+  username: string;
+  nama: string;
+  nomorTelepon?: string;
+  jabatan?: string;
+  peran?: string;
+  daftarPeran?: string[];
+  statusAktif?: boolean;
+};
+
 export type CustomerOption = {
   idPelanggan: number;
   nama: string;
   nomorTelepon: string;
+  alamat?: string;
 };
 
 export type ServiceOption = {
   idLayanan: number;
-  kodeLayanan: string;
+  kodeLayanan?: string;
   namaLayanan: string;
   jenisLayanan: "KILOAN" | "SATUAN";
   tarifPerKg: number;
@@ -31,6 +49,21 @@ export type ServiceOption = {
   tarif: number;
   durasiJam: number;
   statusAktif: boolean;
+};
+
+export type Branch = {
+  idCabang: number;
+  kodeCabang: string;
+  namaCabang: string;
+  statusAktif?: boolean;
+};
+
+export type UserOption = {
+  idPegawai: number;
+  nama: string;
+  jabatan?: string;
+  peran?: string;
+  statusAktif?: boolean;
 };
 
 export type TransactionStatus =
@@ -41,6 +74,12 @@ export type TransactionStatus =
   | "DIBATALKAN";
 
 export type PaymentStatus = "BELUM_LUNAS" | "DP" | "LUNAS";
+
+export type ProcessStep = {
+  tahap: string;
+  waktuMulai?: string | null;
+  waktuSelesai?: string | null;
+};
 
 export type Transaction = {
   idTransaksi: number;
@@ -62,23 +101,40 @@ export type Transaction = {
   tahapProses?: string;
   terlambat?: boolean;
   namaLayanan?: string;
+  namaCabang?: string;
+  totalKg?: number;
+  totalItem?: number;
+  prosesPengerjaan?: ProcessStep[];
   waktuSiapDiambil?: string;
   waktuPengambilan?: string;
-  cabangId?: number;
+  cabangId?: number | null;
+  alasanPembatalan?: string;
   tokenPelacakan?: string;
   tautanPelacakan?: string;
 };
 
+export type RingkasanTransaksi = {
+  total: number;
+  diterima: number;
+  diproses: number;
+  dalamProses: number;
+  siapDiambil: number;
+  sudahDiambil: number;
+  dibatalkan: number;
+  belumLunas: number;
+  dp: number;
+  lunas: number;
+  perStatus?: Record<string, number>;
+  perStatusPembayaran?: Record<string, number>;
+};
+
 export type TransactionLine = {
   idDetail?: number;
-  layananId?: number;
   idLayanan?: number;
   namaLayanan: string;
   jenisLayanan?: "KILOAN" | "SATUAN";
-  beratKg?: number;
   jumlahKg?: number;
   jumlahItem?: number;
-  quantity?: number;
   tarifSaatTransaksi: number;
   subtotal: number;
 };
@@ -89,27 +145,20 @@ export type TransactionPayment = {
   jumlahBayar: number;
   metode: string;
   skema?: string;
+  statusPembayaran?: string;
   uangDiterima?: number;
   kembalian?: number;
   namaPengirim?: string;
   bankPengirim?: string;
   lampiranId?: number | null;
-  statusPembayaran?: string;
-  totalTerbayar?: number;
-  sisaTagihan?: number;
-};
-
-export type ProcessStep = {
-  tahap: string;
-  waktuMulai?: string;
-  waktuSelesai?: string;
 };
 
 export type StatusHistory = {
-  status?: string;
-  tahap?: string;
-  waktu?: string;
+  statusLama?: string;
+  statusBaru?: string;
+  pegawai?: string;
   catatan?: string;
+  dibuatPada?: string;
 };
 
 export type TransactionDetail = Transaction & {
@@ -117,18 +166,15 @@ export type TransactionDetail = Transaction & {
   pembayaran?: TransactionPayment[];
   prosesPengerjaan?: ProcessStep[];
   riwayatStatus?: StatusHistory[];
-  alasanPembatalan?: string;
 };
 
-export type PaymentPayload = {
-  metode: "TUNAI" | "TRANSFER" | "QRIS" | "SALDO";
-  jumlahBayar?: number;
-  uangDiterima?: number;
-  namaPengirim?: string;
-  bankPengirim?: string;
-  saldoId?: number;
-  skema?: string;
-  lampiranId?: number;
+export type ReceiptLine = {
+  namaLayanan: string;
+  jenisLayanan?: string;
+  tarif?: number;
+  subtotal: number;
+  jumlahKg?: number;
+  jumlahItem?: number;
 };
 
 export type ReceiptData = {
@@ -136,14 +182,7 @@ export type ReceiptData = {
   nomorNota: string;
   tanggalMasuk: string;
   namaPelanggan: string;
-  rincian?: Array<{
-    namaLayanan: string;
-    jenisLayanan?: string;
-    jumlah?: number;
-    beratKg?: number;
-    tarif?: number;
-    subtotal: number;
-  }>;
+  rincian?: ReceiptLine[];
   itemPakaian?: Array<{ namaItem: string; jumlah: number; keterangan?: string }>;
   subtotal: number;
   nilaiDiskon: number;
@@ -160,4 +199,24 @@ export type ReceiptData = {
   jumlahCetak: number;
 };
 
+export type PaymentPayload = {
+  metode: "TUNAI" | "TRANSFER" | "QRIS" | "SALDO";
+  skema?: string;
+  jumlahBayar?: number;
+  uangDiterima?: number;
+  namaPengirim?: string;
+  bankPengirim?: string;
+  saldoId?: number;
+  lampiranId?: number;
+};
 
+export type PaymentResponse = {
+  idPembayaran: number;
+  jumlahBayar: number;
+  uangDiterima?: number;
+  kembalian?: number;
+  totalTerbayar: number;
+  sisaTagihan: number;
+  statusPembayaran: PaymentStatus | string;
+  lampiranId?: number | null;
+};

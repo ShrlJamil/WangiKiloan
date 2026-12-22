@@ -1,5 +1,5 @@
-﻿import TransactionClient from "./_components/TransactionClient";
+﻿import TransactionList from "./_components/TransactionList";
 
 export default function Page() {
-  return <TransactionClient />;
+  return <TransactionList />;
 }
