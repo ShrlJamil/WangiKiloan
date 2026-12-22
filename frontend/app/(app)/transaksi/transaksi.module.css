@@ -172,9 +172,3 @@
   .totalRow td::before { display: none; }
 }
 
-@media print {
-  body * { visibility: hidden !important; }
-  .printArea, .printArea * { visibility: visible !important; }
-  .printArea { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
-  .noPrint { display: none !important; }
-}

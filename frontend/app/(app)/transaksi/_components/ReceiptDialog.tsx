@@ -66,7 +66,7 @@ export default function ReceiptDialog({ data, onClose }: { data: ReceiptData; on
         <button type="button" className="btn btn-secondary" onClick={onClose}>Tutup</button>
         <button type="button" className="btn btn-primary" onClick={() => window.print()}>Cetak</button>
       </>}>
-      <div className={`${styles.copyStack} ${styles.printArea} printArea`}>
+      <div className={`${styles.copyStack} print-area`}>
         {copies.slice(0, data.jumlahRangkap || 2).map((label, i) => (
           <Copy key={`${label}-${i}`} data={data} label={`Salinan: ${label}`} />
         ))}
