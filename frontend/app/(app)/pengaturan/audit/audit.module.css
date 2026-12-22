@@ -1,0 +1,717 @@
+.page {
+  min-width: 0;
+}
+
+/* Kartu dasar halaman */
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+/* KPI ringkasan */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.kpiCard {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+  padding: 20px 22px;
+}
+
+.kpiLabel {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.kpiValue {
+  font-size: clamp(25px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* Area filter tanpa kartu, mengikuti desain */
+.filterArea {
+  margin-bottom: 26px;
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.5fr)
+    minmax(160px, 0.75fr)
+    minmax(140px, 0.65fr)
+    minmax(190px, 0.9fr);
+  gap: 24px 16px;
+  align-items: end;
+}
+
+.filterField {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.dateField {
+  width: 100%;
+  max-width: 300px;
+}
+
+/* Label dropdown disembunyikan secara visual saja, tetap terbaca
+   pembaca layar. Desain tidak menampilkan label di atas dropdown. */
+.filterArea :global(.dropdown-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.filterArea :global(.dropdown-button) {
+  min-height: 46px;
+}
+
+.inlineError {
+  margin-top: 12px;
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.inlineHint {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.linkButton {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--blue);
+  font-size: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Tabel */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th {
+  background: #fafaf7;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.waktuCell {
+  min-width: 150px;
+  overflow-wrap: anywhere;
+}
+
+.nameCell {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.entityName {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.actionsHeader,
+.actionCell {
+  width: 1%;
+  padding-left: 8px;
+  padding-right: 18px;
+  text-align: right;
+}
+
+.actionsHeader {
+  white-space: normal;
+}
+
+.actionCell {
+  white-space: nowrap;
+}
+
+/* Keadaan memuat, kosong, error */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px 22px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.skeletonLineShort {
+  display: block;
+  width: 42%;
+  height: 14px;
+  border-radius: 999px;
+  background: #e6e6e0;
+}
+
+.skeletonLineLong {
+  display: block;
+  width: 64%;
+  height: 26px;
+  border-radius: 8px;
+  background: #e6e6e0;
+}
+
+.emptyWrap {
+  padding: 20px 22px 24px;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Tombol titik tiga dan menu aksi baris */
+.dotsButton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+}
+
+.dotsButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dotsButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 230px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowMenuItem:hover {
+  background: #f0f0ec;
+}
+
+.rowMenuItem:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+/* Pagination, tampil hanya bila halaman lebih dari satu */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.pageInfo {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pageControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pageControls :global(.btn) {
+  min-height: 40px;
+  padding: 6px 14px;
+}
+
+.pageStatus {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Dialog detail */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+  animation: dialogIn 160ms var(--ease-out) both;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dialogHeader {
+  padding: 24px 28px 0;
+}
+
+.dialogTitle {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dialogBody {
+  min-height: 0;
+  padding: 20px 28px;
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 28px 28px;
+}
+
+.dialogFooter :global(.btn) {
+  min-height: 46px;
+  padding: 10px 26px;
+  border-radius: 10px;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+  margin: 0 0 24px;
+}
+
+.metaRow {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.metaRow dt {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.metaRow dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.compareGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.compareBox {
+  min-width: 0;
+  padding: 16px;
+  background: #fafaf7;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.compareTitle {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.compareEmpty {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.comparePrimitive {
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.compareList {
+  display: grid;
+  gap: 10px;
+}
+
+.compareEntry {
+  min-width: 0;
+  padding: 10px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.compareIndex {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kvList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.kvRow {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+}
+
+.kvRow:last-child {
+  border-bottom: 0;
+}
+
+.kvRow dt {
+  color: var(--muted);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.kvRow dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jsonBlock {
+  margin: 0;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Tabel menjadi kartu pada layar sedang */
+@media (max-width: 1020px) {
+  .filterGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dateField {
+    max-width: none;
+  }
+
+  .tableWrap {
+    padding: 14px;
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    display: block;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    display: block;
+    width: 100%;
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td.nameCell {
+    padding-right: 42px;
+    font-size: 15px;
+  }
+
+  .table td.actionCell {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: auto;
+    padding: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 118px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 760px) {
+  .kpiGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .kpiCard {
+    padding: 17px;
+  }
+
+  .filterGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tableWrap {
+    padding: 12px;
+  }
+
+  .table td[data-label]::before {
+    min-width: 104px;
+  }
+
+  .stateBlock {
+    padding: 20px 16px;
+  }
+
+  .emptyWrap {
+    padding: 16px;
+  }
+
+  .pagination {
+    padding: 14px;
+  }
+
+  .pageControls {
+    width: 100%;
+  }
+
+  .pageControls :global(.btn) {
+    flex: 1 1 auto;
+  }
+
+  .pageStatus {
+    width: 100%;
+    text-align: center;
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogHeader {
+    padding: 20px 20px 0;
+  }
+
+  .dialogBody {
+    padding: 16px 20px;
+  }
+
+  .dialogFooter {
+    padding: 0 20px 20px;
+  }
+
+  .dialogFooter :global(.btn) {
+    flex: 1 1 auto;
+  }
+
+  .metaGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .compareGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
