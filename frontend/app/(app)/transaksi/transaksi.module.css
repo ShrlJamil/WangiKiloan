@@ -281,6 +281,8 @@
   padding: 6px 18px 16px;
 }
 
+.statusStack { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+
 .lateBadge {
   display: inline-block;
   margin-top: 4px;

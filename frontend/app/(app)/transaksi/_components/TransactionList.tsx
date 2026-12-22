@@ -224,8 +224,7 @@ export default function TransactionList() {
                       <th>Pelanggan</th>
                       <th>Layanan</th>
                       <th>Berat / Item</th>
-                      <th>Pembayaran</th>
-                      <th>Proses</th>
+                      <th>Status</th>
                       <th>Cabang</th>
                       <th>Estimasi Selesai</th>
                       <th>Total</th>
@@ -254,14 +253,14 @@ export default function TransactionList() {
                           <td data-label="Pelanggan" className={styles.cell}>{tx.namaPelanggan}</td>
                           <td data-label="Layanan" className={styles.cell}>{tx.namaLayanan || "-"}</td>
                           <td data-label="Berat / Item" className={styles.cell}>{[berat, item].filter(Boolean).join(" · ") || "-"}</td>
-                          <td data-label="Pembayaran" className={styles.cell}>
-                            <span className={paymentBadgeClass(String(tx.statusPembayaran))}>
-                              {PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}
-                            </span>
-                          </td>
-                          <td data-label="Proses" className={styles.cell}>
-                            <span className={statusBadgeClass(String(tx.statusTransaksi))}>
-                              {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}
+                          <td data-label="Status" className={styles.cell}>
+                            <span className={styles.statusStack}>
+                              <span className={statusBadgeClass(String(tx.statusTransaksi))}>
+                                {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}
+                              </span>
+                              <span className={paymentBadgeClass(String(tx.statusPembayaran))}>
+                                {PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}
+                              </span>
                             </span>
                           </td>
                           <td data-label="Cabang" className={styles.cell}>{tx.namaCabang || "-"}</td>
@@ -278,7 +277,7 @@ export default function TransactionList() {
                         </tr>,
                         expanded ? (
                           <tr key={`${tx.idTransaksi}-proses`} className={styles.expandRow}>
-                            <td colSpan={10}>
+                            <td colSpan={9}>
                               <Stepper steps={susunStepper(tx)} />
                             </td>
                           </tr>
