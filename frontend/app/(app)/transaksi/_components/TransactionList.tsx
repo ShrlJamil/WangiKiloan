@@ -220,8 +220,7 @@ export default function TransactionList() {
                 <table className={styles.table} aria-label="Daftar transaksi">
                   <thead>
                     <tr>
-                      <th>No. Nota</th>
-                      <th>Pelanggan</th>
+                      <th>Nota / Pelanggan</th>
                       <th>Layanan</th>
                       <th>Berat / Item</th>
                       <th>Status</th>
@@ -249,8 +248,8 @@ export default function TransactionList() {
                               <span className={`${styles.chevron}${expanded ? ` ${styles.chevronOpen}` : ""}`} aria-hidden="true">▾</span>
                               {tx.nomorNota}
                             </button>
+                            <span className={styles.subCell}>{tx.namaPelanggan}</span>
                           </td>
-                          <td data-label="Pelanggan" className={styles.cell}>{tx.namaPelanggan}</td>
                           <td data-label="Layanan" className={styles.cell}>{tx.namaLayanan || "-"}</td>
                           <td data-label="Berat / Item" className={styles.cell}>{[berat, item].filter(Boolean).join(" · ") || "-"}</td>
                           <td data-label="Status" className={styles.cell}>
@@ -277,7 +276,7 @@ export default function TransactionList() {
                         </tr>,
                         expanded ? (
                           <tr key={`${tx.idTransaksi}-proses`} className={styles.expandRow}>
-                            <td colSpan={9}>
+                            <td colSpan={8}>
                               <Stepper steps={susunStepper(tx)} />
                             </td>
                           </tr>
