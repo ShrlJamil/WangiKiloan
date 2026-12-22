@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+﻿import TransactionList from "./_components/TransactionList";
 
-// Page Transaksi siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Transaksi" />;
+  return <TransactionList />;
 }
