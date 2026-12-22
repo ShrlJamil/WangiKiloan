@@ -80,3 +80,98 @@ export type WilayahResponse = {
 };
 
 export type PageStatus = "loading" | "ready" | "denied" | "error";
+
+export type SubscriptionSaldoRow = {
+  idSaldo: number;
+  idPaket: number;
+  namaPaket: string;
+  sisaSaldo: number;
+  sisaKuotaKg: number;
+  tanggalMulai: string;
+  tanggalBerakhir: string;
+  masihBerlaku: boolean;
+};
+
+export type SubscriptionMutation = {
+  idMutasi: number;
+  idSaldo: number;
+  jenis: string;
+  perubahanSaldo: number;
+  perubahanKuotaKg: number;
+  keterangan: string;
+  dibuatPada: string;
+  metodePembayaran: string;
+  jumlahBayar: number;
+  namaPegawai: string;
+  idPegawai: number | null;
+};
+
+export type SubscriptionDetail = {
+  idPelanggan: number;
+  namaPelanggan: string;
+  nomorTelepon: string;
+  totalSisaSaldo: number;
+  totalSisaKuotaKg: number;
+  data: SubscriptionSaldoRow[];
+  mutasi: SubscriptionMutation[];
+};
+
+export type SubscriptionPackage = {
+  idPaket: number;
+  namaPaket: string;
+  hargaPaket: number;
+  nilaiSaldo: number;
+  kuotaKg: number;
+  masaBerlakuHari: number;
+  statusAktif: boolean;
+  pelangganAktif?: number;
+  saldoBeredar?: number;
+};
+
+export type LoyaltyHistoryItem = {
+  idPoin: number;
+  idPelanggan: number;
+  namaPelanggan: string;
+  jenis: string;
+  jumlahPoin: number;
+  poinBertanda: number;
+  tanggal: string;
+  tanggalPerolehan: string;
+  idTransaksi: number | null;
+  nomorNota: string | null;
+};
+
+export type LoyaltyDetail = {
+  idPelanggan: number;
+  namaPelanggan: string;
+  nama: string;
+  nomorTelepon: string;
+  saldoPoin: number;
+  nilaiTukar: number;
+  totalPerolehan: number;
+  totalPenukaran: number;
+  riwayat: LoyaltyHistoryItem[];
+};
+
+export type PrepareWhatsAppResult = {
+  idPesan: number;
+  idTransaksi: number;
+  idPelanggan: number;
+  jenis: string;
+  status: string;
+  namaPelanggan: string;
+  nomorTelepon: string;
+  nomorNota: string;
+  statusTransaksi: string;
+  totalHarga: number;
+  totalTerbayar: number;
+  sisaTagihan: number;
+  tautanPelacakan: string;
+  pesan: string;
+  isi: string;
+  tautanKirim: string;
+  dibuatPada: string;
+  terkirimPada: string | null;
+  waktuKirim: string | null;
+  catatan: string;
+};

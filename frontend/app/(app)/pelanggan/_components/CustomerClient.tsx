@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import { formatRupiah, formatWeightKg } from "../../../../lib/format";
-import CustomerDetailPanel from "./CustomerDetailPanel";
 import CustomerFormDialog from "./CustomerFormDialog";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import type {
@@ -52,7 +51,6 @@ export default function CustomerClient() {
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState("");
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<Customer | null>(null);
   const [customerForm, setCustomerForm] = useState<{
     customer: Customer | null;
   } | null>(null);
@@ -80,7 +78,6 @@ export default function CustomerClient() {
       setStatusMessage("");
       setPermissions(null);
       setConfig(null);
-      setSelected(null);
       setCustomerForm(null);
       // Jawaban daftar yang masih berjalan tidak boleh menimpa pemuatan baru.
       listSeqRef.current += 1;
@@ -189,54 +186,30 @@ export default function CustomerClient() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const refreshSelected = useCallback(async () => {
-    const items = await loadCustomers(search);
-    setSelected((previous) =>
-      previous
-        ? items.find((item) => item.idPelanggan === previous.idPelanggan) ?? previous
-        : null,
-    );
-  }, [loadCustomers, search]);
-
   const showPaket = config?.fiturOpsional?.paketLanggananDanSaldoPelanggan === true;
   const showPoin = config?.fiturOpsional?.programLoyalitas === true;
-  const antarJemput = config?.fiturOpsional?.antarJemput === true;
   const canCreate = permissions?.bisaBuat ?? false;
 
   const searching = search.trim().length > 0;
 
   const customerActions = useMemo(
     () =>
-      (customer: Customer): RowAction[] => {
-        const actions: RowAction[] = [
-          {
-            key: "detail",
-            label: "Lihat detail",
-            onSelect: () => setSelected(customer),
-          },
-        ];
-        if (permissions?.bisaUbah) {
-          actions.push({
-            key: "edit",
-            label: "Ubah pelanggan",
-            onSelect: () => setCustomerForm({ customer }),
-          });
-        }
-        return actions;
-      },
-    [permissions],
+      (customer: Customer): RowAction[] => [
+        {
+          key: "detail",
+          label: "Lihat Detail",
+          onSelect: () =>
+            router.push(`/pelanggan/${customer.idPelanggan}`),
+        },
+      ],
+    [router],
   );
 
   async function handleCustomerSaved() {
     const wasEditing = customerForm?.customer !== null && customerForm?.customer !== undefined;
     setCustomerForm(null);
     setNotice(wasEditing ? "Data pelanggan diperbarui." : "Pelanggan baru ditambahkan.");
-    const items = await loadCustomers(search);
-    setSelected((previous) =>
-      previous
-        ? items.find((item) => item.idPelanggan === previous.idPelanggan) ?? previous
-        : null,
-    );
+    await loadCustomers(search);
   }
 
   return (
@@ -403,26 +376,6 @@ export default function CustomerClient() {
               </div>
             )}
           </section>
-
-          {selected ? (
-            <CustomerDetailPanel
-              key={selected.idPelanggan}
-              customer={selected}
-              permissions={permissions ?? {
-                bisaBuat: false,
-                bisaBaca: false,
-                bisaUbah: false,
-                bisaHapus: false,
-              }}
-              showPaket={showPaket}
-              showPoin={showPoin}
-              antarJemput={antarJemput}
-              onClose={() => setSelected(null)}
-              onEdit={() => setCustomerForm({ customer: selected })}
-              onCustomerChanged={() => void refreshSelected()}
-              onUnauthorized={redirectToLogin}
-            />
-          ) : null}
         </>
       )}
 
