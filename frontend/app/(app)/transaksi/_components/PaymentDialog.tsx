@@ -9,6 +9,7 @@ import styles from "../transaksi.module.css";
 
 type Props = {
   transaction: Transaction | TransactionDetail;
+  nomorNota?: string;
   config: AppConfig | null;
   onClose: () => void;
   onSubmit: (payload: PaymentPayload) => Promise<{ ok: boolean; message?: string }>;
@@ -16,7 +17,7 @@ type Props = {
 
 type Method = PaymentPayload["metode"];
 
-export default function PaymentDialog({ transaction, config, onClose, onSubmit }: Props) {
+export default function PaymentDialog({ transaction, nomorNota, config, onClose, onSubmit }: Props) {
   const sisa = transaction.sisaTagihan;
   const fitur = config?.fiturOpsional ?? {};
   const skemaProduk = config?.skemaPembayaran ?? "BAYAR_LUNAS";
@@ -84,7 +85,7 @@ export default function PaymentDialog({ transaction, config, onClose, onSubmit }
 
   return (
     <Dialog
-      title="Catat Pembayaran"
+      title={`Catat Pembayaran${nomorNota ? ` · ${nomorNota}` : ""}`}
       onClose={onClose}
       dismissible={!submitting}
       footer={<>

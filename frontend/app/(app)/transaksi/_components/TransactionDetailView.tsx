@@ -397,10 +397,10 @@ export default function TransactionDetailView() {
       ) : null}
 
       {paymentOpen && tx ? (
-        <PaymentDialog transaction={tx} config={akses.config} onClose={() => setPaymentOpen(false)} onSubmit={catatPembayaran} />
+        <PaymentDialog transaction={tx} nomorNota={tx.nomorNota} config={akses.config} onClose={() => setPaymentOpen(false)} onSubmit={catatPembayaran} />
       ) : null}
 
-      {receiptOpen ? <ReceiptDialog onFetch={ambilNota} onClose={() => setReceiptOpen(false)} /> : null}
+      {receiptOpen ? <ReceiptDialog onFetch={ambilNota} nomorNota={tx?.nomorNota} onClose={() => setReceiptOpen(false)} /> : null}
 
       {cancelOpen && tx ? (
         <Dialog

@@ -60,7 +60,7 @@ function Copy({ data, label }: { data: ReceiptData; label: string }) {
 
 // Endpoint nota menandai cetak ulang pada setiap panggilan, jadi data
 // baru diambil saat pengguna benar-benar mencetak, bukan saat dialog dibuka.
-export default function ReceiptDialog({ onFetch, onClose }: { onFetch: () => Promise<FetchResult>; onClose: () => void }) {
+export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch: () => Promise<FetchResult>; onClose: () => void; nomorNota?: string }) {
   const [data, setData] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -90,7 +90,7 @@ export default function ReceiptDialog({ onFetch, onClose }: { onFetch: () => Pro
 
   return (
     <Dialog
-      title={data ? `Nota ${data.nomorNota}` : "Cetak Nota"}
+      title={data ? `Nota ${data.nomorNota}` : nomorNota ? `Cetak Nota ${nomorNota}` : "Cetak Nota"}
       onClose={onClose}
       dismissible={!loading}
       wide
