@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import StokClient from "./_components/StokClient";
 
-// Page Stok Bahan siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Stok Bahan" />;
+  return <StokClient />;
 }

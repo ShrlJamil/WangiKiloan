@@ -1,0 +1,562 @@
+.page {
+  min-width: 0;
+}
+
+/* KPI ringkasan */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.kpiCard {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+  padding: 20px 22px;
+}
+
+.kpiLabel {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.kpiValue {
+  font-size: clamp(25px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+/* Filter */
+.filterBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+
+.searchField {
+  min-width: 0;
+}
+
+/* Kartu */
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.card {
+  margin-bottom: 18px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 22px;
+}
+
+.cardTitle {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Tabel */
+.tableWrap {
+  padding-bottom: 6px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th {
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.nameCell {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cellSub {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.actionsHeader,
+.actionCell {
+  width: 1%;
+  padding-left: 8px;
+  padding-right: 18px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Keadaan memuat, kosong, error */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px 22px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.skeletonLineShort {
+  display: block;
+  width: 42%;
+  height: 14px;
+  border-radius: 999px;
+  background: #e6e6e0;
+}
+
+.skeletonLineLong {
+  display: block;
+  width: 64%;
+  height: 26px;
+  border-radius: 8px;
+  background: #e6e6e0;
+}
+
+.emptyWrap {
+  padding: 20px 22px 24px;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.showMoreButton {
+  margin: 0 22px 18px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.showMoreButton:hover {
+  background: #f4f4f0;
+}
+
+/* Tombol titik tiga dan menu aksi baris */
+.dotsButton {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+}
+
+.dotsButton:hover {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dotsButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rowMenuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: transparent;
+}
+
+.rowMenu {
+  position: fixed;
+  z-index: 111;
+  min-width: 188px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rowMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.rowMenuItem:hover {
+  background: #f0f0ec;
+}
+
+/* Dialog */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(680px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+  animation: dialogIn 160ms var(--ease-out) both;
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.closeButton {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.closeButton:hover:not(:disabled) {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.closeButton:disabled {
+  opacity: 0.4;
+}
+
+.dialogBody {
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* Form */
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.requiredMark {
+  color: #8c2b1f;
+}
+
+.input,
+.textarea {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.input[readonly] {
+  background: #f4f4f0;
+  color: var(--muted);
+}
+
+.textarea {
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.formHint {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.formError {
+  color: #8c2b1f;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Lebar sedang: tabel menjadi kartu */
+@media (max-width: 1020px) {
+  .tableWrap {
+    padding: 0 14px 14px;
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    display: block;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    display: block;
+    width: 100%;
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td.nameCell {
+    padding-right: 42px;
+    font-size: 15px;
+  }
+
+  .table td.actionCell {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: auto;
+    padding: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 120px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .showMoreButton {
+    margin: 0 14px 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .page {
+    padding-bottom: 16px;
+  }
+
+  .kpiGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .kpiCard {
+    padding: 17px;
+  }
+
+  .filterBar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .cardHead {
+    padding: 17px;
+  }
+
+  .tableWrap {
+    padding: 0 12px 12px;
+  }
+
+  .stateBlock {
+    padding: 20px 16px;
+  }
+
+  .emptyWrap {
+    padding: 16px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogBody {
+    padding: 16px;
+  }
+
+  .dialogFooter {
+    padding: 12px 16px 16px;
+  }
+
+  .dialogFooter button {
+    flex: 1 1 auto;
+  }
+
+  .fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
