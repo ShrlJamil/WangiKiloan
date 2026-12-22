@@ -49,7 +49,6 @@ export default function TransactionList() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("SEMUA");
-  const [tanggal, setTanggal] = useState("");
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const seqRef = useRef(0);
@@ -61,7 +60,6 @@ export default function TransactionList() {
     const base = new URLSearchParams();
     const q = search.trim();
     if (q) base.set("q", q);
-    if (tanggal) base.set("tanggal", tanggal);
     const withStatus = (status?: string) => {
       const params = new URLSearchParams(base);
       if (status) params.set("status", status);
@@ -95,7 +93,7 @@ export default function TransactionList() {
     setItems(isRecord(payload) && Array.isArray(payload.data) ? payload.data : []);
     setRingkasan(isRecord(payload) && isRecord(payload.ringkasan) ? (payload.ringkasan as RingkasanTransaksi) : null);
     setLoading(false);
-  }, [apiGet, filter, search, tanggal]);
+  }, [apiGet, filter, search]);
 
   useEffect(() => {
     if (akses.status !== "ready") return;
@@ -133,6 +131,21 @@ export default function TransactionList() {
 
   return (
     <div className={styles.page}>
+      {akses.status === "ready" ? (
+        <div className={styles.searchBar}>
+          <input
+            ref={searchRef}
+            className={styles.searchInput}
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nomor nota atau pelanggan"
+            aria-label="Cari nomor nota atau pelanggan"
+          />
+          <kbd className={styles.kbd}>Ctrl + K</kbd>
+        </div>
+      ) : null}
+
       <PageHeader
         title="Transaksi"
         action={akses.status === "ready" && canCreate ? (
@@ -153,19 +166,6 @@ export default function TransactionList() {
         </EmptyCard>
       ) : (
         <>
-          <div className={styles.searchBar}>
-            <input
-              ref={searchRef}
-              className={styles.searchInput}
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nomor nota atau pelanggan"
-              aria-label="Cari nomor nota atau pelanggan"
-            />
-            <kbd className={styles.kbd}>Ctrl + K</kbd>
-          </div>
-
           <div className={styles.statGrid}>
             <StatCard value={ringkasan ? summary.total : null} label="Total Transaksi" />
             <StatCard value={ringkasan ? summary.dalamProses : null} label="Dalam Proses" />
@@ -194,18 +194,8 @@ export default function TransactionList() {
               </div>
               <div className={styles.tabFilter}>
                 <Dropdown label="Status" value={filter} options={FILTER_OPTIONS} onSelect={setFilter} />
+                {loading && items.length > 0 ? <span className={styles.loadingHint} role="status">Memuat...</span> : null}
               </div>
-            </div>
-
-            <div className={styles.listToolbar}>
-              <label className={`field ${styles.dateField}`}>
-                <span className={styles.fieldLabel}>Tanggal masuk</span>
-                <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} aria-label="Filter tanggal masuk" />
-              </label>
-              {(search || filter !== "SEMUA" || tanggal) ? (
-                <button type="button" className="btn btn-secondary" onClick={() => { setSearch(""); setFilter("SEMUA"); setTanggal(""); }}>Reset</button>
-              ) : null}
-              {loading && items.length > 0 ? <span className={styles.loadingHint} role="status">Memuat...</span> : null}
             </div>
 
             {loading && items.length === 0 ? (
@@ -218,7 +208,7 @@ export default function TransactionList() {
             ) : rows.length === 0 ? (
               <div className={styles.emptyWrap}>
                 <EmptyCard>
-                  <p>{search || tanggal || filter !== "SEMUA"
+                  <p>{search || filter !== "SEMUA"
                     ? "Tidak ada transaksi yang cocok dengan filter."
                     : canCreate
                       ? "Belum ada transaksi. Buat transaksi baru lewat tombol Transaksi Baru."
@@ -273,7 +263,6 @@ export default function TransactionList() {
                             <span className={statusBadgeClass(String(tx.statusTransaksi))}>
                               {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}
                             </span>
-                            {tx.tahapProses ? <span className={styles.subCell}>Tahap: {tx.tahapProses}</span> : null}
                           </td>
                           <td data-label="Cabang" className={styles.cell}>{tx.namaCabang || "-"}</td>
                           <td data-label="Estimasi Selesai" className={styles.cell}>
@@ -282,7 +271,6 @@ export default function TransactionList() {
                           </td>
                           <td data-label="Total" className={`${styles.cell} ${styles.moneyCell}`}>
                             {formatRupiah(tx.totalHarga)}
-                            {tx.sisaTagihan > 0 ? <span className={styles.subCell}>Sisa {formatRupiah(tx.sisaTagihan)}</span> : null}
                           </td>
                           <td className={styles.actionCell}>
                             <RowActionsMenu actions={rowActions(tx)} label={`Aksi untuk transaksi ${tx.nomorNota}`} />
