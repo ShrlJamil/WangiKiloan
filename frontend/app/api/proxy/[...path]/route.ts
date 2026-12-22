@@ -25,10 +25,17 @@ async function forward(
     body: hasBody ? await request.text() : undefined,
     cache: "no-store",
   });
-  const text = await response.text();
-  return new NextResponse(text, {
+  const body = await response.arrayBuffer();
+  const headers = new Headers();
+  headers.set(
+    "Content-Type",
+    response.headers.get("Content-Type") ?? "application/json",
+  );
+  const disposition = response.headers.get("Content-Disposition");
+  if (disposition) headers.set("Content-Disposition", disposition);
+  return new NextResponse(body, {
     status: response.status,
-    headers: { "Content-Type": "application/json" },
+    headers,
   });
 }
 

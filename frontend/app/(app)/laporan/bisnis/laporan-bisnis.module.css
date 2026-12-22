@@ -1,0 +1,703 @@
+.page {
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+/* Baris filter di atas kartu ringkasan */
+.filterBar {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1fr)
+    minmax(150px, 1fr)
+    minmax(170px, 0.9fr)
+    auto;
+  gap: 14px 16px;
+  align-items: end;
+  margin-bottom: 22px;
+}
+
+.filterField {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.input:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+/* Label dropdown disembunyikan secara visual saja, tetap terbaca
+   pembaca layar. Desain tidak menampilkan label di atas dropdown. */
+.filterBar :global(.dropdown-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.filterBar :global(.dropdown-button) {
+  min-height: 46px;
+}
+
+.applyButton {
+  min-height: 46px;
+  white-space: nowrap;
+}
+
+.inlineError {
+  margin: -10px 0 16px;
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Kartu ringkasan */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.kpiCard {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 18px 20px;
+}
+
+.kpiLabel {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.kpiValue {
+  font-size: clamp(22px, 2vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.kpiSub {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Isi laporan */
+.reportArea {
+  min-width: 0;
+}
+
+.reportArea > .panel {
+  padding: 20px 22px;
+  margin-bottom: 18px;
+}
+
+.sectionTitle {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 16px;
+}
+
+.sectionEmpty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 4px 0 2px;
+}
+
+.emptyBanner {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: #fafaf7;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.splitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.splitGrid > section {
+  padding: 20px 22px;
+}
+
+/* Grafik batang */
+.chartCard {
+  margin-bottom: 18px;
+}
+
+.chartLayout {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.chartYAxis {
+  position: relative;
+  height: 220px;
+}
+
+.chartYAxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chartScroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+}
+
+.chartInner {
+  display: flex;
+  flex-direction: column;
+}
+
+.chartPlot {
+  position: relative;
+  height: 220px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gridLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #e6e6e0;
+}
+
+.chartBars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.chartBarCol {
+  flex: 1 1 0;
+  min-width: 16px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.chartBar {
+  display: block;
+  width: 70%;
+  max-width: 28px;
+  background: var(--blue);
+  border-radius: 4px 4px 0 0;
+  transition: height 180ms var(--ease-out);
+}
+
+.chartXLabels {
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px 0;
+}
+
+.chartXLabels span {
+  flex: 1 1 0;
+  min-width: 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Pendapatan per cabang */
+.branchList {
+  display: grid;
+  gap: 18px;
+}
+
+.branchRow {
+  display: grid;
+  gap: 8px;
+}
+
+.branchHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.branchHead strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+
+.branchCount {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.branchAmount {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.progressTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: #e9e9e3;
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+}
+
+/* Metode pembayaran */
+.methodList {
+  display: grid;
+}
+
+.methodRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.methodRow:last-child {
+  border-bottom: 0;
+}
+
+.methodLabel {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.methodCount {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.methodAmount {
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Tabel kecil */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th,
+.table td {
+  padding: 11px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th {
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 12px;
+}
+
+.table th:first-child {
+  width: 42%;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 12px;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.strongCell {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cell {
+  overflow-wrap: anywhere;
+}
+
+.rightCell {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Ringkasan promo dan poin */
+.promoSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.promoSummary span {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Langganan */
+.subscriptionGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.subscriptionItem {
+  display: grid;
+  gap: 4px;
+}
+
+.subscriptionItem span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.subscriptionItem strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* Menu ekspor */
+.exportWrap {
+  position: relative;
+}
+
+.menuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.exportMenu {
+  position: absolute;
+  z-index: 41;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 180px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  animation: menuIn 120ms var(--ease-out) both;
+}
+
+.exportMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.exportMenuItem:hover {
+  background: #f0f0ec;
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Toast ekspor */
+.toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 120;
+  max-width: min(380px, calc(100vw - 44px));
+  padding: 13px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 12px 32px #1a1a1833;
+  animation: toastIn 160ms var(--ease-out) both;
+}
+
+.toastSuccess {
+  background: #d9ead3;
+  border: 1px solid #b7d4ab;
+  color: #1e5b2e;
+}
+
+.toastError {
+  background: #f3d2ce;
+  border: 1px solid #e0b3ac;
+  color: #8c2b1f;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Keadaan memuat dan error */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.skeletonShort {
+  display: block;
+  width: 45%;
+  height: 14px;
+  border-radius: 999px;
+  background: #e6e6e0;
+}
+
+.skeletonLong {
+  display: block;
+  width: 65%;
+  height: 28px;
+  border-radius: 8px;
+  background: #e6e6e0;
+}
+
+.skeletonTitle {
+  display: block;
+  width: 180px;
+  height: 16px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  background: #e6e6e0;
+}
+
+.skeletonChart {
+  display: block;
+  height: 220px;
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.skeletonRows {
+  display: block;
+  height: 120px;
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+@media (max-width: 1100px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filterBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .applyButton {
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .splitGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .kpiGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .filterBar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpiCard {
+    padding: 16px;
+  }
+
+  .reportArea > .panel,
+  .splitGrid > section {
+    padding: 16px;
+  }
+
+  .chartLayout {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .subscriptionGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .methodRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .methodCount {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .methodAmount {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+
+  .table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table td {
+    display: block;
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    min-width: 102px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .table .rightCell {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .toast {
+    right: 16px;
+    bottom: 92px;
+  }
+}
