@@ -1,0 +1,271 @@
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  background: #f3f3ee;
+}
+
+.brandPanel {
+  background: var(--navy);
+  color: white;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.brandText p {
+  max-width: 16ch;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.brandText span {
+  display: block;
+  margin-top: 14px;
+  color: #c7d6f2;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.side {
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.card {
+  width: min(560px, 100%);
+  padding: 36px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  animation: surface-in 220ms var(--ease-out) both;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.card h1 {
+  font-size: clamp(27px, 4vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.message {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 28px 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.steps::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  right: 12.5%;
+  left: 12.5%;
+  height: 2px;
+  background: var(--line);
+}
+
+.steps li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stepDot {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.steps .done {
+  color: #1e5b2e;
+}
+
+.steps .done .stepDot {
+  border-color: #1e5b2e;
+  background: #d9ead3;
+  color: #1e5b2e;
+}
+
+.steps .active {
+  color: var(--blue);
+}
+
+.steps .active .stepDot {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: white;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.details div {
+  min-width: 0;
+  padding: 16px;
+  background: #fbfbf8;
+}
+
+.details div:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.details div:nth-child(-n + 2) {
+  border-bottom: 1px solid var(--line);
+}
+
+.details dt {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.receiptNumber {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px !important;
+}
+
+.detailSub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.remaining {
+  color: #b3261e;
+}
+
+.paid {
+  color: #1e5b2e;
+}
+
+.footerNote {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .brandPanel {
+    padding: 22px 20px;
+    gap: 18px;
+  }
+
+  .brandText p {
+    max-width: none;
+    font-size: 25px;
+  }
+
+  .brandText span {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .side {
+    padding: 18px 14px 28px;
+    align-items: start;
+  }
+
+  .card {
+    padding: 24px 18px;
+    border-radius: 14px;
+  }
+
+  .cardHead {
+    gap: 12px;
+  }
+
+  .steps {
+    margin: 28px 0 24px;
+  }
+
+  .steps li {
+    font-size: 11px;
+  }
+
+  .stepDot {
+    width: 32px;
+    height: 32px;
+  }
+
+  .steps::before {
+    top: 15px;
+  }
+
+  .details div {
+    padding: 14px 12px;
+  }
+
+  .details dd {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
