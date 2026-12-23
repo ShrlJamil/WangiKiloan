@@ -26,11 +26,16 @@ export default function AddressFormDialog({
 }: AddressFormDialogProps) {
   const editing = address !== null;
   const [label, setLabel] = useState(address?.label ?? "Rumah");
-  const [jalan, setJalan] = useState(address?.jalan ?? "");
-  const [kampung, setKampung] = useState(address?.kampung ?? "");
-  const [rt, setRt] = useState(address?.rt ?? "");
-  const [rw, setRw] = useState(address?.rw ?? "");
-  const [patokan, setPatokan] = useState(address?.patokan ?? "");
+  const [alamatLengkap, setAlamatLengkap] = useState(
+    [
+      address?.jalan,
+      address?.kampung ? `Kampung ${address.kampung}` : "",
+      address?.rt || address?.rw ? `RT ${address?.rt || "-"} RW ${address?.rw || "-"}` : "",
+      address?.patokan ? `Patokan ${address.patokan}` : "",
+    ]
+      .filter(Boolean)
+      .join(", "),
+  );
   const [kodePos, setKodePos] = useState(address?.kodePos ?? "");
   const [desaKode, setDesaKode] = useState(address?.desaKode ?? "");
   const [luarWilayah, setLuarWilayah] = useState(
@@ -50,9 +55,9 @@ export default function AddressFormDialog({
       setError("Pilih desa/kelurahan, atau tandai alamat di luar provinsi.");
       return;
     }
-    const freeText = [jalan, kampung, patokan].some((value) => value.trim() !== "");
+    const freeText = alamatLengkap.trim() !== "";
     if (luarWilayah && !freeText) {
-      setError("Isi jalan, kampung, atau patokan untuk alamat di luar provinsi.");
+      setError("Isi alamat lengkap untuk alamat di luar provinsi.");
       return;
     }
     setSaving(true);
@@ -60,11 +65,11 @@ export default function AddressFormDialog({
     try {
       const body: Record<string, unknown> = {
         label: label.trim() || "Rumah",
-        jalan: jalan.trim(),
-        kampung: kampung.trim(),
-        rt: rt.trim(),
-        rw: rw.trim(),
-        patokan: patokan.trim(),
+        jalan: alamatLengkap.trim(),
+        kampung: "",
+        rt: "",
+        rw: "",
+        patokan: "",
         kodePos: kodePos.trim(),
         luarWilayah,
         utama,
@@ -143,9 +148,6 @@ export default function AddressFormDialog({
               onChange={setUtama}
               label="Jadikan alamat utama"
             />
-            <span className={styles.formHint}>
-              Alamat utama dipakai lebih dulu untuk jadwal antar-jemput.
-            </span>
           </div>
         </div>
 
@@ -156,14 +158,13 @@ export default function AddressFormDialog({
               setLuarWilayah(checked);
               if (!checked) setDesaKode("");
             }}
-            label="Alamat di luar provinsi terkunci"
+            label="Alamat di luar provinsi"
           />
         ) : null}
 
         {luarWilayah ? (
           <p className={styles.formHint}>
-            Alamat bebas di luar provinsi dicatat tanpa kode desa. Isi teks
-            alamatnya di kolom jalan, kampung, atau patokan.
+            Alamat bebas di luar provinsi dicatat tanpa kode desa.
           </p>
         ) : (
           <RegionPicker
@@ -173,69 +174,26 @@ export default function AddressFormDialog({
           />
         )}
 
-        <div className={styles.fieldRow}>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Kampung</span>
-            <input
-              className={styles.input}
-              value={kampung}
-              onChange={(event) => setKampung(event.target.value)}
-              placeholder="Nama kampung"
-            />
-          </label>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Jalan</span>
-            <input
-              className={styles.input}
-              value={jalan}
-              onChange={(event) => setJalan(event.target.value)}
-              placeholder="Nama jalan atau nomor"
-            />
-          </label>
-        </div>
-
-        <div className={styles.fieldRow}>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>RT</span>
-            <input
-              className={styles.input}
-              value={rt}
-              onChange={(event) => setRt(event.target.value)}
-              placeholder="003"
-            />
-          </label>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>RW</span>
-            <input
-              className={styles.input}
-              value={rw}
-              onChange={(event) => setRw(event.target.value)}
-              placeholder="005"
-            />
-          </label>
-        </div>
-
-        <div className={styles.fieldRow}>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Patokan</span>
-            <input
-              className={styles.input}
-              value={patokan}
-              onChange={(event) => setPatokan(event.target.value)}
-              placeholder="Sebelah masjid, pagar hijau"
-            />
-          </label>
-          <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Kode pos</span>
-            <input
-              className={styles.input}
-              value={kodePos}
-              onChange={(event) => setKodePos(event.target.value)}
-              placeholder="46115"
-              inputMode="numeric"
-            />
-          </label>
-        </div>
+        <label className={styles.fieldGroup}>
+          <span className={styles.fieldLabel}>Alamat Lengkap</span>
+          <textarea
+            className={styles.textarea}
+            value={alamatLengkap}
+            onChange={(event) => setAlamatLengkap(event.target.value)}
+            placeholder="Jalan, nomor, kampung, RT, RW, patokan"
+            rows={3}
+          />
+        </label>
+        <label className={styles.fieldGroup}>
+          <span className={styles.fieldLabel}>Kode pos</span>
+          <input
+            className={styles.input}
+            value={kodePos}
+            onChange={(event) => setKodePos(event.target.value)}
+            placeholder="46115"
+            inputMode="numeric"
+          />
+        </label>
 
         {!canToggleLuar ? (
           <p className={styles.formHint}>

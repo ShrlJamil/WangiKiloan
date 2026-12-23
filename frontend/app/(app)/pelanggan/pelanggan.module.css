@@ -804,49 +804,30 @@
 }
 
 /* Halaman detail pelanggan /pelanggan/[id] */
-.breadcrumbRow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 16px;
-}
-
 .backButton {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 12px;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: white;
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
 }
 
 .backButton:hover {
   background: #f4f4f0;
+  border-color: #d8d8d0;
 }
 
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.breadcrumbLink {
-  color: var(--blue);
-  font-weight: 700;
-}
-
-.breadcrumbLink:hover {
-  text-decoration: underline;
+.backButton:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .detailTopGrid {
@@ -966,10 +947,6 @@
 }
 
 @media (max-width: 768px) {
-  .breadcrumbRow {
-    gap: 10px;
-  }
-
   .detailCard {
     padding: 16px;
   }
@@ -1013,7 +990,6 @@
   .dialogFooter button { flex: 1 1 0; min-height: 44px; }
   .form { gap: 13px; }
   .input, .textarea { min-height: 44px; font-size: 16px; }
-  .breadcrumbRow { gap: 9px; margin-bottom: 12px; }
 }
 
 /* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
@@ -1096,4 +1072,11 @@
   .table[aria-label="Riwayat poin pelanggan"] th:nth-child(3),
   .table[aria-label="Riwayat poin pelanggan"] td:nth-child(3) { text-align: right; white-space: nowrap; }
 
+}
+
+.stepLabel {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
 }

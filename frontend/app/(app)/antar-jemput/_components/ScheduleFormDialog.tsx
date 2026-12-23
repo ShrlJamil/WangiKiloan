@@ -421,9 +421,6 @@ export default function ScheduleFormDialog({
             placeholder="Rp0"
             inputMode="numeric"
           />
-          <span className={styles.formHint}>
-            Ongkos diisi manual per jadwal, belum ada zona otomatis.
-          </span>
         </label>
 
         {error ? (

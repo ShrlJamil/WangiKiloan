@@ -22,6 +22,7 @@ class WilayahUnauthorizedError extends Error {}
 
 async function fetchWilayah(induk: string): Promise<{
   provinsiKode: string;
+  provinsiNama: string;
   data: WilayahItem[];
 }> {
   const query = induk ? `?induk=${encodeURIComponent(induk)}` : "";
@@ -35,18 +36,19 @@ async function fetchWilayah(induk: string): Promise<{
   }
   return {
     provinsiKode: payload.provinsiKode ?? "",
+    provinsiNama: payload.provinsiNama ?? "",
     data: Array.isArray(payload.data) ? payload.data : [],
   };
 }
 
 // Rantai pilihan wilayah dari kabupaten/kota sampai desa/kelurahan.
-// Provinsi terkunci mengikuti alamat cabang pusat, jadi tidak dipilih.
+// Provinsi mengikuti alamat cabang pusat, tampil muted dan tidak dipilih.
 export default function RegionPicker({
   defaultDesaKode,
   onChange,
   onUnauthorized,
 }: RegionPickerProps) {
-  const [provinsiKode, setProvinsiKode] = useState("");
+  const [provinsiNama, setProvinsiNama] = useState("");
   const [kabupatenOptions, setKabupatenOptions] = useState<WilayahItem[]>([]);
   const [kecamatanOptions, setKecamatanOptions] = useState<WilayahItem[]>([]);
   const [desaOptions, setDesaOptions] = useState<WilayahItem[]>([]);
@@ -72,7 +74,7 @@ export default function RegionPicker({
       try {
         const level1 = await fetchWilayah("");
         if (cancelled || seqRef.current !== seq) return;
-        setProvinsiKode(level1.provinsiKode);
+        setProvinsiNama(level1.provinsiNama);
         setKabupatenOptions(level1.data);
         if (defaultDesaKode) {
           const parts = defaultDesaKode.split(".");
@@ -173,10 +175,7 @@ export default function RegionPicker({
     <div className={styles.wilayahGrid}>
       <div className={styles.lockedField}>
         <span className={styles.fieldLabel}>Provinsi</span>
-        <span className={styles.lockedValue}>
-          Jawa Barat, terkunci mengikuti cabang pusat
-          {provinsiKode ? ` (kode ${provinsiKode})` : ""}
-        </span>
+        <span className={styles.lockedValue} aria-readonly="true">{provinsiNama || "Memuat provinsi..."}</span>
       </div>
       <div className={styles.fieldRow}>
         <Dropdown

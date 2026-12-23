@@ -23,6 +23,7 @@ export type Customer = {
   catatan: string;
   tanggalDaftar: string;
   alamatUtama: string;
+  alamatUtamaDetail: Address | null;
   namaPaketAktif: string;
   sisaSaldo: number;
   sisaKuotaKg: number;
@@ -75,6 +76,7 @@ export type WilayahItem = {
 
 export type WilayahResponse = {
   provinsiKode?: string;
+  provinsiNama?: string;
   induk?: string;
   data?: WilayahItem[];
 };

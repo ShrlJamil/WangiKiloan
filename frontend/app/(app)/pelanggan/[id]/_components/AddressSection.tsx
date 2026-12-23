@@ -172,9 +172,6 @@ export default function AddressSection({
       <div className={styles.detailCardHead}>
         <div>
           <h2 className={styles.detailCardTitle}>Alamat Tersimpan</h2>
-          <p className={styles.sectionHint}>
-            Alamat nonaktif tidak dipakai untuk jadwal antar-jemput baru.
-          </p>
         </div>
         {canCreate ? (
           <button

@@ -388,6 +388,7 @@ export default function CustomerClient() {
       {customerForm ? (
         <CustomerFormDialog
           customer={customerForm.customer}
+          antarJemput={config?.fiturOpsional?.antarJemput === true}
           onClose={() => setCustomerForm(null)}
           onSaved={() => void handleCustomerSaved()}
           onUnauthorized={redirectToLogin}

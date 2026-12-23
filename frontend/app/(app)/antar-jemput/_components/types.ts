@@ -92,6 +92,7 @@ export type WilayahItem = {
 
 export type WilayahResponse = {
   provinsiKode?: string;
+  provinsiNama?: string;
   induk?: string;
   data?: WilayahItem[];
 };

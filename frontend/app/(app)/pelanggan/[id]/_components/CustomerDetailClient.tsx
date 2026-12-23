@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
@@ -444,35 +443,71 @@ export default function CustomerDetailClient({
 
   return (
     <div className={styles.page}>
-      <div className={styles.breadcrumbRow}>
-        <button
-          type="button"
-          className={styles.backButton}
-          onClick={() => router.push("/pelanggan")}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+      <PageHeader
+        title={customer?.nama ?? "Detail Pelanggan"}
+        leading={
+          <button
+            type="button"
+            className={styles.backButton}
+            aria-label="Kembali"
+            onClick={() => router.push("/pelanggan")}
           >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-          Kembali
-        </button>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link href="/pelanggan" className={styles.breadcrumbLink}>
-            Pelanggan
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span>{customer?.nama ?? "Detail"}</span>
-        </nav>
-      </div>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 6-6 6 6 6" />
+            </svg>
+          </button>
+        }
+        action={status === "ready" && customer && !customerLoading && !customerError && !notFound ? (
+        <div className={styles.detailActions}>
+          {bisaTopUp ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setTopUpOpen(true)}
+            >
+              Isi Saldo
+            </button>
+          ) : null}
+          {bisaLihatPoin ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={!loyalty}
+              onClick={() =>
+                setRedeemTarget({
+                  transactionId: firstUnpaidTransaction,
+                })
+              }
+            >
+              Tukar Poin
+            </button>
+          ) : null}
+          {whatsappFitur ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() =>
+                setWhatsappTarget({
+                  transactionId: latestTransactionId,
+                })
+              }
+            >
+              Kirim Pengingat
+            </button>
+          ) : null}
+        </div>
+        ) : undefined}
+      />
 
       {status === "loading" ? (
         <section className={styles.panel}>
@@ -501,7 +536,6 @@ export default function CustomerDetailClient({
         </EmptyCard>
       ) : customerLoading ? (
         <>
-          <PageHeader title="Detail Pelanggan" />
           <section className={styles.panel}>
             <div className={styles.stateBlock}>
               <p className={styles.stateText}>Memuat data pelanggan...</p>
@@ -510,7 +544,6 @@ export default function CustomerDetailClient({
         </>
       ) : customerError ? (
         <>
-          <PageHeader title="Detail Pelanggan" />
           <EmptyCard>
             <div className={styles.stateBlock}>
               <p className={styles.errorText}>{customerError}</p>
@@ -526,7 +559,6 @@ export default function CustomerDetailClient({
         </>
       ) : notFound || !customer ? (
         <>
-          <PageHeader title="Detail Pelanggan" />
           <EmptyCard>
             <p>Pelanggan tidak ditemukan.</p>
             <button
@@ -540,49 +572,6 @@ export default function CustomerDetailClient({
         </>
       ) : (
         <>
-          <PageHeader
-            title={customer.nama}
-            action={
-              <div className={styles.detailActions}>
-                {bisaTopUp ? (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setTopUpOpen(true)}
-                  >
-                    Isi Saldo
-                  </button>
-                ) : null}
-                {bisaLihatPoin ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={!loyalty}
-                    onClick={() =>
-                      setRedeemTarget({
-                        transactionId: firstUnpaidTransaction,
-                      })
-                    }
-                  >
-                    Tukar Poin
-                  </button>
-                ) : null}
-                {whatsappFitur ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      setWhatsappTarget({
-                        transactionId: latestTransactionId,
-                      })
-                    }
-                  >
-                    Kirim Pengingat
-                  </button>
-                ) : null}
-              </div>
-            }
-          />
 
           <div className={styles.detailTopGrid}>
             <section className={`${styles.panel} ${styles.detailCard}`}>
@@ -1018,6 +1007,7 @@ export default function CustomerDetailClient({
       {customerForm ? (
         <CustomerFormDialog
           customer={customerForm.customer}
+          antarJemput={antarJemput}
           onClose={() => setCustomerForm(null)}
           onSaved={(updated) => {
             setCustomerForm(null);

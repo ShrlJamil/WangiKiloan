@@ -23,11 +23,7 @@ export default function NewAddressFields({
 }: NewAddressFieldsProps) {
   const [label, setLabel] = useState("Rumah");
   const [desaKode, setDesaKode] = useState("");
-  const [kampung, setKampung] = useState("");
-  const [rt, setRt] = useState("");
-  const [rw, setRw] = useState("");
-  const [jalan, setJalan] = useState("");
-  const [patokan, setPatokan] = useState("");
+  const [alamatLengkap, setAlamatLengkap] = useState("");
   const [kodePos, setKodePos] = useState("");
   const [utama, setUtama] = useState(false);
   const [error, setError] = useState("");
@@ -50,11 +46,11 @@ export default function NewAddressFields({
             label: label.trim() || "Rumah",
             desaKode,
             luarWilayah: false,
-            kampung: kampung.trim(),
-            rt: rt.trim(),
-            rw: rw.trim(),
-            jalan: jalan.trim(),
-            patokan: patokan.trim(),
+            kampung: "",
+            rt: "",
+            rw: "",
+            jalan: alamatLengkap.trim(),
+            patokan: "",
             kodePos: kodePos.trim(),
             utama,
           }),
@@ -120,54 +116,14 @@ export default function NewAddressFields({
         onUnauthorized={onUnauthorized}
       />
 
-      <div className={styles.fieldRow}>
-        <label className={styles.fieldGroup}>
-          <span className={styles.fieldLabel}>Kampung</span>
-          <input
-            className={styles.input}
-            value={kampung}
-            onChange={(event) => setKampung(event.target.value)}
-          />
-        </label>
-        <label className={styles.fieldGroup}>
-          <span className={styles.fieldLabel}>Jalan / Nomor</span>
-          <input
-            className={styles.input}
-            value={jalan}
-            onChange={(event) => setJalan(event.target.value)}
-            placeholder="Jalan Yudanagara Nomor 12"
-          />
-        </label>
-      </div>
-
-      <div className={styles.fieldRow}>
-        <label className={styles.fieldGroup}>
-          <span className={styles.fieldLabel}>RT</span>
-          <input
-            className={styles.input}
-            value={rt}
-            onChange={(event) => setRt(event.target.value)}
-            placeholder="003"
-          />
-        </label>
-        <label className={styles.fieldGroup}>
-          <span className={styles.fieldLabel}>RW</span>
-          <input
-            className={styles.input}
-            value={rw}
-            onChange={(event) => setRw(event.target.value)}
-            placeholder="005"
-          />
-        </label>
-      </div>
-
       <label className={styles.fieldGroup}>
-        <span className={styles.fieldLabel}>Patokan</span>
-        <input
-          className={styles.input}
-          value={patokan}
-          onChange={(event) => setPatokan(event.target.value)}
-          placeholder="Sebelah masjid, pagar hijau"
+        <span className={styles.fieldLabel}>Alamat Lengkap</span>
+        <textarea
+          className={styles.textarea}
+          value={alamatLengkap}
+          onChange={(event) => setAlamatLengkap(event.target.value)}
+          placeholder="Jalan, nomor, kampung, RT, RW, patokan"
+          rows={3}
         />
       </label>
 
