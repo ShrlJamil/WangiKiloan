@@ -105,12 +105,21 @@ func buatServer(db *sql.DB, cfg configloader.Konfigurasi) *echo.Echo {
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 	})
 	e.GET("/api/config", func(c echo.Context) error {
+		// Nama dan logo gerai ikut publik supaya halaman login dan
+		// pelacakan mengikuti Pengaturan Gerai tanpa perlu masuk.
+		namaGerai, logoGerai := "WangiKiloan", ""
+		if db != nil {
+			namaGerai = app.PengaturanTeks(c.Request().Context(), "gerai.nama")
+			logoGerai = app.PengaturanTeks(c.Request().Context(), "gerai.logo")
+		}
 		return c.JSON(http.StatusOK, map[string]any{
 			"product":         cfg.Product,
 			"totalFitur":      cfg.TotalFitur(),
 			"fiturWajib":      configloader.FiturWajib,
 			"fiturOpsional":   cfg.Features,
 			"skemaPembayaran": cfg.SkemaPembayaran(),
+			"namaGerai":       namaGerai,
+			"logoGerai":       logoGerai,
 		})
 	})
 

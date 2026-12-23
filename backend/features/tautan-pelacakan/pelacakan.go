@@ -42,6 +42,7 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 		}
 		hasil := map[string]any{
 			"namaGerai":        app.PengaturanTeks(c.Request().Context(), "gerai.nama"),
+			"logoGerai":        app.PengaturanTeks(c.Request().Context(), "gerai.logo"),
 			"namaCabang":       namaCabang,
 			"nomorNota":        nomorNota,
 			"statusTransaksi":  status,

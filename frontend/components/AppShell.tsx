@@ -72,13 +72,41 @@ export default function AppShell({
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
+  // Nama dan logo gerai dari config, diperbarui seketika saat
+  // Pengaturan Gerai disimpan lewat peristiwa wk-branding.
+  const configStoreName =
+    typeof config?.namaGerai === "string" ? config.namaGerai.trim() : "";
+  const configStoreLogo =
+    typeof config?.logoGerai === "string" ? config.logoGerai : "";
+  const [storeName, setStoreName] = useState(configStoreName || "WangiKiloan");
+  const [storeLogo, setStoreLogo] = useState(configStoreLogo);
+  useEffect(() => {
+    setStoreName(configStoreName || "WangiKiloan");
+    setStoreLogo(configStoreLogo);
+  }, [configStoreName, configStoreLogo]);
+  useEffect(() => {
+    function handleBranding(event: Event) {
+      const detail = (
+        event as CustomEvent<{ namaGerai?: string; logoGerai?: string }>
+      ).detail;
+      if (!detail) return;
+      if (typeof detail.namaGerai === "string") {
+        setStoreName(detail.namaGerai.trim() || "WangiKiloan");
+      }
+      if (typeof detail.logoGerai === "string") {
+        setStoreLogo(detail.logoGerai);
+      }
+    }
+    window.addEventListener("wk-branding", handleBranding);
+    return () => window.removeEventListener("wk-branding", handleBranding);
+  }, []);
   const displayPath = pendingPath ?? pathname;
 
   // Layout server sudah mengambil menu, profil, cabang, dan config.
   // Tanam ke cache sesi sebelum efek halaman berjalan supaya halaman
   // tidak mengambil ulang data yang sama lewat proxy tiap pindah menu.
   const primedSessionRef = useRef("");
-  const primeKey = `${employee.idPegawai}:${menu.length}:${branches.length}:${config ? 1 : 0}`;
+  const primeKey = `${employee.idPegawai}:${menu.length}:${branches.length}:${config ? 1 : 0}:${configStoreName}:${configStoreLogo.length}`;
   if (primedSessionRef.current !== primeKey) {
     primedSessionRef.current = primeKey;
     primeSessionCache("/api/proxy/menu", { data: menu });
@@ -517,8 +545,8 @@ export default function AppShell({
       ) : null}
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
-          <span className="brand-name">WangiKiloan</span>
+          <span className="brand-mark" aria-hidden="true"><img src={storeLogo || "/logo.svg"} alt="" onError={(event) => { event.currentTarget.src = "/logo.svg"; }} /></span>
+          <span className="brand-name">{storeName}</span>
           <button
             type="button"
             className="hamburger-button"
@@ -604,8 +632,8 @@ export default function AppShell({
             onClick={(event) => event.stopPropagation()}
           >
             <div className="brand">
-              <span className="brand-mark" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
-              WangiKiloan
+              <span className="brand-mark" aria-hidden="true"><img src={storeLogo || "/logo.svg"} alt="" onError={(event) => { event.currentTarget.src = "/logo.svg"; }} /></span>
+              {storeName}
             </div>
             {branchPicker}
             <div className="sheet-list">

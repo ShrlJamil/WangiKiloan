@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 
 type Tracking = {
   namaGerai?: string;
+  logoGerai?: string;
   namaCabang?: string;
   nomorNota: string;
   statusTransaksi: string;
@@ -85,12 +86,39 @@ function stepState(tracking: Tracking, index: number): "done" | "active" | "todo
   return index === 0 ? "active" : "todo";
 }
 
-function BrandPanel({ storeName, branchName }: { storeName: string; branchName?: string }) {
+async function getBranding(): Promise<{ storeName: string; storeLogo: string }> {
+  try {
+    const response = await fetch(`${apiBaseUrl()}/api/config`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return { storeName: "WangiKiloan", storeLogo: "" };
+    const data = (await response.json()) as {
+      namaGerai?: string;
+      logoGerai?: string;
+    };
+    return {
+      storeName: data.namaGerai?.trim() || "WangiKiloan",
+      storeLogo: data.logoGerai ?? "",
+    };
+  } catch {
+    return { storeName: "WangiKiloan", storeLogo: "" };
+  }
+}
+
+function BrandPanel({
+  storeName,
+  storeLogo,
+  branchName,
+}: {
+  storeName: string;
+  storeLogo?: string;
+  branchName?: string;
+}) {
   return (
     <section className={styles.brandPanel}>
       <div className="brand brand-light">
         <span className="brand-mark">
-          <img src="/logo.svg" alt="" />
+          <img src={storeLogo || "/logo.svg"} alt="" />
         </span>
         {storeName}
       </div>
@@ -112,12 +140,15 @@ export default async function TrackingPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const { data, notFound } = await getTracking(token);
+  const [{ data, notFound }, branding] = await Promise.all([
+    getTracking(token),
+    getBranding(),
+  ]);
 
   if (!data) {
     return (
       <main className={styles.page}>
-        <BrandPanel storeName="WangiKiloan" />
+        <BrandPanel storeName={branding.storeName} storeLogo={branding.storeLogo} />
         <section className={styles.side}>
           <div className={styles.card}>
             <h1>{notFound ? "Tautan tidak ditemukan" : "Pelacakan belum bisa dibuka"}</h1>
@@ -136,12 +167,16 @@ export default async function TrackingPage({
     badge: data.statusTransaksi,
     badgeClass: "badge badge-gray",
   };
-  const storeName = data.namaGerai?.trim() || "WangiKiloan";
+  const storeName = data.namaGerai?.trim() || branding.storeName;
   const remaining = data.sisaTagihan ?? 0;
 
   return (
     <main className={styles.page}>
-      <BrandPanel storeName={storeName} branchName={data.namaCabang} />
+      <BrandPanel
+        storeName={storeName}
+        storeLogo={data.logoGerai || branding.storeLogo}
+        branchName={data.namaCabang}
+      />
       <section className={styles.side}>
         <article className={styles.card}>
           <div className={styles.cardHead}>

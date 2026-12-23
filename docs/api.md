@@ -41,9 +41,14 @@ selalu dihitung server, frontend tidak mengirim total.
   "totalFitur": 11,
   "fiturWajib": ["loginPegawai", "pengelolaanDataPelanggan"],
   "fiturOpsional": { "stokBahan": false, "skemaPembayaran": "BAYAR_LUNAS" },
-  "skemaPembayaran": "BAYAR_LUNAS"
+  "skemaPembayaran": "BAYAR_LUNAS",
+  "namaGerai": "WangiKiloan",
+  "logoGerai": ""
 }
 ```
+
+`namaGerai` dan `logoGerai` dari Pengaturan Gerai untuk halaman login
+dan pelacakan, `logoGerai` kosong berarti logo bawaan yang tampil.
 
 ### POST /api/auth/login (Login Pegawai)
 
@@ -248,7 +253,8 @@ Ringkasan item ikut tampil di nota.
 ### GET /api/tracking/{token} (Tautan Pelacakan Pelanggan, publik)
 
 Tanpa login, token acak 128 bit dari field `tokenPelacakan` transaksi.
-Jawaban berisi `namaGerai`, `namaCabang`, `nomorNota`, `statusTransaksi`,
+Jawaban berisi `namaGerai`, `logoGerai`, `namaCabang`, `nomorNota`,
+`statusTransaksi`,
 `tahapProses` bila proses sudah dimulai, `estimasiSelesai`,
 `statusPembayaran`, dan `sisaTagihan`, tanpa nama, nomor telepon, atau
 alamat pelanggan. Halaman publiknya `/lacak/{token}`.

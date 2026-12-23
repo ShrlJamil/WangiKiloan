@@ -1,0 +1,430 @@
+.page {
+  min-width: 0;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.card {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+
+.cardWide {
+  grid-column: 1 / -1;
+}
+
+.cardTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.input,
+.textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 0 12px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.textarea {
+  min-height: 104px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.input:focus,
+.textarea:focus {
+  border-color: var(--blue);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.input:disabled,
+.textarea:disabled {
+  background: #f4f4f0;
+  color: var(--muted);
+}
+
+.numberWrap {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.numberWrap .input {
+  flex: 1 1 auto;
+}
+
+.suffix {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f4f4f0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.markerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.markerButton {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.markerButton:hover:not(:disabled) {
+  background: #eef2fb;
+}
+
+.markerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.imagePreview {
+  display: grid;
+  place-items: center;
+  min-height: 148px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f7f7f3;
+  text-align: center;
+}
+
+.imagePreview img {
+  max-width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+}
+
+.qrisPreview {
+  min-height: 220px;
+}
+
+.qrisPreview img {
+  max-height: 260px;
+}
+
+.emptyImage {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.imageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.imageActions button {
+  flex: 1 1 auto;
+}
+
+.accessBanner {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border: 1px solid #e5c07b;
+  border-radius: 12px;
+  background: #fdf6e3;
+  color: #6b5310;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.stateCard {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  padding: 28px 24px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.stateTitle {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 62ch;
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.footerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 52px;
+  border-radius: 10px;
+  background: #ecece7;
+}
+
+/* Dialog Cetak QRIS */
+.dialogLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  background: #1a1a1855;
+}
+
+.dialog {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px #1a1a1826, var(--card-shadow);
+  outline: none;
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialogTitle {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.closeButton {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+.closeButton:hover:not(:disabled) {
+  background: #f0f0ec;
+  color: var(--ink);
+}
+
+.dialogBody {
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.qrisSheet {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  text-align: center;
+}
+
+.qrisLogo {
+  width: 72px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.qrisStoreName {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.qrisBranch {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.qrisImage {
+  width: min(360px, 100%);
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.qrisCaption {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.qrisTransfer {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 20px 16px;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions button,
+  .footerActions button {
+    flex: 1 1 auto;
+  }
+
+  .footerActions {
+    margin-bottom: 16px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .dialogBody {
+    padding: 16px;
+  }
+
+  .dialogFooter {
+    padding: 12px 16px 16px;
+  }
+
+  .dialogFooter button {
+    flex: 1 1 auto;
+  }
+
+  .qrisSheet {
+    padding: 22px 14px;
+  }
+
+  .qrisStoreName {
+    font-size: 22px;
+  }
+}
+
+@media print {
+  .qrisSheet {
+    border: 0;
+    border-radius: 0;
+    padding: 24px;
+  }
+
+  .qrisImage {
+    width: 420px;
+    max-width: 100%;
+  }
+}

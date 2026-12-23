@@ -1,116 +1,28 @@
-"use client";
+import { apiBaseUrl } from "../../lib/server";
+import LoginForm from "./_components/LoginForm";
 
-import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
-import Icon from "../../components/Icon";
-
-export default function LoginPage() {
-  const router = useRouter();
-  const [error, setGalat] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [passwordVisible, setPasswordVisible] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const username = String(formData.get("username") ?? "").trim();
-    const password = String(formData.get("password") ?? "");
-    if (!username || !password) {
-      setGalat("Isi username dan kata sandi terlebih dahulu.");
-      return;
-    }
-    setSubmitting(true);
-    setGalat("");
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username,
-          kataSandi: password,
-          perangkat: navigator.userAgent.slice(0, 120),
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setGalat(data.pesan ?? "Username atau kata sandi salah.");
-        return;
-      }
-      router.push(data.tujuan ?? "/");
-      router.refresh();
-    } catch {
-      setGalat("Server belum bisa dihubungi. Coba lagi sebentar.");
-    } finally {
-      setSubmitting(false);
-    }
+// Nama dan logo gerai dari GET /api/config publik supaya halaman
+// login mengikuti Pengaturan Gerai, logo bawaan bila belum diunggah.
+async function getBranding(): Promise<{ storeName: string; storeLogo: string }> {
+  try {
+    const response = await fetch(`${apiBaseUrl()}/api/config`, {
+      cache: "no-store",
+    });
+    if (!response.ok) return { storeName: "WangiKiloan", storeLogo: "" };
+    const data = (await response.json()) as {
+      namaGerai?: string;
+      logoGerai?: string;
+    };
+    return {
+      storeName: data.namaGerai?.trim() || "WangiKiloan",
+      storeLogo: data.logoGerai ?? "",
+    };
+  } catch {
+    return { storeName: "WangiKiloan", storeLogo: "" };
   }
+}
 
-  return (
-    <main className="login-page">
-      <section className="login-panel" aria-hidden="true">
-        <div className="brand brand-light">
-          <span className="brand-mark"><img src="/logo.svg" alt="" /></span>
-          WangiKiloan
-        </div>
-        <div className="login-panel-text">
-          <p>Laundry bersih, rapi, dan tepat waktu.</p>
-          <span>Sistem pengelolaan laundry kiloan untuk pegawai gerai.</span>
-        </div>
-      </section>
-      <section className="login-side">
-        <form className="login-card" onSubmit={handleSubmit}>
-          <div className="login-brand">
-            Wangi<span>Kiloan</span>
-          </div>
-          <h1>Login Employee</h1>
-          <label className="field">
-            <span>Username</span>
-            <input
-              autoFocus
-              name="username"
-              autoComplete="username"
-              placeholder="Masukkan username"
-            />
-          </label>
-          <label className="field">
-            <span>Kata Sandi</span>
-            <span className="password-input">
-              <input
-                name="password"
-                type={passwordVisible ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Masukkan kata sandi"
-              />
-              <button
-                type="button"
-                aria-label={
-                  passwordVisible
-                    ? "Sembunyikan kata sandi"
-                    : "Tampilkan kata sandi"
-                }
-                onClick={() => setPasswordVisible((formData) => !formData)}
-              >
-                <Icon name="eye" size={19} />
-              </button>
-            </span>
-          </label>
-          {error && (
-            <p role="alert" className="login-error">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting}
-          >
-            {submitting ? "Memproses..." : "Masuk"}
-          </button>
-          <p className="login-footer">
-            © 2026 WangiKiloan, Sistem Manajemen Laundry Kiloan
-          </p>
-        </form>
-      </section>
-    </main>
-  );
+export default async function LoginPage() {
+  const { storeName, storeLogo } = await getBranding();
+  return <LoginForm storeName={storeName} storeLogo={storeLogo} />;
 }

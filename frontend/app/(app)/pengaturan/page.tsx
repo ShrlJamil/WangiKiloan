@@ -1,6 +1,5 @@
-import EmptyPage from "../../../components/EmptyPage";
+import SettingsClient from "./_components/SettingsClient";
 
-// Page Pengaturan Gerai siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Pengaturan Gerai" />;
+  return <SettingsClient />;
 }
