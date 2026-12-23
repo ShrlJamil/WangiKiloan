@@ -4,15 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../components/Dropdown";
+import Icon from "../../../../components/Icon";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
-import { formatDateTime, formatRupiah, formatWeightKg } from "../../../../lib/format";
+import { formatRupiah, formatShortDate, formatTime, formatWeightKg } from "../../../../lib/format";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import Stepper from "./Stepper";
 import { useApi, isRecord } from "./api";
 import { FILTER_OPTIONS, PAYMENT_STATUS_LABEL, STATUS_LABEL, TABS, cocokFilter, paymentBadgeClass, statusBadgeClass, susunStepper, type TabKey } from "./labels";
-import { useMenuAkses } from "./useMenuAkses";
+import { useMenuAccess } from "./useMenuAccess";
 import type { RingkasanTransaksi, Transaction } from "./types";
 import styles from "../transaksi.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
 
 const KOSONG: RingkasanTransaksi = {
   total: 0, diterima: 0, diproses: 0, dalamProses: 0, siapDiambil: 0, sudahDiambil: 0,
@@ -41,7 +43,7 @@ function TableSkeleton() {
 
 export default function TransactionList() {
   const router = useRouter();
-  const akses = useMenuAkses("transaksi");
+  const access = useMenuAccess("transaksi");
   const { apiGet } = useApi();
   const [items, setItems] = useState<Transaction[]>([]);
   const [ringkasan, setRingkasan] = useState<RingkasanTransaksi | null>(null);
@@ -96,10 +98,10 @@ export default function TransactionList() {
   }, [apiGet, filter, search]);
 
   useEffect(() => {
-    if (akses.status !== "ready") return;
+    if (access.status !== "ready") return;
     const timer = window.setTimeout(() => void load(), search.trim() ? 320 : 0);
     return () => window.clearTimeout(timer);
-  }, [akses.status, load, search]);
+  }, [access.status, load, search]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -112,13 +114,14 @@ export default function TransactionList() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const canCreate = akses.permissions?.bisaBuat ?? false;
+  const canCreate = access.permissions?.bisaBuat ?? false;
   const summary = ringkasan ?? KOSONG;
 
   const rows = useMemo(
     () => items.filter((tx) => cocokFilter(String(tx.statusTransaksi), filter)),
     [items, filter],
   );
+  const txPage = usePagination(rows, 10, `${search}|${filter}`);
 
   function rowActions(tx: Transaction): RowAction[] {
     return [{ key: "detail", label: "Lihat Detail", onSelect: () => router.push(`/transaksi/${tx.idTransaksi}`) }];
@@ -131,7 +134,7 @@ export default function TransactionList() {
 
   return (
     <div className={styles.page}>
-      {akses.status === "ready" ? (
+      {access.status === "ready" ? (
         <div className={styles.searchBar}>
           <input
             ref={searchRef}
@@ -148,20 +151,20 @@ export default function TransactionList() {
 
       <PageHeader
         title="Transaksi"
-        action={akses.status === "ready" && canCreate ? (
+        action={access.status === "ready" && canCreate ? (
           <Link href="/transaksi/baru" className="btn btn-primary">Transaksi Baru</Link>
         ) : undefined}
       />
 
-      {akses.status === "loading" ? (
+      {access.status === "loading" ? (
         <section className={styles.panel}><TableSkeleton /></section>
-      ) : akses.status === "denied" ? (
-        <EmptyCard><p>Anda tidak memiliki akses ke halaman ini.</p></EmptyCard>
-      ) : akses.status === "error" ? (
+      ) : access.status === "denied" ? (
+        <EmptyCard><p>Anda tidak memiliki access ke halaman ini.</p></EmptyCard>
+      ) : access.status === "error" ? (
         <EmptyCard>
           <div className={styles.stateBlock}>
-            <p className={styles.errorText}>{akses.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
-            <button type="button" className="btn btn-secondary" onClick={akses.reload}>Coba lagi</button>
+            <p className={styles.errorText}>{access.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
+            <button type="button" className="btn btn-secondary" onClick={access.reload}>Coba lagi</button>
           </div>
         </EmptyCard>
       ) : (
@@ -173,7 +176,7 @@ export default function TransactionList() {
             <StatCard value={ringkasan ? summary.sudahDiambil : null} label="Sudah Diambil" />
           </div>
 
-          <section className={styles.panel} aria-busy={loading}>
+          <section className={`${styles.panel} ${styles.listPanel}`} aria-busy={loading}>
             <div className={styles.tabBar}>
               <div className={styles.tabs} role="tablist" aria-label="Filter status transaksi">
                 {TABS.map((tab) => (
@@ -216,22 +219,35 @@ export default function TransactionList() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Daftar transaksi">
+                  <colgroup>
+                    <col className={styles.customerColumn} />
+                    <col className={styles.serviceColumn} />
+                    <col className={styles.weightColumn} />
+                    <col className={styles.statusColumn} />
+                    <col className={styles.paymentColumn} />
+                    <col className={styles.branchColumn} />
+                    <col className={styles.estimateColumn} />
+                    <col className={styles.totalColumn} />
+                    <col className={styles.actionColumn} />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th>Nota / Pelanggan</th>
+                      <th>Pelanggan / Nota</th>
                       <th>Layanan</th>
                       <th>Berat / Item</th>
                       <th>Status</th>
+                      <th>Pembayaran</th>
                       <th>Cabang</th>
                       <th>Estimasi Selesai</th>
-                      <th>Total</th>
+                      <th className={styles.totalHeader}>Total</th>
                       <th className={styles.actionsHeader}>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((tx) => {
+                    {txPage.pageItems.map((tx) => {
                       const expanded = expandedId === tx.idTransaksi;
                       const berat = tx.totalKg && tx.totalKg > 0 ? formatWeightKg(tx.totalKg) : "";
                       const item = tx.totalItem && tx.totalItem > 0 ? `${tx.totalItem} item` : "";
@@ -245,27 +261,29 @@ export default function TransactionList() {
                               aria-label={`${expanded ? "Tutup" : "Buka"} proses ${tx.nomorNota}`}
                               onClick={() => setExpandedId(expanded ? null : tx.idTransaksi)}
                             >
-                              <span className={`${styles.chevron}${expanded ? ` ${styles.chevronOpen}` : ""}`} aria-hidden="true">▾</span>
-                              {tx.nomorNota}
+                              <span className={`${styles.chevron}${expanded ? ` ${styles.chevronOpen}` : ""}`} aria-hidden="true">
+                                <Icon name="chevron-down" size={16} />
+                              </span>
+                              <span className={styles.customerName}>{tx.namaPelanggan}</span>
                             </button>
-                            <span className={styles.subCell}>{tx.namaPelanggan}</span>
+                            <span className={styles.noteNumber}>{tx.nomorNota}</span>
                           </td>
                           <td data-label="Layanan" className={styles.cell}>{tx.namaLayanan || "-"}</td>
                           <td data-label="Berat / Item" className={styles.cell}>{[berat, item].filter(Boolean).join(" · ") || "-"}</td>
                           <td data-label="Status" className={styles.cell}>
-                            <span className={styles.statusStack}>
-                              <span className={statusBadgeClass(String(tx.statusTransaksi))}>
-                                {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}
-                              </span>
-                              <span className={paymentBadgeClass(String(tx.statusPembayaran))}>
-                                {PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}
-                              </span>
+                            <span className={statusBadgeClass(String(tx.statusTransaksi))}>
+                              {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}
+                            </span>
+                          </td>
+                          <td data-label="Pembayaran" className={styles.cell}>
+                            <span className={paymentBadgeClass(String(tx.statusPembayaran))}>
+                              {PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}
                             </span>
                           </td>
                           <td data-label="Cabang" className={styles.cell}>{tx.namaCabang || "-"}</td>
-                          <td data-label="Estimasi Selesai" className={styles.cell}>
-                            {formatDateTime(tx.estimasiSelesai)}
-                            {tx.terlambat ? <span className={styles.lateBadge}>Terlambat</span> : null}
+                          <td data-label="Estimasi Selesai" className={`${styles.cell} ${styles.estimateCell}`}>
+                            <span className={`${styles.estimateDate}${tx.terlambat ? ` ${styles.estimateLate}` : ""}`}>{formatShortDate(tx.estimasiSelesai)}</span>
+                            <span className={`${styles.estimateTime}${tx.terlambat ? ` ${styles.estimateTimeLate}` : ""}`}>{formatTime(tx.estimasiSelesai)}</span>
                           </td>
                           <td data-label="Total" className={`${styles.cell} ${styles.moneyCell}`}>
                             {formatRupiah(tx.totalHarga)}
@@ -276,7 +294,7 @@ export default function TransactionList() {
                         </tr>,
                         expanded ? (
                           <tr key={`${tx.idTransaksi}-proses`} className={styles.expandRow}>
-                            <td colSpan={8}>
+                            <td colSpan={9}>
                               <Stepper steps={susunStepper(tx)} />
                             </td>
                           </tr>
@@ -286,6 +304,8 @@ export default function TransactionList() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={txPage.page} totalPages={txPage.totalPages} total={txPage.total} start={txPage.start} end={txPage.end} onPageChange={txPage.setPage} />
+              </>
             )}
           </section>
         </>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Checkbox from "../../../../components/Checkbox";
 import Dialog from "./Dialog";
-import WilayahPicker from "./WilayahPicker";
+import RegionPicker from "./RegionPicker";
 import type { Address } from "./types";
 import styles from "../pelanggan.module.css";
 
@@ -166,7 +166,7 @@ export default function AddressFormDialog({
             alamatnya di kolom jalan, kampung, atau patokan.
           </p>
         ) : (
-          <WilayahPicker
+          <RegionPicker
             defaultDesaKode={address?.desaKode ?? ""}
             onChange={setDesaKode}
             onUnauthorized={onUnauthorized}

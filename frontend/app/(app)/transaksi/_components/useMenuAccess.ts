@@ -4,14 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isRecord, pesanOf } from "./api";
 import type { AppConfig, MenuItem, MenuPermissions, Pegawai } from "./types";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
-export type AksesStatus = "loading" | "ready" | "denied" | "error";
+export type AccessStatus = "loading" | "ready" | "denied" | "error";
 
 // Memuat menu (izin), konfigurasi produk (fitur aktif), dan profil pegawai
 // yang sedang masuk. 401 diarahkan ke login dengan menghapus sesi lama.
-export function useMenuAkses(kodeMenu: string) {
+export function useMenuAccess(menuCode: string) {
   const router = useRouter();
-  const [status, setStatus] = useState<AksesStatus>("loading");
+  const [status, setStatus] = useState<AccessStatus>("loading");
   const [error, setError] = useState("");
   const [permissions, setPermissions] = useState<MenuPermissions | null>(null);
   const [config, setConfig] = useState<AppConfig | null>(null);
@@ -30,9 +31,9 @@ export function useMenuAkses(kodeMenu: string) {
       setConfig(null);
       try {
         const [menuRes, configRes, meRes] = await Promise.all([
-          fetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
         ]);
         if (menuRes.status === 401 || configRes.status === 401 || meRes.status === 401) {
           void fetch("/api/auth/logout", { method: "POST" })
@@ -51,7 +52,7 @@ export function useMenuAkses(kodeMenu: string) {
         }
         const daftarMenu = isRecord(menuPayload) && Array.isArray(menuPayload.data) ? (menuPayload.data as MenuItem[]) : [];
         setMenu(daftarMenu);
-        const item = daftarMenu.find((m) => m.kode === kodeMenu);
+        const item = daftarMenu.find((m) => m.kode === menuCode);
         if (!item || !item.izin?.bisaBaca) {
           setStatus("denied");
           return;
@@ -68,7 +69,7 @@ export function useMenuAkses(kodeMenu: string) {
     }
     void load();
     return () => controller.abort();
-  }, [kodeMenu, reloadKey, router]);
+  }, [menuCode, reloadKey, router]);
 
   return { status, error, permissions, config, pegawai, menu, reload };
 }

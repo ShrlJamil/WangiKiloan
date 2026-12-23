@@ -34,6 +34,8 @@ import RedeemPointsDialog from "./RedeemPointsDialog";
 import TopUpDialog from "./TopUpDialog";
 import WhatsAppReminderDialog from "./WhatsAppReminderDialog";
 import styles from "../../pelanggan.module.css";
+import Pagination, { usePagination } from "../../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../../lib/session-cache";
 
 const MENU_CODE = "pelanggan";
 const MENU_ERROR_FALLBACK = "Halaman belum bisa dimuat. Coba lagi.";
@@ -98,7 +100,6 @@ export default function CustomerDetailClient({
   const [loyalty, setLoyalty] = useState<LoyaltyDetail | null>(null);
   const [loyaltyLoading, setLoyaltyLoading] = useState(false);
   const [loyaltyError, setLoyaltyError] = useState("");
-  const [showAllMutations, setShowAllMutations] = useState(false);
   const [customerForm, setCustomerForm] = useState<{ customer: Customer } | null>(
     null,
   );
@@ -134,11 +135,11 @@ export default function CustomerDetailClient({
 
       try {
         const [menuResponse, configResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -402,9 +403,9 @@ export default function CustomerDetailClient({
       .sort();
     return dates[0] ?? "";
   }, [activeSaldo]);
-  const visibleMutations = showAllMutations
-    ? subscription?.mutasi ?? []
-    : (subscription?.mutasi ?? []).slice(0, 10);
+  const txHistoryPage = usePagination(transactions, 10, "");
+  const mutationPage = usePagination(subscription?.mutasi ?? [], 10, "");
+  const pointPage = usePagination(loyalty?.riwayat ?? [], 10, "");
 
   const firstUnpaidTransaction = useMemo(
     () =>
@@ -704,6 +705,7 @@ export default function CustomerDetailClient({
             ) : transactions.length === 0 ? (
               <p className={styles.sectionHint}>Belum ada transaksi.</p>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Riwayat transaksi pelanggan">
                   <thead>
@@ -718,7 +720,7 @@ export default function CustomerDetailClient({
                     </tr>
                   </thead>
                   <tbody>
-                    {transactions.map((item) => (
+                    {txHistoryPage.pageItems.map((item) => (
                       <tr key={item.idTransaksi}>
                         <td data-label="Tanggal" className={styles.cell}>
                           {formatDateTime(item.tanggalMasuk)}
@@ -764,6 +766,8 @@ export default function CustomerDetailClient({
                   </tbody>
                 </table>
               </div>
+              <Pagination page={txHistoryPage.page} totalPages={txHistoryPage.totalPages} total={txHistoryPage.total} start={txHistoryPage.start} end={txHistoryPage.end} onPageChange={txHistoryPage.setPage} />
+              </>
             )}
           </section>
 
@@ -852,7 +856,7 @@ export default function CustomerDetailClient({
                             </tr>
                           </thead>
                           <tbody>
-                            {visibleMutations.map((item) => (
+                            {mutationPage.pageItems.map((item) => (
                               <tr key={item.idMutasi}>
                                 <td data-label="Waktu" className={styles.cell}>
                                   {formatDateTime(item.dibuatPada)}
@@ -885,17 +889,7 @@ export default function CustomerDetailClient({
                           </tbody>
                         </table>
                       </div>
-                      {subscription.mutasi.length > 10 ? (
-                        <button
-                          type="button"
-                          className={styles.showMoreButton}
-                          onClick={() => setShowAllMutations((value) => !value)}
-                        >
-                          {showAllMutations
-                            ? "Tampilkan lebih sedikit"
-                            : `Tampilkan semua (${subscription.mutasi.length})`}
-                        </button>
-                      ) : null}
+              <Pagination page={mutationPage.page} totalPages={mutationPage.totalPages} total={mutationPage.total} start={mutationPage.start} end={mutationPage.end} onPageChange={mutationPage.setPage} />
                     </>
                   )}
                 </>
@@ -955,6 +949,7 @@ export default function CustomerDetailClient({
                   {loyalty.riwayat.length === 0 ? (
                     <p className={styles.sectionHint}>Belum ada riwayat poin.</p>
                   ) : (
+                    <>
                     <div className={styles.tableWrap}>
                       <table className={styles.table} aria-label="Riwayat poin pelanggan">
                         <thead>
@@ -966,7 +961,7 @@ export default function CustomerDetailClient({
                           </tr>
                         </thead>
                         <tbody>
-                          {loyalty.riwayat.map((item) => (
+                          {pointPage.pageItems.map((item) => (
                             <tr key={item.idPoin}>
                               <td data-label="Tanggal" className={styles.cell}>
                                 {formatDate(item.tanggal)}
@@ -988,6 +983,8 @@ export default function CustomerDetailClient({
                         </tbody>
                       </table>
                     </div>
+              <Pagination page={pointPage.page} totalPages={pointPage.totalPages} total={pointPage.total} start={pointPage.start} end={pointPage.end} onPageChange={pointPage.setPage} />
+                    </>
                   )}
                 </>
               )}

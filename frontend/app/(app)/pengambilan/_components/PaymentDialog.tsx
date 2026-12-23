@@ -32,6 +32,8 @@ export default function PaymentDialog({
   const [received, setReceived] = useState(String(transaction.sisaTagihan));
   const [senderName, setSenderName] = useState("");
   const [senderBank, setSenderBank] = useState("");
+  const [proof, setProof] = useState<{ namaBerkas: string; dataUrl: string } | null>(null);
+  const [proofError, setProofError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -72,6 +74,9 @@ export default function PaymentDialog({
     if (method === "TRANSFER") {
       payload.namaPengirim = senderName.trim();
       payload.bankPengirim = senderBank.trim();
+    }
+    if ((method === "TRANSFER" || method === "QRIS") && proof) {
+      payload.lampiranBukti = proof;
     }
     setSubmitting(true);
     setErrorMessage("");
@@ -176,6 +181,40 @@ export default function PaymentDialog({
               />
             </label>
           </>
+        ) : null}
+
+        {method === "SALDO" ? (
+          <p className={styles.hintText} role="status">
+            Sisa tagihan dipotong dari saldo atau kuota paket pelanggan.
+          </p>
+        ) : null}
+
+        {method === "TRANSFER" || method === "QRIS" ? (
+          <label className={styles.fieldGroup}>
+            <span className={styles.fieldLabel}>Bukti bayar (opsional)</span>
+            <input
+              className={styles.input}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                setProof(null);
+                setProofError("");
+                if (!file) return;
+                if (file.size > 2 * 1024 * 1024) {
+                  setProofError("Bukti bayar maksimal 2 MB.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () =>
+                  setProof({ namaBerkas: file.name, dataUrl: String(reader.result) });
+                reader.onerror = () => setProofError("Berkas bukti bayar belum bisa dibaca.");
+                reader.readAsDataURL(file);
+              }}
+            />
+            {proof ? <span className={styles.hintText}>{proof.namaBerkas} siap dilampirkan.</span> : null}
+            {proofError ? <span className={styles.errorText}>{proofError}</span> : null}
+          </label>
         ) : null}
 
         {errorMessage ? (

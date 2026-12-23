@@ -11,7 +11,7 @@ import ReceiptDialog from "./ReceiptDialog";
 import Stepper from "./Stepper";
 import { useApi } from "./api";
 import { PAYMENT_STATUS_LABEL, STATUS_LABEL, paymentBadgeClass, statusBadgeClass, susunStepper } from "./labels";
-import { useMenuAkses } from "./useMenuAkses";
+import { useMenuAccess } from "./useMenuAccess";
 import type { PaymentPayload, PaymentResponse, ReceiptData, TransactionDetail } from "./types";
 import styles from "../transaksi.module.css";
 
@@ -19,7 +19,7 @@ export default function TransactionDetailView() {
   const params = useParams<{ id: string }>();
   const id = Number(params?.id);
   const router = useRouter();
-  const akses = useMenuAkses("transaksi");
+  const access = useMenuAccess("transaksi");
   const { apiGet, apiSend } = useApi();
 
   const [tx, setTx] = useState<TransactionDetail | null>(null);
@@ -56,8 +56,8 @@ export default function TransactionDetailView() {
   }, [apiGet, id]);
 
   useEffect(() => {
-    if (akses.status === "ready") void load();
-  }, [akses.status, load]);
+    if (access.status === "ready") void load();
+  }, [access.status, load]);
 
   // ?baru=1&cetak=1 dipakai halaman formulir sesudah simpan; bersihkan
   // query supaya muat ulang tidak membuka nota lagi.
@@ -158,8 +158,8 @@ export default function TransactionDetailView() {
     }
   }
 
-  const bisaUbah = akses.permissions?.bisaUbah ?? false;
-  const izinPengambilan = akses.menu.find((item) => item.kode === "pengambilan")?.izin;
+  const bisaUbah = access.permissions?.bisaUbah ?? false;
+  const izinPengambilan = access.menu.find((item) => item.kode === "pengambilan")?.izin;
   const bisaPickup = (izinPengambilan?.bisaUbah ?? false)
     && tx?.statusTransaksi === "SIAP_DIAMBIL"
     && (tx?.sisaTagihan ?? 1) === 0;
@@ -181,13 +181,13 @@ export default function TransactionDetailView() {
 
       <PageHeader title="Detail Transaksi" />
 
-      {akses.status === "denied" ? (
-        <EmptyCard><p>Anda tidak memiliki akses ke halaman ini.</p></EmptyCard>
-      ) : akses.status === "error" ? (
+      {access.status === "denied" ? (
+        <EmptyCard><p>Anda tidak memiliki access ke halaman ini.</p></EmptyCard>
+      ) : access.status === "error" ? (
         <EmptyCard>
           <div className={styles.stateBlock}>
-            <p className={styles.errorText}>{akses.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
-            <button type="button" className="btn btn-secondary" onClick={akses.reload}>Coba lagi</button>
+            <p className={styles.errorText}>{access.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
+            <button type="button" className="btn btn-secondary" onClick={access.reload}>Coba lagi</button>
           </div>
         </EmptyCard>
       ) : loading ? (
@@ -217,7 +217,6 @@ export default function TransactionDetailView() {
                     <div className={styles.badgeRow}>
                       <span className={statusBadgeClass(String(tx.statusTransaksi))}>{STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}</span>
                       <span className={paymentBadgeClass(String(tx.statusPembayaran))}>{PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}</span>
-                      {tx.terlambat ? <span className="badge badge-red">Terlambat</span> : null}
                     </div>
                   </div>
                   <div className={styles.detailActions}>
@@ -248,7 +247,7 @@ export default function TransactionDetailView() {
                   </div>
                   <div className={styles.infoItem}>
                     <dt className={styles.infoLabel}>Estimasi selesai</dt>
-                    <dd className={styles.infoValue}>{formatDateTime(tx.estimasiSelesai)}</dd>
+                    <dd className={`${styles.infoValue}${tx.terlambat ? ` ${styles.estimateLate}` : ""}`}>{formatDateTime(tx.estimasiSelesai)}</dd>
                   </div>
                   <div className={styles.infoItem}>
                     <dt className={styles.infoLabel}>Total</dt>
@@ -397,7 +396,7 @@ export default function TransactionDetailView() {
       ) : null}
 
       {paymentOpen && tx ? (
-        <PaymentDialog transaction={tx} nomorNota={tx.nomorNota} config={akses.config} onClose={() => setPaymentOpen(false)} onSubmit={catatPembayaran} />
+        <PaymentDialog transaction={tx} nomorNota={tx.nomorNota} config={access.config} onClose={() => setPaymentOpen(false)} onSubmit={catatPembayaran} />
       ) : null}
 
       {receiptOpen ? <ReceiptDialog onFetch={ambilNota} nomorNota={tx?.nomorNota} onClose={() => setReceiptOpen(false)} /> : null}

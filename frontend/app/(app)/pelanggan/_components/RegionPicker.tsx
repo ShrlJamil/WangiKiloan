@@ -5,7 +5,7 @@ import Dropdown from "../../../../components/Dropdown";
 import type { WilayahItem, WilayahResponse } from "./types";
 import styles from "../pelanggan.module.css";
 
-type WilayahPickerProps = {
+type RegionPickerProps = {
   defaultDesaKode: string;
   onChange: (desaKode: string) => void;
   onUnauthorized: () => void;
@@ -41,11 +41,11 @@ class WilayahUnauthorizedError extends Error {}
 
 // Rantai pilihan wilayah dari kabupaten/kota sampai desa/kelurahan.
 // Provinsi terkunci mengikuti alamat cabang pusat, jadi tidak dipilih.
-export default function WilayahPicker({
+export default function RegionPicker({
   defaultDesaKode,
   onChange,
   onUnauthorized,
-}: WilayahPickerProps) {
+}: RegionPickerProps) {
   const [provinsiKode, setProvinsiKode] = useState("");
   const [kabupatenOptions, setKabupatenOptions] = useState<WilayahItem[]>([]);
   const [kecamatanOptions, setKecamatanOptions] = useState<WilayahItem[]>([]);

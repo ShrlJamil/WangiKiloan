@@ -9,7 +9,7 @@ import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import { formatRupiah, formatWeightKg } from "../../../../lib/format";
 import CustomerQuickDialog from "./CustomerQuickDialog";
 import { isRecord, useApi } from "./api";
-import { useMenuAkses } from "./useMenuAkses";
+import { useMenuAccess } from "./useMenuAccess";
 import type { Branch, CustomerOption, PaymentPayload, ServiceOption, Transaction, UserOption } from "./types";
 import styles from "../transaksi.module.css";
 
@@ -26,7 +26,7 @@ function bulat1(value: number): number {
 
 export default function TransactionForm() {
   const router = useRouter();
-  const akses = useMenuAkses("transaksi");
+  const access = useMenuAccess("transaksi");
   const { apiGet, apiSend } = useApi();
 
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
@@ -66,7 +66,7 @@ export default function TransactionForm() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<Transaction | null>(null);
 
-  const fitur = akses.config?.fiturOpsional ?? {};
+  const fitur = access.config?.fiturOpsional ?? {};
   const isFitur = (key: string) => fitur[key] === true;
   const banyakCabang = isFitur("banyakCabang");
   const promoAktif = isFitur("promoDanVoucher");
@@ -75,17 +75,17 @@ export default function TransactionForm() {
   const transferAktif = isFitur("pembayaranTransfer");
   const qrisAktif = isFitur("pembayaranQris");
   const saldoAktif = isFitur("paketLanggananDanSaldoPelanggan");
-  const skemaProduk = akses.config?.skemaPembayaran ?? "BAYAR_LUNAS";
+  const skemaProduk = access.config?.skemaPembayaran ?? "BAYAR_LUNAS";
   const dpProduk = skemaProduk === "DP_DAN_PELUNASAN";
-  const canCreate = akses.permissions?.bisaBuat ?? false;
+  const canCreate = access.permissions?.bisaBuat ?? false;
 
   useEffect(() => {
-    if (akses.status !== "ready") return;
+    if (access.status !== "ready") return;
     setSkema(dpProduk ? "DP_DAN_PELUNASAN" : "BAYAR_LUNAS");
-  }, [akses.status, dpProduk]);
+  }, [access.status, dpProduk]);
 
   useEffect(() => {
-    if (akses.status !== "ready") return;
+    if (access.status !== "ready") return;
     let aktif = true;
     async function load() {
       setMasterError("");
@@ -103,18 +103,21 @@ export default function TransactionForm() {
     }
     void load();
     return () => { aktif = false; };
-  }, [akses.status, apiGet]);
+  }, [access.status, apiGet]);
 
+  const canReadBranches = access.menu.some(
+    (item) => item.kode === "cabang" && item.izin?.bisaBaca,
+  );
   useEffect(() => {
-    if (akses.status !== "ready" || !banyakCabang) return;
+    if (access.status !== "ready" || !banyakCabang || !canReadBranches) return;
     void apiGet<{ data?: Branch[] }>("/api/proxy/branches").then((res) => {
       if (res.ok && isRecord(res.data) && Array.isArray(res.data.data)) setBranches(res.data.data);
     });
-  }, [akses.status, banyakCabang, apiGet]);
+  }, [access.status, banyakCabang, canReadBranches, apiGet]);
 
   useEffect(() => {
     if (!antarAktif || users.length > 0) return;
-    void apiGet<{ data?: UserOption[] }>("/api/proxy/users").then((res) => {
+    void apiGet<{ data?: UserOption[] }>("/api/proxy/deliveries/couriers").then((res) => {
       if (res.ok && isRecord(res.data) && Array.isArray(res.data.data)) setUsers(res.data.data);
     });
   }, [antarAktif, users.length, apiGet]);
@@ -348,15 +351,15 @@ export default function TransactionForm() {
 
       <PageHeader title="Transaksi Baru" />
 
-      {akses.status === "loading" ? (
+      {access.status === "loading" ? (
         <section className={styles.panel}><div className={styles.stateBlock}><p className={styles.stateText}>Memuat formulir...</p></div></section>
-      ) : akses.status === "denied" ? (
-        <EmptyCard><p>Anda tidak memiliki akses ke halaman ini.</p></EmptyCard>
-      ) : akses.status === "error" ? (
+      ) : access.status === "denied" ? (
+        <EmptyCard><p>Anda tidak memiliki access ke halaman ini.</p></EmptyCard>
+      ) : access.status === "error" ? (
         <EmptyCard>
           <div className={styles.stateBlock}>
-            <p className={styles.errorText}>{akses.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
-            <button type="button" className="btn btn-secondary" onClick={akses.reload}>Coba lagi</button>
+            <p className={styles.errorText}>{access.error || "Halaman belum bisa dimuat. Coba lagi."}</p>
+            <button type="button" className="btn btn-secondary" onClick={access.reload}>Coba lagi</button>
           </div>
         </EmptyCard>
       ) : !canCreate ? (
@@ -390,7 +393,7 @@ export default function TransactionForm() {
               <div className={styles.fieldRow}>
                 <div className={styles.readonlyField}>
                   <span className={styles.fieldLabel}>Pegawai penerima</span>
-                  <span className={styles.readonlyValue}>{akses.pegawai?.nama ?? "-"}</span>
+                  <span className={styles.readonlyValue}>{access.pegawai?.nama ?? "-"}</span>
                   <span className={styles.formHint}>Diambil dari sesi login, bukan input.</span>
                 </div>
                 <div className={styles.readonlyField}>

@@ -1,4 +1,4 @@
-﻿import type { PaymentStatus, RingkasanTransaksi, TransactionStatus } from "./types";
+import type { PaymentStatus, RingkasanTransaksi, TransactionStatus } from "./types";
 
 export type TabKey = "SEMUA" | "PROSES" | "SIAP_DIAMBIL" | "SUDAH_DIAMBIL";
 

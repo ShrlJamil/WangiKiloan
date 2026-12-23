@@ -61,7 +61,7 @@ export type AppConfig = {
   skemaPembayaran: string;
 };
 
-export type PaymentMethod = "TUNAI" | "TRANSFER" | "QRIS";
+export type PaymentMethod = "TUNAI" | "TRANSFER" | "QRIS" | "SALDO";
 
 export type PaymentPayload = {
   metode: PaymentMethod;
@@ -69,6 +69,7 @@ export type PaymentPayload = {
   uangDiterima?: number;
   namaPengirim?: string;
   bankPengirim?: string;
+  lampiranBukti?: { namaBerkas: string; dataUrl: string };
 };
 
 export type PaymentResponse = {

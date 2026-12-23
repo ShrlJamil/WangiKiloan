@@ -1,4 +1,4 @@
-﻿.page {
+.page {
   min-width: 0;
 }
 
@@ -114,6 +114,11 @@
   padding: 22px;
 }
 
+/* Panel daftar mepet tepi kartu seperti Pengambilan. */
+.listPanel { padding: 0; }
+.listPanel .tabBar { margin: 0; }
+.listPanel .emptyWrap { padding: 20px 22px 24px; }
+
 /* Tab dan saringan status */
 .tabBar {
   display: flex;
@@ -208,7 +213,8 @@
   align-self: center;
 }
 
-/* Tabel daftar */
+/* Tabel daftar: gutter antar kolom seragam 24px, tepi kiri dan kanan sama
+   28px supaya isi mengisi penuh kartu tanpa ruang kosong berlebih. */
 .tableWrap {
   overflow-x: auto;
   padding-bottom: 4px;
@@ -216,13 +222,24 @@
 
 .table {
   width: 100%;
+  min-width: 1040px;
   border-collapse: collapse;
-  table-layout: auto;
+  table-layout: fixed;
 }
+
+.customerColumn { width: 18%; }
+.serviceColumn { width: 13%; }
+.weightColumn { width: 8%; }
+.statusColumn { width: 11.5%; }
+.paymentColumn { width: 9.5%; }
+.branchColumn { width: 12.5%; }
+.estimateColumn { width: 11%; }
+.totalColumn { width: 9.5%; }
+.actionColumn { width: 7%; }
 
 .table th,
 .table td {
-  padding: 13px 12px;
+  padding: 14px 12px;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--line);
@@ -239,17 +256,24 @@
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: #fafaf7; }
 
-.nameCell { font-weight: 700; overflow-wrap: anywhere; min-width: 140px; }
+.table th:first-child,
+.table td:first-child { padding-left: 28px; }
+.table th:last-child,
+.table td:last-child { padding-right: 28px; }
+
+.nameCell { overflow-wrap: anywhere; }
 .cell { min-width: 0; overflow-wrap: anywhere; }
 .subCell { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .moneyCell { font-weight: 600; white-space: nowrap; }
+.estimateDate { display: block; white-space: nowrap; line-height: 1.35; }
+.estimateTime { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.35; white-space: nowrap; }
+.estimateTimeLate { color: #d98a84; }
 .nowrap { white-space: nowrap; }
 
-.actionsHeader,
-.actionCell {
-  width: 1%;
-  padding-left: 6px;
-  padding-right: 10px;
+.table th.totalHeader,
+.table td.moneyCell,
+.table th.actionsHeader,
+.table td.actionCell {
   text-align: right;
   white-space: nowrap;
 }
@@ -262,36 +286,46 @@
   background: transparent;
   padding: 0;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 700;
   text-align: left;
 }
 
-.chevron {
-  display: inline-block;
+.customerName {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.noteNumber {
+  display: block;
+  margin-top: 3px;
+  margin-left: 22px;
   color: var(--muted);
-  font-size: 11px;
-  transition: transform 160ms var(--ease-out);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--muted);
+  transition: transform 220ms var(--ease-out);
 }
 
 .chevronOpen { transform: rotate(180deg); }
 
 .expandRow td {
   background: #fafaf7;
-  padding: 6px 18px 16px;
+  padding: 6px 14px 16px;
 }
 
-.statusStack { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 
-.lateBadge {
-  display: inline-block;
-  margin-top: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: #f3d2ce;
-  color: #8c2b1f;
-  font-size: 11.5px;
-  font-weight: 700;
+.estimateLate {
+  color: #b3261e;
+  font-weight: 600;
 }
 
 /* Keadaan tabel */
@@ -956,6 +990,7 @@
   .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .tableWrap { overflow: visible; }
+  .table { min-width: 0; table-layout: auto; }
   .table,
   .table tbody,
   .table tr,
@@ -975,8 +1010,11 @@
     font-size: 13px;
     font-weight: 600;
   }
+  .table td.moneyCell { text-align: left; }
   .moneyCell,
   .nowrap { white-space: normal; }
+  .estimateDate { display: inline; white-space: normal; }
+  .estimateTime { display: inline; margin-top: 0; margin-left: 6px; }
 
   .table tr.expandRow { padding: 0; border: 1px solid var(--line); border-radius: 12px; }
   .expandRow td { padding: 12px 14px; }
@@ -1054,4 +1092,59 @@
     font-weight: 600;
   }
   .totalRow td::before { display: none; }
+}
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .page:has(> .searchBar) { display: flex; flex-direction: column; }
+  .page:has(> .searchBar) > :global(.page-header) { order: 1; }
+  .searchBar { order: 2; margin-bottom: 12px; }
+  .searchInput { min-height: 46px; font-size: 16px; }
+  .statGrid { order: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .statCard { padding: 13px 14px; gap: 3px; }
+  .statValue { font-size: 22px; }
+  .statLabel { font-size: 12.5px; }
+  .panel { order: 4; padding: 12px; }
+  .listPanel { padding: 0; }
+  .tabBar { margin: -12px -12px 0; padding-left: 12px; padding-right: 12px; }
+  .listPanel .tabBar { margin: 0; }
+  .listPanel .emptyWrap { padding: 16px 12px; }
+  .tabs { gap: 15px; }
+  .tab { min-height: 46px; gap: 6px; }
+  .tabCount { min-width: 21px; height: 21px; padding: 0 6px; font-size: 11.5px; }
+  .tabFilter { padding: 9px 0 11px; }
+  .listToolbar { gap: 10px; padding: 11px 0; }
+  .dateField { flex: 1 1 140px; }
+  .tableWrap { overflow: visible; padding: 8px 8px 10px; }
+  .table tbody { gap: 10px; }
+  .table tbody tr { padding: 12px; }
+  .table td { padding: 2px 0; font-size: 13.5px; line-height: 1.45; }
+  .table td:first-child { padding-left: 0; }
+  .table td:last-child { padding-right: 0; }
+  .expandRow td:first-child { padding-left: 14px; }
+  .table td[data-label]::before { min-width: 94px; padding-right: 8px; font-size: 12px; }
+  .customerName { font-size: 15px; }
+  .noteNumber { font-size: 11.5px; }
+  .table td[data-label="Status"],
+  .table td[data-label="Pembayaran"] { display: grid; grid-template-columns: 102px minmax(0, 1fr); align-items: start; }
+  .table td[data-label="Status"]::before,
+  .table td[data-label="Pembayaran"]::before { min-width: 0; }
+  .table td[data-label="Status"] :global(.badge),
+  .table td[data-label="Pembayaran"] :global(.badge) { justify-self: start; }
+  .formCardPanel, .summaryCard, .paymentCard { padding: 15px; }
+  .formLayout, .detailLayout { gap: 14px; }
+  .formMain, .detailMain { gap: 14px; }
+  .lineCard { padding: 13px; }
+  .lineGrid { gap: 11px; }
+  .segmented { width: 100%; }
+  .segment { flex: 1 1 0; min-height: 44px; }
+  .infoGrid { gap: 11px 14px; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .dialogHeader { padding: 15px 16px 12px; }
+  .dialogBody { padding: 14px 16px; }
+  .dialogFooter { padding: 11px 16px 14px; }
+  .dialogFooter button { flex: 1 1 0; min-height: 44px; }
+  .input, .textarea { min-height: 44px; font-size: 16px; }
+  .receiptSheet { padding: 12px; overflow-x: auto; }
 }

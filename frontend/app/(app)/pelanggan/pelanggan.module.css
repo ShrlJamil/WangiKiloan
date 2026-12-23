@@ -982,3 +982,118 @@
     grid-column: auto;
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .toolbar { margin-bottom: 12px; }
+  .panel { padding: 8px; }
+  .tableWrap { padding: 0; overflow: visible; }
+  .table tbody { gap: 10px; }
+  .table tbody tr { padding: 12px; }
+  .table td { padding: 2px 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .table td[data-label]::before { min-width: 82px; padding-right: 8px; font-size: 12px; }
+  .detailTopGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+  .detailCard, .detailPanel { padding: 15px; margin-bottom: 12px; }
+  .detailTopGrid .detailCard { margin-bottom: 0; }
+  .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .statItem { padding: 12px; }
+  .statValue { font-size: 20px; overflow-wrap: anywhere; }
+  .statLabel { font-size: 12px; }
+  .infoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .detailActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .detailActions > * { min-height: 44px; }
+  .addressCard { padding: 13px; gap: 10px; }
+  .historyTable tbody tr { padding: 9px 0; }
+  .historyTable td[data-label]::before { min-width: 82px; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .dialogHeader { padding: 15px 16px 12px; }
+  .dialogBody { padding: 14px 16px; }
+  .dialogFooter { padding: 11px 16px 14px; }
+  .dialogFooter button { flex: 1 1 0; min-height: 44px; }
+  .form { gap: 13px; }
+  .input, .textarea { min-height: 44px; font-size: 16px; }
+  .breadcrumbRow { gap: 9px; margin-bottom: 12px; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 1021px) {
+  .tableWrap { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+
+  .cardHead, .detailCard { padding-left: 28px; padding-right: 28px; }
+  .detailCard .tableWrap { margin-left: -28px; margin-right: -28px; }
+  .detailCard :global(.pagination-bar) { margin-left: -28px; margin-right: -28px; }
+  .table { min-width: 900px; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(1) { width: 17%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(2) { width: 13%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(3) { width: 24%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(4) { width: 11%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(5) { width: 10%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(6) { width: 7%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(7) { width: 10%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(8)) th:nth-child(8) { width: 8%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(1) { width: 18%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(2) { width: 13%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(3) { width: 25%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(4) { width: 12%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(5) { width: 11%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(6) { width: 12%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(7)):not(:has(> thead th:nth-child(8))) th:nth-child(7) { width: 9%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(1) { width: 20%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(2) { width: 15%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(3) { width: 29%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(4) { width: 13%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(5) { width: 14%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(6)):not(:has(> thead th:nth-child(7))) th:nth-child(6) { width: 9%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(5)):not(:has(> thead th:nth-child(6))) th:nth-child(1) { width: 24%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(5)):not(:has(> thead th:nth-child(6))) th:nth-child(2) { width: 18%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(5)):not(:has(> thead th:nth-child(6))) th:nth-child(3) { width: 34%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(5)):not(:has(> thead th:nth-child(6))) th:nth-child(4) { width: 14%; }
+  .table[aria-label="Daftar pelanggan"]:has(> thead th:nth-child(5)):not(:has(> thead th:nth-child(6))) th:nth-child(5) { width: 10%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(1) { width: 17%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(2) { width: 17%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(3) { width: 17%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(4) { width: 13%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(5) { width: 13%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(6) { width: 13%; }
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(7) { width: 10%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(1) { width: 22%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(2) { width: 15%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(3) { width: 16%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(4) { width: 16%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(5) { width: 16%; }
+  .table[aria-label="Saldo pelanggan"] th:nth-child(6) { width: 15%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(1) { width: 16%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(2) { width: 12%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(3) { width: 12%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(4) { width: 10%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(5) { width: 20%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(6) { width: 10%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(7) { width: 12%; }
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(8) { width: 8%; }
+  .table[aria-label="Riwayat poin pelanggan"] th:nth-child(1) { width: 28%; }
+  .table[aria-label="Riwayat poin pelanggan"] th:nth-child(2) { width: 24%; }
+  .table[aria-label="Riwayat poin pelanggan"] th:nth-child(3) { width: 20%; }
+  .table[aria-label="Riwayat poin pelanggan"] th:nth-child(4) { width: 28%; }
+
+  .table[aria-label="Daftar pelanggan"] th:nth-child(5),
+  .table[aria-label="Daftar pelanggan"] td:nth-child(5),
+  .table[aria-label="Riwayat transaksi pelanggan"] th:nth-child(6),
+  .table[aria-label="Riwayat transaksi pelanggan"] td:nth-child(6),
+  .table[aria-label="Saldo pelanggan"] th:nth-child(3),
+  .table[aria-label="Saldo pelanggan"] td:nth-child(3),
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(3),
+  .table[aria-label="Mutasi saldo pelanggan"] td:nth-child(3),
+  .table[aria-label="Mutasi saldo pelanggan"] th:nth-child(7),
+  .table[aria-label="Mutasi saldo pelanggan"] td:nth-child(7),
+  .table[aria-label="Riwayat poin pelanggan"] th:nth-child(3),
+  .table[aria-label="Riwayat poin pelanggan"] td:nth-child(3) { text-align: right; white-space: nowrap; }
+
+}

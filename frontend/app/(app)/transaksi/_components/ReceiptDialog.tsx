@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { formatDateTime, formatRupiah, formatWeightKg } from "../../../../lib/format";

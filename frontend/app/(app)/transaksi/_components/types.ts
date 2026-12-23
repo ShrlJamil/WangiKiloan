@@ -1,4 +1,4 @@
-﻿export type MenuPermissions = {
+export type MenuPermissions = {
   bisaBuat: boolean;
   bisaBaca: boolean;
   bisaUbah: boolean;

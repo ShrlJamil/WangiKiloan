@@ -12,6 +12,8 @@ import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import { formatDateTime, formatRupiah } from "../../../../lib/format";
 import PaymentDialog from "./PaymentDialog";
+import ReceiptDialog from "../../transaksi/_components/ReceiptDialog";
+import type { ReceiptData } from "../../transaksi/_components/types";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import { transactionStatusLabel } from "./labels";
 import type {
@@ -24,6 +26,8 @@ import type {
   Transaction,
 } from "./types";
 import styles from "../pengambilan.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 type TabKey = "ready" | "unpaid" | "pickedToday";
 
@@ -170,6 +174,7 @@ export default function PickupClient() {
   const [panelError, setPanelError] = useState("");
   const [pickupSubmitting, setPickupSubmitting] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState<Transaction | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [inspectSeq, setInspectSeq] = useState(0);
 
   const loadSeqRef = useRef(0);
@@ -254,7 +259,7 @@ export default function PickupClient() {
 
   const loadMenu = useCallback(async () => {
     try {
-      const response = await fetch("/api/proxy/menu", { cache: "no-store" });
+      const response = await cachedSessionFetch("/api/proxy/menu", { cache: "no-store" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -278,7 +283,7 @@ export default function PickupClient() {
 
   const loadConfig = useCallback(async () => {
     try {
-      const response = await fetch("/api/proxy/config", { cache: "no-store" });
+      const response = await cachedSessionFetch("/api/proxy/config", { cache: "no-store" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -346,6 +351,7 @@ export default function PickupClient() {
     () => activeList.items.filter((item) => matchesSearch(item, search)),
     [activeList.items, search],
   );
+  const pickupPage = usePagination(filteredRows, 10, `${activeTab}|${search}`);
 
   const counts: Record<TabKey, number> = {
     ready: lists.ready.items.length,
@@ -365,6 +371,9 @@ export default function PickupClient() {
     }
     if (config?.fiturOpsional?.pembayaranQris === true) {
       options.push({ value: "QRIS", label: "QRIS" });
+    }
+    if (config?.fiturOpsional?.paketLanggananDanSaldoPelanggan === true) {
+      options.push({ value: "SALDO", label: "Saldo" });
     }
     return options;
   }, [config]);
@@ -400,12 +409,13 @@ export default function PickupClient() {
       payload: PaymentPayload,
     ): Promise<PaymentSubmitResult> => {
       try {
+        const { lampiranBukti, ...paymentPayload } = payload;
         const response = await fetch(
           `/api/proxy/transactions/${transaction.idTransaksi}/payments`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
+            body: JSON.stringify(paymentPayload),
             cache: "no-store",
           },
         );
@@ -430,6 +440,22 @@ export default function PickupClient() {
           typeof data.statusPembayaran !== "string"
         ) {
           return { ok: false, message: "Jawaban pembayaran tidak lengkap." };
+        }
+        if (lampiranBukti && typeof data.idPembayaran === "number") {
+          const upload = await fetch("/api/proxy/attachments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jenis: "BUKTI_BAYAR",
+              pembayaranId: data.idPembayaran,
+              namaBerkas: lampiranBukti.namaBerkas,
+              dataUrl: lampiranBukti.dataUrl,
+            }),
+            cache: "no-store",
+          }).catch(() => null);
+          if (!upload?.ok) {
+            setNotice("Pelunasan tercatat, tetapi bukti bayar belum terunggah.");
+          }
         }
         setPaymentTarget(null);
         await Promise.allSettled([
@@ -568,6 +594,7 @@ export default function PickupClient() {
             </EmptyCard>
           </div>
         ) : (
+          <>
           <div className={styles.tableWrap}>
             <table className={styles.table} aria-label="Daftar pengambilan">
               <thead>
@@ -575,12 +602,12 @@ export default function PickupClient() {
                   <th>Pelanggan / Nota</th>
                   <th>Layanan</th>
                   <th>Siap sejak</th>
-                  <th>Sisa pembayaran</th>
+                  <th className={styles.moneyHeader}>Sisa pembayaran</th>
                   <th className={styles.actionsHeader}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((transaction) => {
+                {pickupPage.pageItems.map((transaction) => {
                   const services = transaction.namaLayanan ?? "";
                   const readySince = transaction.waktuSiapDiambil ?? "";
                   return (
@@ -617,6 +644,8 @@ export default function PickupClient() {
               </tbody>
             </table>
           </div>
+              <Pagination page={pickupPage.page} totalPages={pickupPage.totalPages} total={pickupPage.total} start={pickupPage.start} end={pickupPage.end} onPageChange={pickupPage.setPage} />
+          </>
         )}
       </section>
 
@@ -722,6 +751,13 @@ export default function PickupClient() {
             ) : null}
             <button
               type="button"
+              className={styles.payOutline}
+              onClick={() => setReceiptOpen(true)}
+            >
+              Cetak Nota
+            </button>
+            <button
+              type="button"
               className="btn btn-primary"
               disabled={selectedPicked || !canConfirmPickup}
               aria-busy={pickupSubmitting}
@@ -741,6 +777,26 @@ export default function PickupClient() {
             </p>
           ) : null}
         </section>
+      ) : null}
+
+      {receiptOpen && selected ? (
+        <ReceiptDialog
+          nomorNota={selected.nomorNota}
+          onClose={() => setReceiptOpen(false)}
+          onFetch={async () => {
+            try {
+              const response = await fetch(
+                `/api/proxy/transactions/${selected.idTransaksi}/receipt`,
+                { cache: "no-store" },
+              );
+              const data = (await response.json().catch(() => ({}))) as ReceiptData & { pesan?: string };
+              if (!response.ok) return { ok: false, pesan: data.pesan || "Nota belum bisa dimuat." };
+              return { ok: true, data };
+            } catch {
+              return { ok: false, pesan: "Server belum bisa dihubungi. Coba lagi." };
+            }
+          }}
+        />
       ) : null}
 
       {paymentTarget ? (

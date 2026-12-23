@@ -14,6 +14,8 @@ import type {
   PageStatus,
 } from "./types";
 import styles from "../pelanggan.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "pelanggan";
 const DATA_ERROR_FALLBACK = "Data pelanggan belum bisa dimuat. Coba lagi.";
@@ -84,11 +86,11 @@ export default function CustomerClient() {
 
       try {
         const [menuResponse, configResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -191,6 +193,7 @@ export default function CustomerClient() {
   const canCreate = permissions?.bisaBuat ?? false;
 
   const searching = search.trim().length > 0;
+  const customerPage = usePagination(customers, 10, search);
 
   const customerActions = useMemo(
     () =>
@@ -304,6 +307,7 @@ export default function CustomerClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Daftar pelanggan">
                   <thead>
@@ -319,7 +323,7 @@ export default function CustomerClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {customers.map((customer) => (
+                    {customerPage.pageItems.map((customer) => (
                       <tr key={customer.idPelanggan}>
                         <td className={styles.nameCell}>{customer.nama}</td>
                         <td data-label="Telepon" className={styles.cell}>
@@ -374,6 +378,8 @@ export default function CustomerClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={customerPage.page} totalPages={customerPage.totalPages} total={customerPage.total} start={customerPage.start} end={customerPage.end} onPageChange={customerPage.setPage} />
+              </>
             )}
           </section>
         </>
