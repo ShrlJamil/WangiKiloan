@@ -183,12 +183,6 @@ export default function PaymentDialog({
           </>
         ) : null}
 
-        {method === "SALDO" ? (
-          <p className={styles.hintText} role="status">
-            Sisa tagihan dipotong dari saldo atau kuota paket pelanggan.
-          </p>
-        ) : null}
-
         {method === "TRANSFER" || method === "QRIS" ? (
           <label className={styles.fieldGroup}>
             <span className={styles.fieldLabel}>Bukti bayar (opsional)</span>

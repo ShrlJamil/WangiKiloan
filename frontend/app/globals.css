@@ -661,6 +661,13 @@ a {
   margin-bottom: 22px;
 }
 
+.page-header-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .page-header h1 {
   font-size: clamp(29px, 2.6vw, 38px);
   font-weight: 700;
@@ -1634,7 +1641,7 @@ a {
 /* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
 @media (max-width: 760px) {
   .content { padding: 14px 12px 108px; }
-  .page-header { gap: 10px; margin-bottom: 14px; min-height: 0; }
+  .page-header { gap: 10px; margin-bottom: 14px; min-height: 0; align-items: flex-start; }
   .page-header h1 { font-size: 26px; }
   .page-actions { width: auto; }
   .page-actions .btn { flex: none; }
@@ -1683,3 +1690,5 @@ a {
   55% { transform: translateX(90%) scaleX(1); }
   100% { transform: translateX(260%) scaleX(0.6); }
 }
+
+.dropdown-button:disabled { background: var(--canvas); color: var(--muted); cursor: not-allowed; }

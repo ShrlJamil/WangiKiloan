@@ -722,9 +722,6 @@ export default function PickupClient() {
               placeholder="Ketik nomor nota / telepon pelanggan"
               disabled={verificationLocked}
             />
-            <p className={styles.hintText}>
-              Konfirmasi hanya aktif bila verifikasi cocok.
-            </p>
             {verification.trim() ? (
               <p
                 role="status"

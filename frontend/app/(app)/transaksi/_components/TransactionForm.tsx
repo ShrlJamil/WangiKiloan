@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Checkbox from "../../../../components/Checkbox";
 import Dropdown from "../../../../components/Dropdown";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
+import Icon from "../../../../components/Icon";
 import { formatRupiah, formatWeightKg } from "../../../../lib/format";
 import CustomerQuickDialog from "./CustomerQuickDialog";
 import { isRecord, useApi } from "./api";
@@ -137,7 +138,7 @@ export default function TransactionForm() {
     const list = services.filter((s) => s.jenisLayanan === jenis);
     return [
       { value: "", label: list.length ? "Pilih layanan" : "Tidak ada layanan aktif" },
-      ...list.map((s) => ({ value: String(s.idLayanan), label: `${s.namaLayanan} · ${formatRupiah(s.tarif)}/${jenis === "KILOAN" ? "kg" : "item"}` })),
+      ...list.map((s) => ({ value: String(s.idLayanan), label: `${s.namaLayanan} (${formatRupiah(s.tarif)}/${jenis === "KILOAN" ? "kg" : "item"})` })),
     ];
   }, [services]);
 
@@ -330,7 +331,7 @@ export default function TransactionForm() {
     { value: "", label: "Tanpa kurir" },
     ...users.filter((u) => u.statusAktif !== false).map((u) => ({
       value: String(u.idPegawai),
-      label: `${u.nama}${u.jabatan ? ` · ${u.jabatan}` : ""}`,
+      label: `${u.nama}${u.jabatan ? ` (${u.jabatan})` : ""}`,
     })),
   ], [users]);
 
@@ -341,15 +342,12 @@ export default function TransactionForm() {
 
   return (
     <div className={styles.page}>
-      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <button type="button" className={styles.backButton} onClick={() => router.push("/transaksi")}>← Kembali</button>
-        <span className={styles.crumbSep}>/</span>
-        <Link href="/transaksi" className={styles.crumbLink}>Transaksi</Link>
-        <span className={styles.crumbSep}>/</span>
-        <span className={styles.crumbNow}>Transaksi Baru</span>
-      </nav>
-
-      <PageHeader title="Transaksi Baru" />
+      <PageHeader
+        title="Transaksi Baru"
+        leading={
+          <button type="button" className={styles.backLink} aria-label="Kembali" onClick={() => router.push("/transaksi")}><Icon name="chevron-left" size={20} /></button>
+        }
+      />
 
       {access.status === "loading" ? (
         <section className={styles.panel}><div className={styles.stateBlock}><p className={styles.stateText}>Memuat formulir...</p></div></section>
@@ -394,12 +392,10 @@ export default function TransactionForm() {
                 <div className={styles.readonlyField}>
                   <span className={styles.fieldLabel}>Pegawai penerima</span>
                   <span className={styles.readonlyValue}>{access.pegawai?.nama ?? "-"}</span>
-                  <span className={styles.formHint}>Diambil dari sesi login, bukan input.</span>
                 </div>
                 <div className={styles.readonlyField}>
                   <span className={styles.fieldLabel}>Estimasi selesai</span>
                   <span className={styles.readonlyValue}>Dihitung server</span>
-                  <span className={styles.formHint}>Dari durasi layanan terlama saat transaksi disimpan.</span>
                 </div>
               </div>
 
@@ -436,7 +432,7 @@ export default function TransactionForm() {
                         </div>
                         {svc ? (
                           <p className={styles.lineMeta}>
-                            Tarif {formatRupiah(svc.tarif)} per {svc.jenisLayanan === "KILOAN" ? "kg" : "item"} · durasi {svc.durasiJam} jam
+                            Tarif {formatRupiah(svc.tarif)} per {svc.jenisLayanan === "KILOAN" ? "kg" : "item"}, durasi {svc.durasiJam} jam
                           </p>
                         ) : null}
                       </div>
@@ -461,16 +457,14 @@ export default function TransactionForm() {
                         Voucher {voucherApplied}
                         <button type="button" className={styles.chipRemove} onClick={() => { setVoucherApplied(""); setVoucherInput(""); }} aria-label="Hapus voucher">×</button>
                       </span>
-                    ) : (
-                      <span className={styles.formHint}>Satu voucher per transaksi, divalidasi server saat disimpan.</span>
-                    )}
+                    ) : null}
                   </div>
                 ) : null}
                 {poinAktif ? (
                   <label className={styles.fieldGroup}>
                     <span className={styles.fieldLabel}>Tukar poin (opsional)</span>
                     <input className={styles.input} type="number" min={1} step={1} inputMode="numeric" value={poin} onChange={(e) => setPoin(e.target.value)} placeholder="Jumlah poin" />
-                    <span className={styles.formHint}>1 poin = Rp100, maksimal separuh total. Dihitung server.</span>
+                    <span className={styles.formHint}>1 poin = Rp100, maksimal separuh total.</span>
                   </label>
                 ) : null}
               </div>
@@ -520,7 +514,7 @@ export default function TransactionForm() {
                   </label>
                 </div>
               ) : (
-                <p className={styles.formHint}>Skema produk: Bayar Lunas.</p>
+                <p className={styles.formHint}>Bayar Lunas</p>
               )}
 
               <div className={styles.radioGroup} role="radiogroup" aria-label="Metode pembayaran">
@@ -536,7 +530,6 @@ export default function TransactionForm() {
                 <label className={styles.fieldGroup}>
                   <span className={styles.fieldLabel}>Jumlah DP (Rp) <span className={styles.requiredMark}>*</span></span>
                   <input className={styles.input} type="number" min={1} step={500} inputMode="numeric" value={dpAmount} onChange={(e) => setDpAmount(e.target.value)} placeholder="Kurang dari sisa tagihan" />
-                  <span className={styles.formHint}>DP harus kurang dari sisa tagihan; pelunasan berikutnya menutup sisa. Divalidasi server.</span>
                 </label>
               ) : null}
 
@@ -564,11 +557,8 @@ export default function TransactionForm() {
                     <span className={styles.fieldLabel}>Bank pengirim <span className={styles.requiredMark}>*</span></span>
                     <input className={styles.input} value={bankPengirim} onChange={(e) => setBankPengirim(e.target.value)} placeholder="Contoh: BCA" />
                   </label>
-                  <p className={styles.formHint} style={{ gridColumn: "1 / -1" }}>Transfer dicatat setelah bukti pembayaran diverifikasi manual.</p>
                 </div>
               ) : null}
-
-              {metode === "QRIS" ? <p className={styles.formHint}>QRIS dicatat manual setelah pembayaran diterima.</p> : null}
 
               {metode === "SALDO" ? (
                 <div className={styles.fieldRow}>
@@ -598,7 +588,7 @@ export default function TransactionForm() {
                       {svc?.namaLayanan ?? "Layanan belum dipilih"}
                       <span className={styles.summaryLineQty}>
                         {svc && Number.isFinite(jumlah) && jumlah > 0
-                          ? svc.jenisLayanan === "KILOAN" ? ` · ${formatWeightKg(jumlah)}` : ` · ${jumlah} item`
+                          ? svc.jenisLayanan === "KILOAN" ? ` (${formatWeightKg(jumlah)})` : ` (${jumlah} item)`
                           : ""}
                       </span>
                     </span>
@@ -619,7 +609,6 @@ export default function TransactionForm() {
               <span>Total Harga</span>
               <strong>{formatRupiah(estimasiTotal)}</strong>
             </div>
-            <p className={styles.formHint}>Perkiraan dari tarif layanan. Total, diskon, poin, ongkos, dan estimasi selesai final dihitung server saat disimpan.</p>
 
             {created ? (
               <p className={styles.successText} role="status">

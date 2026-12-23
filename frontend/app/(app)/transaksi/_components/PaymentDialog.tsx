@@ -85,7 +85,7 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
 
   return (
     <Dialog
-      title={`Catat Pembayaran${nomorNota ? ` · ${nomorNota}` : ""}`}
+      title={`Catat Pembayaran${nomorNota ? ` (${nomorNota})` : ""}`}
       onClose={onClose}
       dismissible={!submitting}
       footer={<>
@@ -132,7 +132,6 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
           <label className={styles.fieldGroup}>
             <span className={styles.fieldLabel}>Jumlah bayar (Rp) <span className={styles.requiredMark}>*</span></span>
             <input className={styles.input} type="number" min={1} step={500} inputMode="numeric" value={jumlahBayar} onChange={(e) => setJumlahBayar(e.target.value)} />
-            <span className={styles.formHint}>Isi kurang dari sisa untuk DP, atau sesuai sisa untuk pelunasan. Server yang memutuskan sah tidaknya.</span>
           </label>
         )}
 
@@ -162,12 +161,7 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
               <span className={styles.fieldLabel}>Bank pengirim <span className={styles.requiredMark}>*</span></span>
               <input className={styles.input} value={bankPengirim} onChange={(e) => setBankPengirim(e.target.value)} placeholder="Contoh: BCA" />
             </label>
-            <p className={styles.formHint} style={{ gridColumn: "1 / -1" }}>Transfer dicatat setelah pegawai memverifikasi bukti pembayaran secara manual.</p>
           </div>
-        ) : null}
-
-        {method === "QRIS" ? (
-          <p className={styles.formHint}>QRIS dicatat manual setelah pembayaran diterima; tidak ada payment gateway otomatis.</p>
         ) : null}
 
         {error ? <p className={styles.formError} role="alert">{error}</p> : null}

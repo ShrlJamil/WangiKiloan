@@ -3,13 +3,18 @@ import type { ReactNode } from "react";
 export function PageHeader({
   title,
   action,
+  leading,
 }: {
   title: string;
   action?: ReactNode;
+  leading?: ReactNode;
 }) {
   return (
     <div className="page-header">
-      <h1>{title}</h1>
+      <div className="page-header-title">
+        {leading}
+        <h1>{title}</h1>
+      </div>
       {action}
     </div>
   );

@@ -267,9 +267,6 @@ export default function EmployeeFormDialog({
                 <option key={item} value={item} />
               ))}
             </datalist>
-            <span className={styles.formHint}>
-              Teks bebas, saran diambil dari jabatan yang sudah ada.
-            </span>
           </label>
         </div>
 

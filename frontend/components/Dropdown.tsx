@@ -12,11 +12,13 @@ export default function Dropdown({
   value,
   options,
   onSelect,
+  disabled = false,
 }: {
   label: string;
   value: string;
   options: DropdownOption[];
   onSelect: (value: string) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -77,6 +79,7 @@ export default function Dropdown({
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={`${listId}-label`}
+        disabled={disabled}
         onClick={() => setOpen((t) => !t)}
         onKeyDown={handleKeyDown}
       >

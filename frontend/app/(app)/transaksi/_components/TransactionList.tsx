@@ -134,6 +134,13 @@ export default function TransactionList() {
 
   return (
     <div className={styles.page}>
+      <PageHeader
+        title="Transaksi"
+        action={access.status === "ready" && canCreate ? (
+          <Link href="/transaksi/baru" className="btn btn-primary">Transaksi Baru</Link>
+        ) : undefined}
+      />
+
       {access.status === "ready" ? (
         <div className={styles.searchBar}>
           <input
@@ -148,13 +155,6 @@ export default function TransactionList() {
           <kbd className={styles.kbd}>Ctrl + K</kbd>
         </div>
       ) : null}
-
-      <PageHeader
-        title="Transaksi"
-        action={access.status === "ready" && canCreate ? (
-          <Link href="/transaksi/baru" className="btn btn-primary">Transaksi Baru</Link>
-        ) : undefined}
-      />
 
       {access.status === "loading" ? (
         <section className={styles.panel}><TableSkeleton /></section>
@@ -269,7 +269,7 @@ export default function TransactionList() {
                             <span className={styles.noteNumber}>{tx.nomorNota}</span>
                           </td>
                           <td data-label="Layanan" className={styles.cell}>{tx.namaLayanan || "-"}</td>
-                          <td data-label="Berat / Item" className={styles.cell}>{[berat, item].filter(Boolean).join(" · ") || "-"}</td>
+                          <td data-label="Berat / Item" className={styles.cell}>{[berat, item].filter(Boolean).join(" / ") || "-"}</td>
                           <td data-label="Status" className={styles.cell}>
                             <span className={statusBadgeClass(String(tx.statusTransaksi))}>
                               {STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}

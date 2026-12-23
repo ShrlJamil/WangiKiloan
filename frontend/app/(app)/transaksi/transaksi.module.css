@@ -2,37 +2,7 @@
   min-width: 0;
 }
 
-/* Breadcrumb halaman penuh */
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-  font-size: 13.5px;
-  color: var(--muted);
-}
-
-.backButton {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: white;
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 700;
-}
-
-.backButton:hover {
-  background: #f4f4f0;
-}
-
-.crumbSep { color: #b5b5ac; }
-.crumbLink { color: var(--blue); font-weight: 700; }
-.crumbNow { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-
-/* Pencarian atas */
+/* Pencarian di bawah judul halaman */
 .searchBar {
   position: relative;
   display: flex;
@@ -507,6 +477,14 @@
   justify-content: space-between;
   gap: 12px;
   font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.summaryLine > span:last-child {
+  color: var(--ink);
+  font-weight: 650;
+  text-align: right;
 }
 
 .summaryLineName { min-width: 0; overflow-wrap: anywhere; }
@@ -576,8 +554,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
 }
 
 .lineGrid {
@@ -677,7 +656,21 @@
 
 .fieldGroup { display: grid; gap: 7px; }
 
-.fieldLabel { font-size: 14px; font-weight: 700; color: var(--ink); }
+.fieldLabel { color: var(--muted); font-size: 13px; font-weight: 600; line-height: 1.35; }
+
+.formLayout :global(.dropdown-label) {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 7px;
+}
+
+.formLayout :global(.dropdown-value) {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
 
 .requiredMark { color: #8c2b1f; }
 
@@ -690,7 +683,14 @@
   background: white;
   padding: 0 12px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: #8a8a82;
+  font-weight: 450;
 }
 
 .textarea { min-height: 84px; padding: 10px 12px; resize: vertical; }
@@ -708,8 +708,20 @@
   gap: 12px;
 }
 
-.readonlyField { display: grid; gap: 5px; }
-.readonlyValue { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.readonlyField { display: grid; gap: 7px; }
+.readonlyValue {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafaf7;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
 
 /* Detail transaksi */
 .detailLayout {
@@ -1096,15 +1108,13 @@
 
 /* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
 @media (max-width: 768px) {
-  .page:has(> .searchBar) { display: flex; flex-direction: column; }
-  .page:has(> .searchBar) > :global(.page-header) { order: 1; }
-  .searchBar { order: 2; margin-bottom: 12px; }
+  .searchBar { margin-bottom: 12px; }
   .searchInput { min-height: 46px; font-size: 16px; }
-  .statGrid { order: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   .statCard { padding: 13px 14px; gap: 3px; }
   .statValue { font-size: 22px; }
   .statLabel { font-size: 12.5px; }
-  .panel { order: 4; padding: 12px; }
+  .panel { padding: 12px; }
   .listPanel { padding: 0; }
   .tabBar { margin: -12px -12px 0; padding-left: 12px; padding-right: 12px; }
   .listPanel .tabBar { margin: 0; }
@@ -1147,4 +1157,59 @@
   .dialogFooter button { flex: 1 1 0; min-height: 44px; }
   .input, .textarea { min-height: 44px; font-size: 16px; }
   .receiptSheet { padding: 12px; overflow-x: auto; }
+}
+
+/* Detail transaksi: navigasi kembali sederhana, tanpa breadcrumb. */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 38px;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.backLink:hover { background: #f4f4f0; border-color: #d8d8d0; }
+.backLink:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.dangerButton { color: #8c2b1f; }
+.detailLayout { gap: 16px; }
+.detailMain, .detailAside { gap: 16px; }
+.detailHead { margin-bottom: 18px; }
+.detailTitle { font-size: 20px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: -0.01em; }
+.badgeRow { margin-top: 10px; }
+.infoGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px; }
+.infoLabel { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.infoValue { font-weight: 600; }
+.sectionTitle { font-size: 16px; }
+.subSection { margin-top: 18px; padding-top: 18px; }
+.detailTable th, .detailTable td { padding: 11px 12px; }
+.detailTable th:first-child, .detailTable td:first-child { padding-left: 0; }
+.detailTable th:last-child, .detailTable td:last-child { padding-right: 0; }
+.detailTable .moneyHead, .detailTable .moneyCell { text-align: right; white-space: nowrap; }
+.paymentList { gap: 0; }
+.paymentCard { padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.paymentCard:last-child { border-bottom: 0; padding-bottom: 0; }
+.paymentCard:first-child { padding-top: 0; }
+.sisaBox, .sisaBoxDue { border-radius: 8px; }
+.historyItem { padding: 10px 0; }
+@media (max-width: 768px) {
+  .backLink { width: 40px; height: 40px; }
+  .detailActions > * { flex: 1 1 0; }
+  .infoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detailTable td { padding: 2px 0; }
+  .detailTable .moneyCell { text-align: left; }
+  .paymentCard { padding: 12px 0; }
+}
+
+@media (max-width: 768px) {
+  .detailTable tbody tr.totalRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .detailTable tr.totalRow td { width: auto; }
+  .detailTable tr.totalRow td[data-label]::before { display: none; }
+  .detailTable tr.totalRow .moneyCell { text-align: right; }
 }

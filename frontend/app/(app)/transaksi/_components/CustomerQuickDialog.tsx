@@ -62,9 +62,8 @@ export default function CustomerQuickDialog({ onClose, onCreate, onCreated }: Pr
         </label>
         <label className={styles.fieldGroup}>
           <span className={styles.fieldLabel}>Alamat</span>
-          <textarea className={styles.textarea} value={alamat} onChange={(e) => setAlamat(e.target.value)} placeholder="Alamat singkat pelanggan" />
+          <textarea className={styles.textarea} value={alamat} onChange={(e) => setAlamat(e.target.value)} placeholder="Alamat pelanggan" />
         </label>
-        <p className={styles.formHint}>Kombinasi nama dan nomor telepon harus unik; bila sudah terdaftar server menolak dengan pesan.</p>
         {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       </div>
     </Dialog>

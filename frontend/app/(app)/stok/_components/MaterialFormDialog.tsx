@@ -108,9 +108,6 @@ export default function MaterialFormDialog({
         inputMode="decimal"
         placeholder="5"
       />
-      <span className={styles.formHint}>
-        Bahan ditandai perlu isi ulang saat stok mencapai ambang ini.
-      </span>
     </label>
   );
 
@@ -180,9 +177,6 @@ export default function MaterialFormDialog({
                 inputMode="decimal"
                 placeholder="0"
               />
-              <span className={styles.formHint}>
-                Stok awal tercatat sebagai mutasi masuk.
-              </span>
             </label>
             {ambangField}
           </div>

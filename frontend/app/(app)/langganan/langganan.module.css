@@ -134,18 +134,27 @@
 /* Alat di header bagian saldo */
 .sectionTools {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex: 1 1 520px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  min-width: 0;
 }
 
 .searchField {
-  width: min(420px, 100%);
+  flex: 1 1 320px;
+  width: auto;
+  max-width: 420px;
+  min-width: 0;
 }
 
 .topUpButton {
+  flex: 0 0 auto;
   min-height: 46px;
   padding-inline: 22px;
+  white-space: nowrap;
 }
 
 /* Keadaan memuat, kosong, error */
@@ -624,9 +633,9 @@
 }
 
 @media (max-width: 768px) {
-  .sectionTools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
-  .searchField { width: auto; }
-  .topUpButton { width: auto; min-height: 44px; }
+  .sectionTools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; }
+  .searchField { width: auto; max-width: none; }
+  .topUpButton { width: auto; min-height: 44px; padding-inline: 16px; }
   .resultGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 13px; gap: 12px; }
 }
 

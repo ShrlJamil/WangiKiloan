@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
+import Icon from "../../../../components/Icon";
 import { formatDateTime, formatRupiah, formatWeightKg } from "../../../../lib/format";
 import Dialog from "./Dialog";
 import PaymentDialog from "./PaymentDialog";
@@ -171,15 +171,12 @@ export default function TransactionDetailView() {
 
   return (
     <div className={styles.page}>
-      <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-        <button type="button" className={styles.backButton} onClick={() => router.push("/transaksi")}>← Kembali</button>
-        <span className={styles.crumbSep}>/</span>
-        <Link href="/transaksi" className={styles.crumbLink}>Transaksi</Link>
-        <span className={styles.crumbSep}>/</span>
-        <span className={styles.crumbNow}>{tx?.nomorNota ?? "Detail"}</span>
-      </nav>
-
-      <PageHeader title="Detail Transaksi" />
+      <PageHeader
+        title="Detail Transaksi"
+        leading={
+          <button type="button" className={styles.backLink} aria-label="Kembali" onClick={() => router.push("/transaksi")}><Icon name="chevron-left" size={20} /></button>
+        }
+      />
 
       {access.status === "denied" ? (
         <EmptyCard><p>Anda tidak memiliki access ke halaman ini.</p></EmptyCard>
@@ -220,8 +217,8 @@ export default function TransactionDetailView() {
                     </div>
                   </div>
                   <div className={styles.detailActions}>
-                    <button type="button" className="btn btn-secondary" onClick={() => setReceiptOpen(true)}>Cetak Ulang Nota</button>
-                    {bisaBatal ? <button type="button" className="btn btn-secondary" onClick={() => { setCancelReason(""); setCancelError(""); setCancelOpen(true); }}>Batalkan Transaksi</button> : null}
+                    <button type="button" className="btn btn-secondary" onClick={() => setReceiptOpen(true)}>Cetak Nota</button>
+                    {bisaBatal ? <button type="button" className={`btn btn-secondary ${styles.dangerButton}`} onClick={() => { setCancelReason(""); setCancelError(""); setCancelOpen(true); }}>Batalkan Transaksi</button> : null}
                   </div>
                 </div>
 
@@ -264,7 +261,7 @@ export default function TransactionDetailView() {
                     <h3 className={styles.subTitle}>Rincian layanan</h3>
                     <div className={styles.detailTableWrap}>
                       <table className={styles.detailTable}>
-                        <thead><tr><th>Layanan</th><th>Qty / Berat</th><th>Tarif saat transaksi</th><th>Subtotal</th></tr></thead>
+                        <thead><tr><th>Layanan</th><th>Qty / Berat</th><th className={styles.moneyHead}>Tarif</th><th className={styles.moneyHead}>Subtotal</th></tr></thead>
                         <tbody>
                           {tx.detail.map((line, idx) => (
                             <tr key={line.idDetail ?? idx}>
@@ -274,19 +271,18 @@ export default function TransactionDetailView() {
                                   ? formatWeightKg(line.jumlahKg)
                                   : line.jumlahItem != null ? `${line.jumlahItem} item` : "-"}
                               </td>
-                              <td data-label="Tarif">{formatRupiah(line.tarifSaatTransaksi)}</td>
-                              <td data-label="Subtotal">{formatRupiah(line.subtotal)}</td>
+                              <td className={styles.moneyCell} data-label="Tarif">{formatRupiah(line.tarifSaatTransaksi)}</td>
+                              <td className={styles.moneyCell} data-label="Subtotal">{formatRupiah(line.subtotal)}</td>
                             </tr>
                           ))}
-                          <tr className={styles.totalRow}><td colSpan={3}>Subtotal</td><td data-label="Subtotal">{formatRupiah(tx.subtotal)}</td></tr>
-                          {tx.nilaiDiskon > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Diskon</td><td data-label="Diskon">-{formatRupiah(tx.nilaiDiskon)}</td></tr> : null}
-                          {tx.potonganPoin > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Potongan poin</td><td data-label="Potongan poin">-{formatRupiah(tx.potonganPoin)}</td></tr> : null}
-                          {tx.ongkosAntarJemput > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Ongkos antar-jemput</td><td data-label="Ongkos">+{formatRupiah(tx.ongkosAntarJemput)}</td></tr> : null}
-                          <tr className={styles.totalRow}><td colSpan={3}>Total</td><td data-label="Total">{formatRupiah(tx.totalHarga)}</td></tr>
+                          <tr className={styles.totalRow}><td colSpan={3}>Subtotal</td><td className={styles.moneyCell} data-label="Subtotal">{formatRupiah(tx.subtotal)}</td></tr>
+                          {tx.nilaiDiskon > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Diskon</td><td className={styles.moneyCell} data-label="Diskon">-{formatRupiah(tx.nilaiDiskon)}</td></tr> : null}
+                          {tx.potonganPoin > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Potongan poin</td><td className={styles.moneyCell} data-label="Potongan poin">-{formatRupiah(tx.potonganPoin)}</td></tr> : null}
+                          {tx.ongkosAntarJemput > 0 ? <tr className={styles.totalRow}><td colSpan={3}>Ongkos antar-jemput</td><td className={styles.moneyCell} data-label="Ongkos">+{formatRupiah(tx.ongkosAntarJemput)}</td></tr> : null}
+                          <tr className={styles.totalRow}><td colSpan={3}>Total</td><td className={styles.moneyCell} data-label="Total">{formatRupiah(tx.totalHarga)}</td></tr>
                         </tbody>
                       </table>
                     </div>
-                    <p className={styles.formHint} style={{ marginTop: 8 }}>Tarif historis terkunci pada transaksi ini; perubahan tarif layanan tidak mengubah baris di atas.</p>
                   </div>
                 ) : null}
               </section>
@@ -294,10 +290,9 @@ export default function TransactionDetailView() {
               <section className={styles.panel}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Proses Pengerjaan</h3>
-                  <span className={statusBadgeClass(String(tx.statusTransaksi))}>{STATUS_LABEL[String(tx.statusTransaksi)] || tx.statusTransaksi}</span>
                 </div>
                 {tx.statusTransaksi === "DIBATALKAN" ? (
-                  <p className={styles.hintText}>Transaksi dibatalkan, tidak ada proses lanjutan.</p>
+                  <p className={styles.hintText}>Dibatalkan</p>
                 ) : (
                   <>
                     <Stepper steps={steps} />
@@ -329,8 +324,8 @@ export default function TransactionDetailView() {
                         <span className={styles.historyText}>
                           {r.statusLama ? `${STATUS_LABEL[r.statusLama] || r.statusLama} → ` : ""}
                           <strong>{STATUS_LABEL[r.statusBaru || ""] || r.statusBaru || "-"}</strong>
-                          {r.pegawai ? ` · ${r.pegawai}` : ""}
-                          {r.catatan ? ` · ${r.catatan}` : ""}
+                          {r.pegawai ? `, ${r.pegawai}` : ""}
+                          {r.catatan ? `, ${r.catatan}` : ""}
                         </span>
                         <span className={styles.historyTime}>{r.dibuatPada ? formatDateTime(r.dibuatPada) : ""}</span>
                       </li>
@@ -346,7 +341,6 @@ export default function TransactionDetailView() {
                     <input className={styles.input} readOnly value={tx.tautanPelacakan} aria-label="Tautan pelacakan pelanggan" />
                     <button type="button" className="btn btn-secondary" onClick={() => void salinTautan()}>Salin Tautan</button>
                   </div>
-                  <p className={styles.formHint} style={{ marginTop: 8 }}>Bagikan tautan ini ke pelanggan untuk melihat status cucian.</p>
                 </section>
               ) : null}
             </div>
@@ -355,7 +349,6 @@ export default function TransactionDetailView() {
               <section className={styles.panel}>
                 <div className={styles.sectionHead}>
                   <h3 className={styles.sectionTitle}>Pembayaran</h3>
-                  <span className={paymentBadgeClass(String(tx.statusPembayaran))}>{PAYMENT_STATUS_LABEL[String(tx.statusPembayaran)] || tx.statusPembayaran}</span>
                 </div>
                 {tx.pembayaran && tx.pembayaran.length > 0 ? (
                   <div className={styles.paymentList}>
@@ -363,10 +356,10 @@ export default function TransactionDetailView() {
                       <div key={p.idPembayaran} className={styles.paymentCard}>
                         <div className={styles.paymentTop}>
                           <span className={styles.paymentAmount}>{formatRupiah(p.jumlahBayar)}</span>
-                          <span className="badge badge-gray">{p.metode}{p.skema ? ` · ${p.skema}` : ""}</span>
+                          <span className="badge badge-gray">{p.metode}{p.skema ? ` / ${p.skema}` : ""}</span>
                         </div>
                         <div className={styles.paymentMeta}>{formatDateTime(p.tanggalBayar)}</div>
-                        {p.uangDiterima != null ? <div className={styles.paymentMeta}>Diterima {formatRupiah(p.uangDiterima)}{p.kembalian != null ? ` · Kembalian ${formatRupiah(p.kembalian)}` : ""}</div> : null}
+                        {p.uangDiterima != null ? <div className={styles.paymentMeta}>Diterima {formatRupiah(p.uangDiterima)}{p.kembalian != null ? `, kembalian ${formatRupiah(p.kembalian)}` : ""}</div> : null}
                         {p.namaPengirim ? <div className={styles.paymentMeta}>Pengirim {p.namaPengirim}{p.bankPengirim ? ` (${p.bankPengirim})` : ""}</div> : null}
                       </div>
                     ))}

@@ -104,11 +104,6 @@ export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       {!data ? (
         <div className={styles.receiptIntro}>
-          <p className={styles.hintText}>
-            Nota dicetak rangkap dua (arsip gerai dan pelanggan). Data nota diambil dari server tepat saat
-            mencetak supaya penanda cetak ulang tercatat dengan benar.
-          </p>
-          {error ? null : <p className={styles.formHint}>Tekan "Cetak Sekarang" untuk mengambil nota lalu mencetaknya.</p>}
         </div>
       ) : (
         <>

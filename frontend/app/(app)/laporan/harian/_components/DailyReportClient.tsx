@@ -49,7 +49,7 @@ type MenuState = {
 function SummarySkeleton() {
   return (
     <>
-      {[0, 1, 2].map((index) => (
+      {[0, 1, 2, 3].map((index) => (
         <div key={index} className={styles.summaryCard} aria-hidden="true">
           <span className={styles.skeletonLineShort} />
           <span className={styles.skeletonLineLong} />
@@ -363,7 +363,7 @@ export default function DailyReportClient() {
           <div className={styles.dateRow}>
             <p className={styles.dateTitle}>
               {formatDateLong(date)}
-              {report.data?.namaCabang ? ` · ${report.data.namaCabang}` : ""}
+              {report.data?.namaCabang ? ` (${report.data.namaCabang})` : ""}
             </p>
             <label className={styles.dateField}>
               <span>Tanggal laporan</span>
@@ -434,7 +434,7 @@ export default function DailyReportClient() {
                       formatRupiahTight(report.data.totalPiutang)}
                   </strong>
                   <span className={styles.summaryLabel}>
-                    DP {formatRupiahTight(report.data.piutangDp)} · Belum dibayar{" "}
+                    DP {formatRupiahTight(report.data.piutangDp)}, belum dibayar{" "}
                     {formatRupiahTight(report.data.piutangBelumDibayar)}
                   </span>
                 </div>
@@ -443,16 +443,21 @@ export default function DailyReportClient() {
           </section>
 
           {report.data ? (
-            <section className={styles.panel} aria-label="Pendapatan per metode">
-              <h2 className={styles.detailSectionTitle}>Pendapatan per Metode</h2>
-              <ul className={styles.serviceList}>
+            <section
+              className={`${styles.panel} ${styles.methodPanel}`}
+              aria-label="Pendapatan per metode"
+            >
+              <h2 className={styles.methodTitle}>Pendapatan per Metode</h2>
+              <ul className={styles.methodGrid}>
                 {report.data.pendapatanPerMetode.map((entry) => (
-                  <li key={entry.metode} className={styles.serviceRow}>
-                    <span>{entry.metode}</span>
-                    <span className={styles.serviceAmount}>
+                  <li key={entry.metode} className={styles.methodCard}>
+                    <span className={styles.methodName}>{entry.metode}</span>
+                    <strong className={styles.methodValue}>
+                      {formatRupiahTight(entry.pendapatan)}
+                    </strong>
+                    <span className={styles.methodCount}>
                       {entry.jumlahPembayaran.toLocaleString("id-ID")} pembayaran
                     </span>
-                    <strong>{formatRupiahTight(entry.pendapatan)}</strong>
                   </li>
                 ))}
               </ul>

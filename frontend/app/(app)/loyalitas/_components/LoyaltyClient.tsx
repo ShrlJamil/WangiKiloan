@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../components/Dropdown";
+import Icon from "../../../../components/Icon";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import type { MenuPermissions } from "../../../../lib/types";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
@@ -445,16 +446,41 @@ export default function LoyaltyClient() {
               Aturan Poin
             </h2>
             <div className={styles.rulesList}>
-              <p>
-                Poin bertambah 1 per{" "}
-                {formatRupiahTight(POINT_EARN_PER_RUPIAH)} saat transaksi lunas
-              </p>
-              <p>
-                Tukar 1 poin bernilai {formatRupiahTight(POINT_VALUE_RUPIAH)}
-              </p>
-              <p>
-                Penukaran maksimal {MAX_REDEEM_PERCENT} persen total transaksi
-              </p>
+              <article className={styles.ruleItem}>
+                <span className={styles.ruleIcon} aria-hidden="true">
+                  <Icon name="star" size={20} />
+                </span>
+                <span className={styles.ruleText}>
+                  <strong className={styles.ruleValue}>1 poin</strong>
+                  <span className={styles.ruleLabel}>
+                    Per {formatRupiahTight(POINT_EARN_PER_RUPIAH)} lunas
+                  </span>
+                </span>
+              </article>
+              <article className={styles.ruleItem}>
+                <span className={styles.ruleIcon} aria-hidden="true">
+                  <Icon name="wallet" size={20} />
+                </span>
+                <span className={styles.ruleText}>
+                  <strong className={styles.ruleValue}>
+                    {formatRupiahTight(POINT_VALUE_RUPIAH)}
+                  </strong>
+                  <span className={styles.ruleLabel}>Nilai tukar per poin</span>
+                </span>
+              </article>
+              <article className={styles.ruleItem}>
+                <span className={styles.ruleIcon} aria-hidden="true">
+                  <Icon name="shield" size={20} />
+                </span>
+                <span className={styles.ruleText}>
+                  <strong className={styles.ruleValue}>
+                    {MAX_REDEEM_PERCENT}%
+                  </strong>
+                  <span className={styles.ruleLabel}>
+                    Maksimal total transaksi
+                  </span>
+                </span>
+              </article>
             </div>
           </section>
 

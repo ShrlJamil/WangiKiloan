@@ -169,7 +169,7 @@ export default function DetailDialog({
                   <dt>Pelanggan</dt>
                   <dd>
                     {detail.namaPelanggan}
-                    {detail.nomorTelepon ? ` · ${detail.nomorTelepon}` : ""}
+                    {detail.nomorTelepon ? ` (${detail.nomorTelepon})` : ""}
                   </dd>
                 </div>
                 <div>
@@ -241,7 +241,7 @@ export default function DetailDialog({
                           </span>
                           <span className={styles.historyMeta}>
                             {formatDateTimeLong(entry.dibuatPada)}
-                            {entry.pegawai ? ` · ${entry.pegawai}` : ""}
+                            {entry.pegawai ? `, ${entry.pegawai}` : ""}
                           </span>
                           {entry.catatan ? (
                             <span className={styles.historyNote}>

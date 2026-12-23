@@ -61,14 +61,14 @@
 /* Kartu ringkasan */
 .summaryGrid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .summaryCard {
   min-width: 0;
-  padding: 28px;
+  padding: 20px;
   background: white;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -85,7 +85,7 @@
 .summaryValue {
   display: block;
   margin-top: 10px;
-  font-size: clamp(24px, 2.2vw, 30px);
+  font-size: clamp(22px, 2vw, 28px);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -102,8 +102,8 @@
 /* Panel umum */
 .panel {
   min-width: 0;
-  padding: 26px 28px;
-  margin-bottom: 24px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
   background: white;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -135,6 +135,56 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
+}
+
+/* Pendapatan per metode: empat metode dalam grid 2x2 yang ringkas. */
+.methodPanel {
+  padding: 20px 24px;
+}
+
+.methodTitle {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.methodGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.methodCard {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+  row-gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafaf7;
+}
+
+.methodName {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.methodValue {
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.methodCount {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 12.5px;
 }
 
 /* Tabel transaksi */
@@ -670,8 +720,14 @@
   .summaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   .summaryCard { padding: 13px 14px; }
   .summaryLabel { font-size: 12px; line-height: 1.35; }
-  .summaryValue { font-size: 21px; overflow-wrap: anywhere; }
+  .summaryValue { font-size: 20px; overflow-wrap: anywhere; }
   .panel { padding: 15px; margin-bottom: 12px; }
+  .methodPanel { padding: 15px; }
+  .methodTitle { margin-bottom: 11px; font-size: 15px; }
+  .methodGrid { gap: 9px; }
+  .methodCard { grid-template-columns: minmax(0, 1fr); padding: 12px; row-gap: 2px; }
+  .methodValue { font-size: 16px; }
+  .methodCount { grid-column: auto; }
   .tablePanel { padding: 0; }
   .table tbody { gap: 10px; padding: 8px; }
   .table tbody tr { padding: 12px; }

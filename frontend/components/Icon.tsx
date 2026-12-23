@@ -132,6 +132,7 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "chevron-left": <path d="m15 6-6 6 6 6" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   more: (
     <>
