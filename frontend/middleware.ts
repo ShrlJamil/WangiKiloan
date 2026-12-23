@@ -4,7 +4,8 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const token = request.cookies.get("wk_token")?.value;
   const { pathname } = request.nextUrl;
-  if (!token && pathname !== "/login") {
+  const isPublicTracking = pathname === "/lacak" || pathname.startsWith("/lacak/");
+  if (!token && pathname !== "/login" && !isPublicTracking) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (token && pathname === "/login") {

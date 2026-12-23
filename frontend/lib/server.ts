@@ -47,3 +47,7 @@ export async function getBranches(): Promise<Branch[]> {
   const result = await serverApi<{ data: Branch[] }>("/api/branches");
   return result?.data ?? [];
 }
+
+export async function getConfig(): Promise<Record<string, unknown> | null> {
+  return serverApi<Record<string, unknown>>("/api/config");
+}

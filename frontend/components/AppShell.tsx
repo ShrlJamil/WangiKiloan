@@ -14,6 +14,7 @@ import { memo } from "react";
 import Icon from "./Icon";
 import Dropdown from "./Dropdown";
 import { roleLabels, type Branch, type ItemMenu, type Employee } from "../lib/types";
+import { primeSessionCache } from "../lib/session-cache";
 
 function initials(name: string): string {
   return name
@@ -42,18 +43,22 @@ export default function AppShell({
   menu,
   employee,
   branches,
+  config,
   children,
 }: {
   menu: ItemMenu[];
   employee: Employee;
   branches: Branch[];
+  config?: Record<string, unknown> | null;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
   const bottomRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const previousPill = useRef<number | null>(null);
+  const pillAnimation = useRef<number | null>(null);
   const [pill, setPill] = useState(0);
   const [pillDuration, setPillDuration] = useState(220);
   const [bottomIndicator, setBottomIndicator] = useState({ left: 8, width: 0 });
@@ -65,9 +70,22 @@ export default function AppShell({
   // diklik, tidak menunggu respons RSC dari server. Pathname asli
   // mengambil alih begitu navigasi selesai.
   const [pendingPath, setPendingPath] = useState<string | null>(null);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [compact, setCompact] = useState(false);
   const displayPath = pendingPath ?? pathname;
+
+  // Layout server sudah mengambil menu, profil, cabang, dan config.
+  // Tanam ke cache sesi sebelum efek halaman berjalan supaya halaman
+  // tidak mengambil ulang data yang sama lewat proxy tiap pindah menu.
+  const primedSessionRef = useRef("");
+  const primeKey = `${employee.idPegawai}:${menu.length}:${branches.length}:${config ? 1 : 0}`;
+  if (primedSessionRef.current !== primeKey) {
+    primedSessionRef.current = primeKey;
+    primeSessionCache("/api/proxy/menu", { data: menu });
+    primeSessionCache("/api/proxy/auth/me", employee);
+    primeSessionCache("/api/proxy/branches", { data: branches });
+    if (config) primeSessionCache("/api/proxy/config", config);
+  }
 
   const leafItems = menu.filter((item) => !item.induk);
   const activePath = leafItems
@@ -79,22 +97,24 @@ export default function AppShell({
   const isActive = (item: ItemMenu) => item.path === activePath;
 
   useLayoutEffect(() => {
-    const syncPill = () => {
+    const getPillTargetTop = () => {
       const activeElement =
         navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-      const parentElement = activeElement?.closest(".nav-group")?.querySelector<HTMLElement>(".nav-parent");
-      const targetTop =
-        (compact && activeElement?.classList.contains("nav-child") && parentElement
-          ? parentElement
-          : activeElement
-        )?.offsetTop ?? -100;
-      const previous = previousPill.current;
-      if (previous !== null && previous !== targetTop) {
-        const distance = Math.abs(targetTop - previous);
-        setPillDuration(Math.min(275, Math.max(220, 200 + distance * 0.35)));
-      }
-      previousPill.current = targetTop;
-      setPill(targetTop);
+      const parentElement = activeElement
+        ?.closest(".nav-group")
+        ?.querySelector<HTMLElement>(".nav-parent");
+      // Anak aktif yang grupnya tertutup (accordion membuka grup lain)
+      // tidak terlihat, jadi pill menunjuk tombol grup induknya.
+      const activeChildHidden =
+        activeElement?.classList.contains("nav-child") &&
+        parentElement?.getAttribute("aria-expanded") !== "true";
+      return (
+        (activeChildHidden && parentElement ? parentElement : activeElement)
+          ?.offsetTop ?? -100
+      );
+    };
+
+    const syncBottomIndicator = () => {
       const activeBottomItem =
         bottomRef.current?.querySelector<HTMLElement>(".bottom-item.active");
       if (activeBottomItem) {
@@ -102,21 +122,97 @@ export default function AppShell({
           previous.left === activeBottomItem.offsetLeft &&
           previous.width === activeBottomItem.offsetWidth
             ? previous
-            : { left: activeBottomItem.offsetLeft, width: activeBottomItem.offsetWidth },
+            : {
+                left: activeBottomItem.offsetLeft,
+                width: activeBottomItem.offsetWidth,
+              },
         );
       }
     };
+
+    const finishPill = (targetTop: number) => {
+      previousPill.current = targetTop;
+      setPill(targetTop);
+      // Lepas gaya inline sesudah React menulis posisi akhir yang sama,
+      // supaya pill tidak berkedip balik ke posisi state lama.
+      window.requestAnimationFrame(() => {
+        if (pillAnimation.current === null && pillRef.current) {
+          pillRef.current.style.removeProperty("transform");
+          pillRef.current.style.removeProperty("transition");
+        }
+      });
+    };
+
+    const syncPill = (animate = true) => {
+      syncBottomIndicator();
+      const targetTop = getPillTargetTop();
+      const previous = previousPill.current;
+      if (previous === null || !animate || previous === targetTop) {
+        if (pillAnimation.current !== null) {
+          window.cancelAnimationFrame(pillAnimation.current);
+          pillAnimation.current = null;
+        }
+        finishPill(targetTop);
+        return;
+      }
+
+      // Posisi induk bisa ikut bergeser selama grup accordion membuka dan
+      // menutup. Interpolasi pill dibaca ulang terhadap target hidup di
+      // tiap frame, jadi pill bergerak bersamaan ke induk dan tidak
+      // tertinggal di koordinat lama saat animasi grup selesai.
+      if (pillAnimation.current !== null) {
+        window.cancelAnimationFrame(pillAnimation.current);
+      }
+      const distance = Math.abs(targetTop - previous);
+      const duration = Math.min(275, Math.max(240, 200 + distance * 0.35));
+      setPillDuration(duration);
+      const startedAt = performance.now();
+      const startTop = previous;
+      if (pillRef.current) pillRef.current.style.transition = "none";
+
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const liveTargetTop = getPillTargetTop();
+        const currentTop = startTop + (liveTargetTop - startTop) * eased;
+        previousPill.current = currentTop;
+        if (pillRef.current) {
+          pillRef.current.style.transform = `translateY(${currentTop}px)`;
+        }
+        if (progress < 1) {
+          pillAnimation.current = window.requestAnimationFrame(step);
+        } else {
+          pillAnimation.current = null;
+          finishPill(liveTargetTop);
+        }
+      };
+      pillAnimation.current = window.requestAnimationFrame(step);
+    };
+
     syncPill();
-    const observer = new ResizeObserver(syncPill);
+    const observer = new ResizeObserver(() => {
+      // Observer juga menembak sesaat setelah observe. Bila animasi pill
+      // sedang jalan, loop frame-nya sudah membaca target hidup.
+      if (pillAnimation.current === null) syncPill(false);
+    });
     if (navRef.current) observer.observe(navRef.current);
     if (bottomRef.current) observer.observe(bottomRef.current);
     return () => observer.disconnect();
-  }, [activePath, menu, openGroups, compact]);
+  }, [activePath, menu, openGroup, compact]);
 
   useEffect(() => {
     try {
       const stored = window.sessionStorage.getItem("wk_menu_terbuka");
-      if (stored) setOpenGroups(JSON.parse(stored) as Record<string, boolean>);
+      if (stored) {
+        const parsed = JSON.parse(stored) as Record<string, boolean> | string;
+        // Format lama bisa menyimpan banyak grup terbuka. Accordion hanya
+        // memulihkan satu grup pertama yang terbuka.
+        setOpenGroup(
+          typeof parsed === "string"
+            ? parsed
+            : (Object.keys(parsed).find((code) => parsed[code]) ?? null),
+        );
+      }
     } catch {
       // Keadaan dropdown hanya kenyamanan stored, abaikan bila rusak.
     }
@@ -124,13 +220,7 @@ export default function AppShell({
 
   useEffect(() => {
     const activeParentCode = leafItems.find((item) => isActive(item))?.indukKode;
-    if (activeParentCode) {
-      setOpenGroups((previous) =>
-        previous[activeParentCode]
-          ? previous
-          : { ...previous, [activeParentCode]: true },
-      );
-    }
+    if (activeParentCode) setOpenGroup(activeParentCode);
     // isActive berubah mengikuti activePath.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePath]);
@@ -138,6 +228,38 @@ export default function AppShell({
   useEffect(() => {
     setCompact(window.localStorage.getItem("wk_sidebar_compact") === "1");
   }, []);
+
+  // Mode dev Next mengompilasi rute saat pertama dibuka (700+ modul,
+  // sekitar 1 detik per menu sesudah rute pertama), dan prefetch bawaan
+  // mati di dev. Panaskan rute menu lain satu per satu di latar sesudah
+  // halaman awal tenang, supaya klik pertama ke menu lain tidak menunggu
+  // kompilasi. Berurutan dan berjeda supaya tidak berebut CPU dengan
+  // halaman aktif seperti prefetch semua link sekaligus. Produksi tidak
+  // perlu: semua rute sudah terkompilasi saat build.
+  const leafPathsKey = leafItems.map((item) => item.path).join(",");
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const paths = leafPathsKey.split(",").filter(Boolean);
+    let index = 0;
+    let timer = 0;
+    const warmNext = () => {
+      if (document.visibilityState !== "visible") {
+        timer = window.setTimeout(warmNext, 1000);
+        return;
+      }
+      while (index < paths.length && paths[index] === window.location.pathname) {
+        index += 1;
+      }
+      if (index >= paths.length) return;
+      router.prefetch(paths[index]);
+      index += 1;
+      timer = window.setTimeout(warmNext, 700);
+    };
+    timer = window.setTimeout(warmNext, 2000);
+    return () => window.clearTimeout(timer);
+    // router stabil; leafPathsKey berubah hanya bila menu berubah.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leafPathsKey]);
 
   function toggleCompact() {
     setCompact((previous) => {
@@ -213,7 +335,7 @@ export default function AppShell({
     branches.length > 0 ? (
       <div className="branch-picker">
         <Dropdown
-          label="Branch Aktif"
+          label="Cabang Aktif"
           value={activeBranch}
           options={branches.map((item) => ({
             value: String(item.idCabang),
@@ -288,12 +410,13 @@ export default function AppShell({
   );
 
   function toggleGroup(code: string) {
-    setOpenGroups((previous) => {
-      const next = { ...previous, [code]: !previous[code] };
+    setOpenGroup((previous) => {
+      // Accordion: membuka satu grup menutup grup lain yang terbuka.
+      const next = previous === code ? null : code;
       try {
         window.sessionStorage.setItem(
           "wk_menu_terbuka",
-          JSON.stringify(next),
+          JSON.stringify(next ? { [next]: true } : {}),
         );
       } catch {
         // Abaikan, keadaan tetap hidup di state.
@@ -326,12 +449,14 @@ export default function AppShell({
       <Link
         key={item.kode}
         href={item.path}
-        prefetch
+        prefetch={false}
         aria-current={isActive(item) ? "page" : undefined}
         aria-label={item.label}
         title={compact && !closeOnClick ? item.label : undefined}
         className={`${isActive(item) ? "nav-item active" : "nav-item"}${childrenItems ? " nav-child" : ""}`}
         onClick={(event) => handleMenuClick(event, item, closeOnClick)}
+        onMouseEnter={() => router.prefetch(item.path)}
+        onFocus={() => router.prefetch(item.path)}
       >
         <MenuIcon name={item.ikon} />
         <span className="nav-label">{item.label}</span>
@@ -345,15 +470,15 @@ export default function AppShell({
         <div key={item.kode} className="nav-group">
           <button
             type="button"
-            aria-expanded={compact && !closeOnClick ? false : Boolean(openGroups[item.kode])}
+            aria-expanded={compact && !closeOnClick ? false : openGroup === item.kode}
             aria-label={item.label}
             title={compact && !closeOnClick ? item.label : undefined}
-            className={`nav-item nav-parent${childrenItems.some(isActive) ? " has-active" : ""}`}
+            className={`nav-item nav-parent${childrenItems.some(isActive) ? " has-active" : ""}${childrenItems.some(isActive) && ((compact && !closeOnClick) || openGroup !== item.kode) ? " active-closed" : ""}`}
             onClick={() => {
               if (compact && !closeOnClick) {
                 setCompact(false);
                 window.localStorage.setItem("wk_sidebar_compact", "0");
-                if (!openGroups[item.kode]) toggleGroup(item.kode);
+                if (openGroup !== item.kode) toggleGroup(item.kode);
               } else {
                 toggleGroup(item.kode);
               }
@@ -362,14 +487,14 @@ export default function AppShell({
             <MenuIcon name={item.ikon} />
             <span className="nav-label">{item.label}</span>
             <span
-              className={`nav-chevron${openGroups[item.kode] ? " open" : ""}`}
+              className={`nav-chevron${openGroup === item.kode ? " open" : ""}`}
               aria-hidden="true"
             >
               <Icon name="chevron-down" size={16} />
             </span>
           </button>
           <div
-            className={`nav-children-wrap${openGroups[item.kode] ? " open" : ""}`}
+            className={`nav-children-wrap${openGroup === item.kode ? " open" : ""}`}
           >
             <div className="nav-children-inner">
               {childrenItems.map((childItem) => renderMenuLink(childItem, closeOnClick, true))}
@@ -387,6 +512,9 @@ export default function AppShell({
 
   return (
     <div className={`app-shell${compact ? " compact" : ""}`}>
+      {pendingPath && pendingPath !== pathname ? (
+        <span className="nav-progress" aria-hidden="true" />
+      ) : null}
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
@@ -414,6 +542,7 @@ export default function AppShell({
           }
         >
           <span
+            ref={pillRef}
             className="nav-indicator"
             aria-hidden="true"
           />
@@ -439,10 +568,12 @@ export default function AppShell({
           <Link
             key={item.kode}
             href={item.path}
-            prefetch
+            prefetch={false}
             aria-current={isActive(item) ? "page" : undefined}
             className={`${isActive(item) ? "bottom-item active" : "bottom-item"}`}
             onClick={(event) => handleMenuClick(event, item)}
+            onMouseEnter={() => router.prefetch(item.path)}
+            onFocus={() => router.prefetch(item.path)}
           >
             <MenuIcon name={item.ikon} size={21} />
             <span className="nav-label">{item.labelPendek || item.label}</span>
