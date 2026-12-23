@@ -42,8 +42,14 @@ adanya. Jawaban 401 arahkan ke `/login`.
 
 ## Merasakan kecepatan aslinya
 
-Mode pengembangan `next dev` tidak menjalankan prefetch dan
-mengompilasi rute saat pertama dibuka. Untuk menilai rasa produksi:
+Mode pengembangan `next dev` mengompilasi rute saat pertama dibuka
+(sekitar 1 detik per menu, rute pertama lebih lama), jadi klik pertama
+ke menu yang belum pernah dibuka terasa loading. Shell memanaskan rute
+menu lain satu per satu di latar sesudah login, dan hover menu juga
+mem-prefetch, tetapi sesudah berkas diubah rute terkait dikompilasi
+ulang. Turbopack sudah diuji di proyek ini dan lebih lambat di dalam
+Docker (rute pertama 14,6 detik lawan 8,2 detik webpack), jadi jangan
+dinyalakan. Untuk menilai rasa produksi:
 
 ```bash
 docker compose -f docker-compose.yml up --build -d

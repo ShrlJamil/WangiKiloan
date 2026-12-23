@@ -24,8 +24,12 @@ services:
     environment:
       NODE_ENV: development
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
-      # Perubahan berkas lewat volume kadang tidak terdeteksi watcher.
-      WATCHPACK_POLLING: "true"
+      # Polling watcher memakan CPU terus-menerus dan memperlambat
+      # kompilasi rute dev. Di Linux inotify lewat volume Docker sudah
+      # terdeteksi (terverifikasi HMR jalan tanpa polling). Di Windows
+      # atau macOS bila hot reload tidak jalan, set WATCHPACK_POLLING=true
+      # di .env.
+      WATCHPACK_POLLING: ${WATCHPACK_POLLING:-false}
     volumes:
       - ./frontend:/src
       - frontend-node-modules:/src/node_modules

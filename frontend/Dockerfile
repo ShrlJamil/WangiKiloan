@@ -28,7 +28,7 @@ ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
 COPY --from=build /src/.next/standalone ./
 COPY --from=build /src/.next/static ./.next/static
-COPY --from=build /src/public ./public
+COPY --chown=node:node --from=build /src/public ./public
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 USER node
