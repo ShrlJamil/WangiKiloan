@@ -241,8 +241,10 @@ Ringkasan item ikut tampil di nota.
 ### GET /api/tracking/{token} (Tautan Pelacakan Pelanggan, publik)
 
 Tanpa login, token acak 128 bit dari field `tokenPelacakan` transaksi.
-Jawaban hanya `nomorNota`, `statusTransaksi`, `estimasiSelesai`, tanpa
-nomor telepon, alamat, atau harga.
+Jawaban berisi `namaGerai`, `namaCabang`, `nomorNota`, `statusTransaksi`,
+`tahapProses` bila proses sudah dimulai, `estimasiSelesai`,
+`statusPembayaran`, dan `sisaTagihan`, tanpa nama, nomor telepon, atau
+alamat pelanggan. Halaman publiknya `/lacak/{token}`.
 
 ### POST /api/notifications/whatsapp/prepare (Notifikasi WhatsApp)
 
@@ -497,7 +499,12 @@ fitur paket dan, di P3, izin menu serta batas cabang pegawai.
   `GET /api/inventory/{id}/movements` riwayat mutasi beserta pegawai.
 - `GET /api/reminders` membawa tagihan, status bayar, sisa, dan ringkasan;
   riwayat WhatsApp membawa nama relasi dan filter jenis;
-  `POST /api/notifications/whatsapp/{id}/sent` menandai terkirim.
+  `POST /api/notifications/whatsapp/{id}/sent` menandai terkirim; badan
+  opsional `{"isi": "..."}` menyimpan isi suntingan pegawai ke catatan
+  pesan dan pengingat. `GET /api/deliveries/couriers` daftar kurir aktif
+  (id, nama, jabatan) untuk formulir antar jemput dan transaksi, boleh
+  dibaca peran yang punya menu Antar Jemput atau Transaksi sehingga kasir
+  tidak perlu izin menu Pegawai.
 - `GET /api/reports/analytics` membawa rata-rata, pelanggan baru,
   `deretHarian`, pendapatan per metode, berat item layanan, promo voucher
   dan poin terpakai; ekspor `GET /api/reports/analytics/export?format=pdf|xlsx`.

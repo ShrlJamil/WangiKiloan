@@ -34,6 +34,8 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 	masuk := e.Group("", app.WajibMasuk)
 	masuk.GET("/api/deliveries", func(c echo.Context) error { return daftar(app, c) },
 		app.WajibMenu("antar-jemput", "baca"))
+	masuk.GET("/api/deliveries/couriers", func(c echo.Context) error { return daftarKurir(app, c) },
+		app.WajibMenuAny("baca", "antar-jemput", "transaksi"))
 	masuk.GET("/api/deliveries/:id", func(c echo.Context) error { return detail(app, c) },
 		app.WajibMenu("antar-jemput", "baca"))
 	masuk.PATCH("/api/deliveries/:id", func(c echo.Context) error { return sunting(app, c) },
@@ -43,6 +45,36 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 	masuk.PATCH("/api/transactions/:id/delivery/status", func(c echo.Context) error { return ubahStatus(app, c) },
 		app.WajibMenu("antar-jemput", "ubah"))
 	app.DaftarkanAlamat(e)
+}
+
+// daftarKurir mengembalikan pilihan kurir aktif untuk formulir antar
+// jemput dan transaksi. Kasir tidak punya izin menu Pegawai, jadi daftar
+// ini sengaja hanya membawa id, nama, dan jabatan, bukan data pegawai penuh.
+func daftarKurir(app *core.App, c echo.Context) error {
+	rows, err := app.DB.QueryContext(c.Request().Context(), `
+		SELECT id, nama, COALESCE(jabatan, '')
+		FROM pegawai
+		WHERE status_aktif
+		ORDER BY nama`)
+	if err != nil {
+		return core.TulisGalat(c, err)
+	}
+	defer rows.Close()
+	data := []map[string]any{}
+	for rows.Next() {
+		var id int64
+		var nama, jabatan string
+		if err := rows.Scan(&id, &nama, &jabatan); err != nil {
+			return core.TulisGalat(c, err)
+		}
+		data = append(data, map[string]any{
+			"idPegawai": id, "nama": nama, "jabatan": jabatan, "statusAktif": true,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return core.TulisGalat(c, err)
+	}
+	return c.JSON(http.StatusOK, map[string]any{"data": data})
 }
 
 // jadwal adalah satu baris jadwal antar jemput beserta relasi tampilannya.

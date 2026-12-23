@@ -303,6 +303,17 @@ func tandaiTerkirim(app *core.App, c echo.Context) error {
 	if err != nil {
 		return core.TulisGalat(c, err)
 	}
+	// Isi suntingan pegawai di dialog boleh dikirim supaya catatan
+	// backend sama persis dengan pesan yang benar-benar dibuka di WhatsApp.
+	var req struct {
+		Isi string `json:"isi"`
+	}
+	if c.Request().ContentLength > 0 {
+		if err := core.BindJSON(c, &req); err != nil {
+			return core.TulisGalat(c, err)
+		}
+	}
+	req.Isi = strings.TrimSpace(req.Isi)
 	ctx := c.Request().Context()
 	sekarang := time.Now()
 	err = app.DalamTransaksi(ctx, func(tx *sql.Tx) error {
@@ -322,19 +333,22 @@ func tandaiTerkirim(app *core.App, c echo.Context) error {
 		if status == "TERKIRIM" {
 			return nil
 		}
+		if req.Isi != "" {
+			isi = req.Isi
+		}
 		if _, err := tx.ExecContext(ctx, `
-			UPDATE pesan_whatsapp SET status = 'TERKIRIM', terkirim_pada = $2
-			WHERE id = $1`, id, sekarang); err != nil {
+			UPDATE pesan_whatsapp SET status = 'TERKIRIM', terkirim_pada = $2, isi = $3
+			WHERE id = $1`, id, sekarang, isi); err != nil {
 			return err
 		}
 		if transaksiID.Valid && pelangganID.Valid {
 			res, err := tx.ExecContext(ctx, `
 				UPDATE pengingat_pelanggan
-				SET status_kirim = true, tanggal_kirim = $2
+				SET status_kirim = true, tanggal_kirim = $2, isi_pesan = $3
 				WHERE id = (SELECT id FROM pengingat_pelanggan
 				            WHERE transaksi_id = $1 AND NOT status_kirim
 				            ORDER BY id DESC LIMIT 1)`,
-				transaksiID.Int64, sekarang)
+				transaksiID.Int64, sekarang, isi)
 			if err != nil {
 				return err
 			}
