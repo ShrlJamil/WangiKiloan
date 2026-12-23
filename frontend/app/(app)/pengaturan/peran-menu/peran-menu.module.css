@@ -1,0 +1,270 @@
+.page {
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+}
+
+.toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rolePicker {
+  width: min(300px, 100%);
+}
+
+.rolePicker :global(.dropdown-button) {
+  min-height: 46px;
+}
+
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbarActions :global(.btn:disabled) {
+  background: #e3e3dd;
+  border-color: #d5d5ce;
+  color: #51514a;
+  cursor: not-allowed;
+}
+
+.actionError {
+  padding: 14px 28px 0;
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 9px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 28px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 28px;
+}
+
+.table th {
+  background: #fafaf7;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: #fafaf7;
+}
+
+.menuCell {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.checkHeader,
+.checkCell {
+  width: 110px;
+  text-align: center;
+}
+
+.checkCell :global(.checkbox) {
+  justify-content: center;
+  min-width: 40px;
+  min-height: 34px;
+}
+
+/* Label kolom sudah jadi judul tabel di desktop, label centang hanya
+   tampil saat tabel berubah jadi kartu di mobile. */
+.checkCell :global(.checkbox-label) {
+  display: none;
+}
+
+.confirmText {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Keadaan memuat, kosong, error */
+.stateBlock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 26px 28px;
+}
+
+.stateText {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeletonRow {
+  display: block;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.errorText {
+  color: #8c2b1f;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* Mobile: tiap menu jadi kartu, empat centang CRUD sejajar di bawah nama. */
+@media (max-width: 760px) {
+  .toolbar {
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .rolePicker {
+    width: 100%;
+  }
+
+  .toolbarActions {
+    width: 100%;
+  }
+
+  .toolbarActions :global(.btn) {
+    flex: 1 1 auto;
+  }
+
+  .toolbarActions :global(.btn:disabled) {
+  background: #e3e3dd;
+  border-color: #d5d5ce;
+  color: #51514a;
+  cursor: not-allowed;
+}
+
+.actionError {
+    padding: 12px 14px 0;
+  }
+
+  .tableWrap {
+    overflow: visible;
+    padding: 10px;
+  }
+
+  .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .table tbody tr:hover {
+    background: white;
+  }
+
+  .table th,
+  .table td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .table th:first-child,
+  .table td:first-child {
+    padding-left: 0;
+  }
+
+  .table th:last-child,
+  .table td:last-child {
+    padding-right: 0;
+  }
+
+  .menuCell {
+    grid-column: 1 / -1;
+    padding-bottom: 6px;
+    font-size: 15px;
+  }
+
+  .checkCell {
+    width: auto;
+  }
+
+  .checkCell :global(.checkbox) {
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 8px;
+    background: #fafaf7;
+  }
+
+  .checkCell :global(.checkbox-label) {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .stateBlock {
+    padding: 20px 16px;
+  }
+}

@@ -1,6 +1,5 @@
-import EmptyPage from "../../../../components/EmptyPage";
+import RoleMenuClient from "./_components/RoleMenuClient";
 
-// Page Peran dan Menu siap diisi. Ambil data lewat /api/proxy/... sesuai docs/api.md.
 export default function Page() {
-  return <EmptyPage title="Peran dan Menu" />;
+  return <RoleMenuClient />;
 }
