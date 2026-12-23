@@ -105,7 +105,7 @@ func daftarSaldo(app *core.App, c echo.Context) error {
 			awal, awal+1, awal+2))
 	}
 	rows, err := app.DB.QueryContext(ctx, `
-		SELECT p.id, p.nama, p.nomor_telepon, p.alamat,
+		SELECT p.id, p.nama, p.nomor_telepon, `+core.AlamatUtamaTeksSQL+` AS alamat,
 			COUNT(s.id),
 			COUNT(s.id) FILTER (WHERE s.tanggal_berakhir >= $1::date),
 			COALESCE(SUM(s.sisa_saldo) FILTER (WHERE s.tanggal_berakhir >= $1::date), 0),
@@ -120,7 +120,7 @@ func daftarSaldo(app *core.App, c echo.Context) error {
 		JOIN saldo_pelanggan s ON s.pelanggan_id = p.id
 		JOIN paket_langganan pk ON pk.id = s.paket_langganan_id
 		WHERE `+strings.Join(syarat, " AND ")+`
-		GROUP BY p.id, p.nama, p.nomor_telepon, p.alamat
+		GROUP BY p.id, p.nama, p.nomor_telepon
 		ORDER BY p.nama
 		LIMIT 500`, args...)
 	if err != nil {

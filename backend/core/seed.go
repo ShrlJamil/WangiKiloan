@@ -118,13 +118,23 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 		{"Siti Rahayu", "081200000003", "Jl. Contoh No. 3"},
 	}
 	for _, p := range pelanggan {
-		_, err = tx.ExecContext(ctx, `
-			INSERT INTO pelanggan (nama, nomor_telepon, alamat)
-			VALUES ($1, $2, $3)
-			ON CONFLICT (nama, nomor_telepon) DO UPDATE SET alamat = EXCLUDED.alamat`,
-			p.nama, p.telepon, p.alamat)
+		var pelangganID int64
+		err = tx.QueryRowContext(ctx, `
+			INSERT INTO pelanggan (nama, nomor_telepon)
+			VALUES ($1, $2)
+			ON CONFLICT (nama, nomor_telepon) DO UPDATE SET nama = EXCLUDED.nama
+			RETURNING id`, p.nama, p.telepon).Scan(&pelangganID)
 		if err != nil {
 			return fmt.Errorf("seed pelanggan: %w", err)
+		}
+		if _, err = tx.ExecContext(ctx, `
+			INSERT INTO alamat_pelanggan (pelanggan_id, label, jalan, luar_wilayah, utama, aktif)
+			SELECT $1, 'Rumah', $2, true, true, true
+			WHERE NOT EXISTS (
+				SELECT 1 FROM alamat_pelanggan
+				WHERE pelanggan_id = $1 AND utama AND aktif
+			)`, pelangganID, p.alamat); err != nil {
+			return fmt.Errorf("seed alamat pelanggan: %w", err)
 		}
 	}
 
@@ -455,8 +465,8 @@ func seedDemoTransactions(ctx context.Context, tx *sql.Tx, cfg configloader.Konf
 
 func demoPelangganID(ctx context.Context, tx *sql.Tx, nama, telepon string) (int64, error) {
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO pelanggan (nama, nomor_telepon, alamat)
-		VALUES ($1, $2, '')
+		INSERT INTO pelanggan (nama, nomor_telepon)
+		VALUES ($1, $2)
 		ON CONFLICT (nama, nomor_telepon) DO NOTHING`, nama, telepon); err != nil {
 		return 0, fmt.Errorf("seed demo pelanggan %s: %w", nama, err)
 	}

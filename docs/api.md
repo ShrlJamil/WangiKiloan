@@ -70,12 +70,19 @@ untuk menonaktifkan dan `kataSandi` untuk reset. Username dobel dijawab
 ### GET /api/customers?q=... (Pengelolaan Data Pelanggan)
 
 Cari menurut nama atau nomor telepon. Item: `idPelanggan`, `nama`,
-`nomorTelepon`, `alamat`, `catatan`, `tanggalDaftar`.
+`nomorTelepon`, `alamat`, `catatan`, `tanggalDaftar`, `alamatUtama`, dan
+`alamatUtamaDetail`. Field `alamat` dan `alamatUtama` diturunkan dari baris
+alamat utama aktif di `alamat_pelanggan`, bukan kolom tersendiri di
+`pelanggan`.
 
 ### POST /api/customers
 
 `{"nama": "Budi Santoso", "nomorTelepon": "081200000001", "alamat": "Jl. Contoh No. 1", "catatan": ""}`.
-Kombinasi nama dan nomor telepon yang sudah terdaftar dijawab `422`.
+Field `alamat` teks bebas disimpan sebagai satu baris alamat utama di
+`alamat_pelanggan`. Bila Antar Jemput aktif, formulir memakai
+`alamatUtama: {"label": "Rumah", "jalan": "alamat lengkap jalan nomor kampung RT RW patokan", "kodePos": "46115", "desaKode": "...", "luarWilayah": false}`. Alamat lengkap pelanggan satu teks di `jalan`, field kampung RT RW patokan lama dikosongkan frontend.
+yang disimpan ke baris alamat utama yang sama. Kombinasi nama dan nomor
+telepon yang sudah terdaftar dijawab `422`.
 
 ### PATCH /api/customers/{id}
 
@@ -439,7 +446,7 @@ menu daun biasa dengan `indukKode` menunjuk induknya dan izin CRUD sendiri.
 ### Wilayah dan alamat pelanggan
 
 - `GET /api/wilayah?induk=32.78` anak satu tingkat, tanpa induk berarti
-  kabupaten/kota provinsi terkunci. Respons membawa `provinsiKode`.
+  kabupaten/kota provinsi terkunci. Respons membawa `provinsiKode` dan `provinsiNama`.
 - `GET /api/wilayah/cari?q=cihideung` cari kecamatan dan desa dalam
   provinsi terkunci, minimal 3 huruf, maksimal 20.
 - CRUD `/api/customers/:id/addresses` hanya hidup bila Antar Jemput aktif.
@@ -471,7 +478,8 @@ fitur paket dan, di P3, izin menu serta batas cabang pegawai.
   `totalItem`, `prosesPengerjaan`, dan `ringkasanStatus`; filter
   `cabangId`, `statusPembayaran`, `tanggalPengambilan`, pencarian `q`
   mencakup nomor telepon.
-- `GET /api/customers` membawa `alamatUtama`, `namaPaketAktif`,
+- `GET /api/customers` membawa `alamatUtama`, `alamatUtamaDetail`,
+  `namaPaketAktif`,
   `sisaSaldo`, `sisaKuotaKg`, `saldoPoin`, dan `jumlahPesanan`.
 - `GET /api/reports/daily?tanggal=&cabangId=` membawa `totalItem`,
   `namaCabang`, `totalPiutang`, `piutangDp`, `piutangBelumDibayar`,

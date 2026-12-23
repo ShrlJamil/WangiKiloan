@@ -59,6 +59,27 @@ func (a *App) TeksAlamat(ctx context.Context, al Alamat) string {
 	return strings.Join(bagian, ", ")
 }
 
+// AlamatUtamaTeksSQL menurunkan teks alamat pelanggan dari baris alamat
+// utama aktif. Alias pelanggan pada query pemanggil harus p.
+const AlamatUtamaTeksSQL = `COALESCE((
+    SELECT concat_ws(', ',
+        NULLIF(ap.jalan, ''),
+        CASE WHEN COALESCE(ap.kampung, '') <> '' THEN 'Kampung ' || ap.kampung END,
+        CASE WHEN COALESCE(ap.rt, '') <> '' OR COALESCE(ap.rw, '') <> ''
+            THEN 'RT ' || ap.rt || '/RW ' || ap.rw END,
+        w1.nama, w2.nama, w3.nama, w4.nama,
+        NULLIF(ap.kode_pos, ''),
+        CASE WHEN COALESCE(ap.patokan, '') <> '' THEN 'Patokan: ' || ap.patokan END)
+    FROM alamat_pelanggan ap
+    LEFT JOIN wilayah w1 ON w1.kode = ap.desa_kode
+    LEFT JOIN wilayah w2 ON w2.kode = w1.kode_induk
+    LEFT JOIN wilayah w3 ON w3.kode = w2.kode_induk
+    LEFT JOIN wilayah w4 ON w4.kode = w3.kode_induk
+    WHERE ap.pelanggan_id = p.id AND ap.aktif
+    ORDER BY ap.utama DESC, ap.diperbarui_pada DESC, ap.id DESC
+    LIMIT 1
+), '')`
+
 const kolomAlamat = `id,pelanggan_id,label,jalan,kampung,rt,rw,patokan,kode_pos,desa_kode,luar_wilayah,tautan_peta,utama,aktif`
 
 func scanAlamat(scan func(...any) error) (Alamat, error) {

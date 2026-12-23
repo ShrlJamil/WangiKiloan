@@ -77,7 +77,7 @@ func daftarSemua(app *core.App, c echo.Context) error {
 		punyaPoinArg = *punyaPoin
 	}
 	rows, err := app.DB.QueryContext(c.Request().Context(), `
-		SELECT p.id, p.nama, p.nomor_telepon, p.alamat, p.tanggal_daftar,
+		SELECT p.id, p.nama, p.nomor_telepon, `+core.AlamatUtamaTeksSQL+` AS alamat, p.tanggal_daftar,
 		       COALESCE(SUM(CASE WHEN pl.jenis = 'PEROLEHAN' THEN pl.jumlah_poin ELSE 0 END), 0) AS total_perolehan,
 		       COALESCE(SUM(CASE WHEN pl.jenis = 'PENUKARAN' THEN pl.jumlah_poin ELSE 0 END), 0) AS total_penukaran,
 		       COALESCE(SUM(CASE WHEN pl.jenis = 'PEROLEHAN' THEN pl.jumlah_poin
@@ -87,7 +87,7 @@ func daftarSemua(app *core.App, c echo.Context) error {
 		FROM pelanggan p
 		LEFT JOIN poin_loyalitas pl ON pl.pelanggan_id = p.id
 		WHERE ($1 = '%%' OR p.nama ILIKE $1 OR p.nomor_telepon ILIKE $1)
-		GROUP BY p.id, p.nama, p.nomor_telepon, p.alamat, p.tanggal_daftar
+		GROUP BY p.id, p.nama, p.nomor_telepon, p.tanggal_daftar
 		HAVING ($2::boolean IS NULL
 		        OR ($2 AND COALESCE(SUM(CASE WHEN pl.jenis = 'PEROLEHAN' THEN pl.jumlah_poin
 		                                     WHEN pl.jenis = 'PENUKARAN' THEN -pl.jumlah_poin ELSE 0 END), 0) > 0)

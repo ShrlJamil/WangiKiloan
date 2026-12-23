@@ -628,7 +628,10 @@ func (a *App) daftarWilayah(c echo.Context) error {
 	if err != nil {
 		return TulisGalat(c, err)
 	}
-	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": a.ProvinsiTerkunci(ctx), "induk": induk, "data": data})
+	provinsiKode := a.ProvinsiTerkunci(ctx)
+	var provinsiNama string
+	_ = a.DB.QueryRowContext(ctx, `SELECT nama FROM wilayah WHERE kode=$1`, provinsiKode).Scan(&provinsiNama)
+	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": provinsiKode, "provinsiNama": provinsiNama, "induk": induk, "data": data})
 }
 func (a *App) cariWilayah(c echo.Context) error {
 	q := strings.TrimSpace(c.QueryParam("q"))
@@ -647,7 +650,9 @@ func (a *App) cariWilayah(c echo.Context) error {
 	if err != nil {
 		return TulisGalat(c, err)
 	}
-	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": prov, "data": data})
+	var provinsiNama string
+	_ = a.DB.QueryRowContext(c.Request().Context(), `SELECT nama FROM wilayah WHERE kode=$1`, prov).Scan(&provinsiNama)
+	return c.JSON(http.StatusOK, map[string]any{"provinsiKode": prov, "provinsiNama": provinsiNama, "data": data})
 }
 
 // ValidasiDesa memastikan desa ada dan rantainya sampai provinsi terkunci.

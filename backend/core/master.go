@@ -1,9 +1,13 @@
 package core
 
 import (
+	"context"
+	"database/sql"
 	"net/http"
 	"strings"
 	"time"
+
+	configloader "wangikiloan/backend/config-loader"
 
 	"github.com/labstack/echo/v4"
 )
@@ -43,22 +47,49 @@ type pelanggan struct {
 	SisaKuotaKg    float64
 	SaldoPoin      int64
 	JumlahPesanan  int64
+	AlamatDetailID int64
+	AlamatLabel    string
+	AlamatJalan    string
+	AlamatKampung  string
+	AlamatRT       string
+	AlamatRW       string
+	AlamatPatokan  string
+	AlamatKodePos  string
+	AlamatDesaKode sql.NullString
+	AlamatLuar     bool
+	AlamatPeta     string
 }
 
 func (p pelanggan) json() map[string]any {
+	var alamatDetail any
+	if p.AlamatDetailID != 0 {
+		var desa any
+		if p.AlamatDesaKode.Valid {
+			desa = p.AlamatDesaKode.String
+		}
+		alamatDetail = map[string]any{
+			"idAlamat": p.AlamatDetailID, "label": p.AlamatLabel,
+			"jalan": p.AlamatJalan, "kampung": p.AlamatKampung,
+			"rt": p.AlamatRT, "rw": p.AlamatRW, "patokan": p.AlamatPatokan,
+			"kodePos": p.AlamatKodePos, "desaKode": desa,
+			"luarWilayah": p.AlamatLuar, "tautanPeta": p.AlamatPeta,
+			"utama": true, "aktif": true, "teksLengkap": p.AlamatUtama,
+		}
+	}
 	return map[string]any{
-		"idPelanggan":    p.ID,
-		"nama":           p.Nama,
-		"nomorTelepon":   p.NomorTelepon,
-		"alamat":         p.Alamat,
-		"catatan":        p.Catatan,
-		"tanggalDaftar":  p.TanggalDaftar.In(WIB).Format("2006-01-02"),
-		"alamatUtama":    p.AlamatUtama,
-		"namaPaketAktif": p.NamaPaketAktif,
-		"sisaSaldo":      p.SisaSaldo,
-		"sisaKuotaKg":    p.SisaKuotaKg,
-		"saldoPoin":      p.SaldoPoin,
-		"jumlahPesanan":  p.JumlahPesanan,
+		"idPelanggan":       p.ID,
+		"nama":              p.Nama,
+		"nomorTelepon":      p.NomorTelepon,
+		"alamat":            p.Alamat,
+		"catatan":           p.Catatan,
+		"tanggalDaftar":     p.TanggalDaftar.In(WIB).Format("2006-01-02"),
+		"alamatUtama":       p.AlamatUtama,
+		"alamatUtamaDetail": alamatDetail,
+		"namaPaketAktif":    p.NamaPaketAktif,
+		"sisaSaldo":         p.SisaSaldo,
+		"sisaKuotaKg":       p.SisaKuotaKg,
+		"saldoPoin":         p.SaldoPoin,
+		"jumlahPesanan":     p.JumlahPesanan,
 	}
 }
 
@@ -69,7 +100,7 @@ func (p pelanggan) json() map[string]any {
 // saldo poin, dan jumlah pesanan selain yang dibatalkan. Saldo aktif
 // adalah saldo yang tanggal berakhirnya belum lewat menurut WIB.
 const kolomPelanggan = `
-	p.id, p.nama, p.nomor_telepon, p.alamat, p.catatan, p.tanggal_daftar,
+	p.id, p.nama, p.nomor_telepon,
 	COALESCE(NULLIF(concat_ws(', ',
 		NULLIF(ap.jalan, ''),
 		CASE WHEN COALESCE(ap.kampung, '') <> '' THEN 'Kampung ' || ap.kampung END,
@@ -78,7 +109,17 @@ const kolomPelanggan = `
 		w1.nama, w2.nama, w3.nama, w4.nama,
 		NULLIF(ap.kode_pos, ''),
 		CASE WHEN COALESCE(ap.patokan, '') <> '' THEN 'Patokan: ' || ap.patokan END
-	), ''), p.alamat),
+	), ''), ''),
+	p.catatan, p.tanggal_daftar,
+	COALESCE(NULLIF(concat_ws(', ',
+		NULLIF(ap.jalan, ''),
+		CASE WHEN COALESCE(ap.kampung, '') <> '' THEN 'Kampung ' || ap.kampung END,
+		CASE WHEN COALESCE(ap.rt, '') <> '' OR COALESCE(ap.rw, '') <> ''
+			THEN 'RT ' || ap.rt || '/RW ' || ap.rw END,
+		w1.nama, w2.nama, w3.nama, w4.nama,
+		NULLIF(ap.kode_pos, ''),
+		CASE WHEN COALESCE(ap.patokan, '') <> '' THEN 'Patokan: ' || ap.patokan END
+	), ''), ''),
 	COALESCE((SELECT pk.nama_paket
 		FROM saldo_pelanggan s JOIN paket_langganan pk ON pk.id = s.paket_langganan_id
 		WHERE s.pelanggan_id = p.id
@@ -93,7 +134,11 @@ const kolomPelanggan = `
 	COALESCE((SELECT SUM(CASE WHEN jenis = 'PEROLEHAN' THEN jumlah_poin ELSE -jumlah_poin END)
 		FROM poin_loyalitas WHERE pelanggan_id = p.id), 0),
 	(SELECT COUNT(*) FROM transaksi
-		WHERE pelanggan_id = p.id AND status_transaksi <> 'DIBATALKAN')`
+		WHERE pelanggan_id = p.id AND status_transaksi <> 'DIBATALKAN'),
+	COALESCE(ap.id, 0), COALESCE(ap.label, ''), COALESCE(ap.jalan, ''),
+	COALESCE(ap.kampung, ''), COALESCE(ap.rt, ''), COALESCE(ap.rw, ''),
+	COALESCE(ap.patokan, ''), COALESCE(ap.kode_pos, ''), ap.desa_kode,
+	COALESCE(ap.luar_wilayah, false), COALESCE(ap.tautan_peta, '')`
 
 const dariPelanggan = `
 	FROM pelanggan p
@@ -111,7 +156,10 @@ func pindaiPelanggan(scan func(...any) error) (pelanggan, error) {
 	var p pelanggan
 	err := scan(&p.ID, &p.Nama, &p.NomorTelepon, &p.Alamat, &p.Catatan,
 		&p.TanggalDaftar, &p.AlamatUtama, &p.NamaPaketAktif, &p.SisaSaldo,
-		&p.SisaKuotaKg, &p.SaldoPoin, &p.JumlahPesanan)
+		&p.SisaKuotaKg, &p.SaldoPoin, &p.JumlahPesanan, &p.AlamatDetailID,
+		&p.AlamatLabel, &p.AlamatJalan, &p.AlamatKampung, &p.AlamatRT,
+		&p.AlamatRW, &p.AlamatPatokan, &p.AlamatKodePos, &p.AlamatDesaKode,
+		&p.AlamatLuar, &p.AlamatPeta)
 	return p, err
 }
 
@@ -148,10 +196,83 @@ func (a *App) daftarPelanggan(c echo.Context) error {
 }
 
 type permintaanPelanggan struct {
-	Nama         *string `json:"nama"`
-	NomorTelepon *string `json:"nomorTelepon"`
-	Alamat       *string `json:"alamat"`
-	Catatan      *string `json:"catatan"`
+	Nama         *string           `json:"nama"`
+	NomorTelepon *string           `json:"nomorTelepon"`
+	Alamat       *string           `json:"alamat"`
+	AlamatUtama  *permintaanAlamat `json:"alamatUtama"`
+	Catatan      *string           `json:"catatan"`
+}
+
+// simpanAlamatUtamaPelanggan menulis alamat formulir pelanggan ke satu baris
+// alamat utama alamat_pelanggan. Bentuk alamatUtama adalah alamat
+// terstruktur, bentuk alamat adalah teks bebas satu baris.
+func (a *App) simpanAlamatUtamaPelanggan(ctx context.Context, tx *sql.Tx, pelangganID int64, req permintaanPelanggan) error {
+	if req.Alamat == nil && req.AlamatUtama == nil {
+		return nil
+	}
+	label, jalan, kampung, rt, rw, patokan, kodePos, tautanPeta := "Rumah", "", "", "", "", "", "", ""
+	desa := ""
+	luar := true
+	if req.AlamatUtama != nil {
+		r := req.AlamatUtama
+		label = teksPtr(r.Label, "Rumah")
+		if label == "" {
+			label = "Rumah"
+		}
+		jalan, kampung, rt, rw = teksPtr(r.Jalan, ""), teksPtr(r.Kampung, ""), teksPtr(r.RT, ""), teksPtr(r.RW, "")
+		patokan, kodePos, tautanPeta = teksPtr(r.Patokan, ""), teksPtr(r.KodePos, ""), teksPtr(r.TautanPeta, "")
+		desa = teksPtr(r.DesaKode, "")
+		luar = r.LuarWilayah != nil && *r.LuarWilayah
+		if desa != "" {
+			luar = false
+		} else if jalan == "" && kampung == "" && rt == "" && rw == "" && patokan == "" && kodePos == "" && tautanPeta == "" {
+			_, err := tx.ExecContext(ctx, `UPDATE alamat_pelanggan SET utama=false, aktif=false, diperbarui_pada=now() WHERE pelanggan_id=$1 AND utama AND aktif`, pelangganID)
+			return err
+		} else if a.Config.Aktif(configloader.FiturAntarJemput) && !luar {
+			return Validasi("desaKode wajib dipilih, atau tandai luarWilayah untuk alamat bebas")
+		} else {
+			luar = true
+		}
+	} else {
+		jalan = strings.TrimSpace(*req.Alamat)
+		if jalan == "" {
+			_, err := tx.ExecContext(ctx, `UPDATE alamat_pelanggan SET utama=false, aktif=false, diperbarui_pada=now() WHERE pelanggan_id=$1 AND utama AND aktif`, pelangganID)
+			return err
+		}
+	}
+	var desaAny any
+	if desa != "" {
+		desaAny = desa
+	}
+	var alamatID int64
+	err := tx.QueryRowContext(ctx, `SELECT id FROM alamat_pelanggan WHERE pelanggan_id=$1 AND utama AND aktif ORDER BY id LIMIT 1 FOR UPDATE`, pelangganID).Scan(&alamatID)
+	if err == nil {
+		_, err = tx.ExecContext(ctx, `UPDATE alamat_pelanggan SET label=$2, jalan=$3, kampung=$4, rt=$5, rw=$6,
+			patokan=$7, kode_pos=$8, desa_kode=$9, luar_wilayah=$10, tautan_peta=$11,
+			utama=true, aktif=true, diperbarui_pada=now() WHERE id=$1`,
+			alamatID, label, jalan, kampung, rt, rw, patokan, kodePos, desaAny, luar, tautanPeta)
+		return err
+	}
+	if err != sql.ErrNoRows {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE alamat_pelanggan SET utama=false WHERE pelanggan_id=$1`, pelangganID); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO alamat_pelanggan
+		(pelanggan_id,label,jalan,kampung,rt,rw,patokan,kode_pos,desa_kode,luar_wilayah,tautan_peta,utama,aktif)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true,true)`,
+		pelangganID, label, jalan, kampung, rt, rw, patokan, kodePos, desaAny, luar, tautanPeta)
+	return err
+}
+
+func (a *App) validasiAlamatUtamaPelanggan(ctx context.Context, req permintaanPelanggan) error {
+	if req.AlamatUtama != nil {
+		if desa := teksPtr(req.AlamatUtama.DesaKode, ""); desa != "" {
+			return a.ValidasiDesa(ctx, desa)
+		}
+	}
+	return nil
 }
 
 func (a *App) buatPelanggan(c echo.Context) error {
@@ -163,27 +284,32 @@ func (a *App) buatPelanggan(c echo.Context) error {
 		req.NomorTelepon == nil || strings.TrimSpace(*req.NomorTelepon) == "" {
 		return TulisGalat(c, Validasi("nama dan nomor telepon pelanggan wajib diisi"))
 	}
-	alamat, catatan := "", ""
-	if req.Alamat != nil {
-		alamat = *req.Alamat
+	ctx := c.Request().Context()
+	if err := a.validasiAlamatUtamaPelanggan(ctx, req); err != nil {
+		return TulisGalat(c, err)
 	}
+	catatan := ""
 	if req.Catatan != nil {
 		catatan = *req.Catatan
 	}
-	var p pelanggan
-	err := a.DB.QueryRowContext(c.Request().Context(), `
-		INSERT INTO pelanggan (nama, nomor_telepon, alamat, catatan)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, nama, nomor_telepon, alamat, catatan, tanggal_daftar`,
-		strings.TrimSpace(*req.Nama), strings.TrimSpace(*req.NomorTelepon), alamat, catatan).
-		Scan(&p.ID, &p.Nama, &p.NomorTelepon, &p.Alamat, &p.Catatan, &p.TanggalDaftar)
+	var pelangganID int64
+	err := a.DalamTransaksi(ctx, func(tx *sql.Tx) error {
+		err := tx.QueryRowContext(ctx, `
+			INSERT INTO pelanggan (nama, nomor_telepon, catatan)
+			VALUES ($1, $2, $3) RETURNING id`,
+			strings.TrimSpace(*req.Nama), strings.TrimSpace(*req.NomorTelepon), catatan).Scan(&pelangganID)
+		if err != nil {
+			return err
+		}
+		return a.simpanAlamatUtamaPelanggan(ctx, tx, pelangganID, req)
+	})
 	if err != nil {
 		if strings.Contains(err.Error(), "pelanggan_nama_nomor_telepon_key") {
 			return TulisGalat(c, Validasi("pelanggan dengan nama dan nomor telepon tersebut sudah terdaftar"))
 		}
 		return TulisGalat(c, err)
 	}
-	p, err = a.ambilPelanggan(c, p.ID)
+	p, err := a.ambilPelanggan(c, pelangganID)
 	if err != nil {
 		return TulisGalat(c, err)
 	}
@@ -199,24 +325,34 @@ func (a *App) ubahPelanggan(c echo.Context) error {
 	if err := BindJSON(c, &req); err != nil {
 		return TulisGalat(c, err)
 	}
-	var p pelanggan
-	err = a.DB.QueryRowContext(c.Request().Context(), `
-		UPDATE pelanggan SET
-			nama = COALESCE($2, nama),
-			nomor_telepon = COALESCE($3, nomor_telepon),
-			alamat = COALESCE($4, alamat),
-			catatan = COALESCE($5, catatan)
-		WHERE id = $1
-		RETURNING id, nama, nomor_telepon, alamat, catatan, tanggal_daftar`,
-		id, req.Nama, req.NomorTelepon, req.Alamat, req.Catatan).
-		Scan(&p.ID, &p.Nama, &p.NomorTelepon, &p.Alamat, &p.Catatan, &p.TanggalDaftar)
+	ctx := c.Request().Context()
+	if err := a.validasiAlamatUtamaPelanggan(ctx, req); err != nil {
+		return TulisGalat(c, err)
+	}
+	err = a.DalamTransaksi(ctx, func(tx *sql.Tx) error {
+		var adaID int64
+		err := tx.QueryRowContext(ctx, `
+			UPDATE pelanggan SET
+				nama = COALESCE($2, nama),
+				nomor_telepon = COALESCE($3, nomor_telepon),
+				catatan = COALESCE($4, catatan)
+			WHERE id = $1 RETURNING id`,
+			id, req.Nama, req.NomorTelepon, req.Catatan).Scan(&adaID)
+		if err == sql.ErrNoRows {
+			return TidakDitemukan("pelanggan")
+		}
+		if err != nil {
+			return err
+		}
+		return a.simpanAlamatUtamaPelanggan(ctx, tx, id, req)
+	})
 	if err != nil {
 		if strings.Contains(err.Error(), "pelanggan_nama_nomor_telepon_key") {
 			return TulisGalat(c, Validasi("pelanggan dengan nama dan nomor telepon tersebut sudah terdaftar"))
 		}
 		return TulisGalat(c, err)
 	}
-	p, err = a.ambilPelanggan(c, p.ID)
+	p, err := a.ambilPelanggan(c, id)
 	if err != nil {
 		return TulisGalat(c, err)
 	}

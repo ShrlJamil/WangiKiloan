@@ -74,9 +74,12 @@ ambil dataset EMSIFA v2 (jangan campur v1), saring kode berawalan provinsi
 terkunci, tulis ulang berkas itu dengan bentuk yang sama. Provinsi terkunci
 diturunkan dari alamat cabang pusat, demo Kota Tasikmalaya. Dropdown berhenti
 di desa/kelurahan, kampung, RT, RW, jalan, patokan teks bebas.
-`alamat_pelanggan` milik modul antar jemput, jadwal menyimpan snapshot asal
-cabang dan tujuan pelanggan beserta kode desanya. Cabang membawa alamat
-terstruktur yang sama.
+`alamat_pelanggan` adalah single source of truth alamat pelanggan untuk
+semua paket, jadwal menyimpan snapshot asal cabang dan tujuan pelanggan
+beserta kode desanya. Migrasi 00008 memindahkan `pelanggan.alamat` lama ke
+baris alamat utama lalu menghapus kolom itu, jadi alamat daftar dan detail
+selalu diturunkan dari alamat utama aktif. Cabang membawa alamat terstruktur
+yang sama.
 
 `riwayat_status_transaksi`, `pesan_whatsapp`, dan `lampiran` bertipe jelas
 (pembayaran atau item pakaian, bukan polimorfik bebas) melengkapi pembekuan
