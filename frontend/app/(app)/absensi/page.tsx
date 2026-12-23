@@ -1,5 +1,5 @@
-import AbsensiClient from "./_components/AbsensiClient";
+import AttendanceClient from "./_components/AttendanceClient";
 
 export default function Page() {
-  return <AbsensiClient />;
+  return <AttendanceClient />;
 }

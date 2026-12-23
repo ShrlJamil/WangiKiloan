@@ -17,6 +17,8 @@ import type {
   Profile,
 } from "./types";
 import styles from "../pegawai.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "pegawai";
 const DATA_ERROR_FALLBACK = "Data pegawai belum bisa dimuat. Coba lagi.";
@@ -119,15 +121,15 @@ export default function EmployeeClient() {
 
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/auth/me", {
+          cachedSessionFetch("/api/proxy/auth/me", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -242,7 +244,7 @@ export default function EmployeeClient() {
     let cancelled = false;
     async function loadBranches() {
       try {
-        const response = await fetch("/api/proxy/branches", {
+        const response = await cachedSessionFetch("/api/proxy/branches", {
           cache: "no-store",
         });
         if (response.status === 401) {
@@ -365,6 +367,7 @@ export default function EmployeeClient() {
       return true;
     });
   }, [employees, search, peranFilter, cabangFilter, statusFilter]);
+  const employeePage = usePagination(filteredEmployees, 10, `${search}|${peranFilter}|${cabangFilter}|${statusFilter}`);
 
   async function toggleStatus(employee: Employee) {
     setBusyId(employee.idPegawai);
@@ -553,6 +556,7 @@ export default function EmployeeClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Daftar pegawai">
                   <thead>
@@ -568,7 +572,7 @@ export default function EmployeeClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredEmployees.map((employee) => (
+                    {employeePage.pageItems.map((employee) => (
                       <tr key={employee.idPegawai}>
                         <td className={styles.nameCell}>{employee.nama}</td>
                         <td data-label="Username" className={styles.cell}>
@@ -616,6 +620,8 @@ export default function EmployeeClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={employeePage.page} totalPages={employeePage.totalPages} total={employeePage.total} start={employeePage.start} end={employeePage.end} onPageChange={employeePage.setPage} />
+              </>
             )}
           </section>
         </>

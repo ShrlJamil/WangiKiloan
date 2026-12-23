@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import Dropdown from "../../../../components/Dropdown";
-import BahanFormDialog from "./BahanFormDialog";
-import MutasiDialog from "./MutasiDialog";
+import MaterialFormDialog from "./MaterialFormDialog";
+import StockMovementDialog from "./StockMovementDialog";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import {
   formatJumlah,
@@ -26,6 +26,8 @@ import type {
   StockMovement,
 } from "./types";
 import styles from "../stok.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "stok-bahan";
 const FEATURE_KEY = "stokBahan";
@@ -70,7 +72,7 @@ function KpiSkeleton() {
   );
 }
 
-export default function StokClient() {
+export default function InventoryClient() {
   const router = useRouter();
   const [status, setStatus] = useState<PageStatus>("loading");
   const [statusMessage, setStatusMessage] = useState("");
@@ -84,7 +86,6 @@ export default function StokClient() {
   const [movementsError, setMovementsError] = useState("");
   const [search, setSearch] = useState("");
   const [keadaan, setKeadaan] = useState("SEMUA");
-  const [showAllHistory, setShowAllHistory] = useState(false);
   const [bahanForm, setBahanForm] = useState<{ bahan: InventoryItem | null } | null>(
     null,
   );
@@ -124,11 +125,11 @@ export default function StokClient() {
 
       try {
         const [menuResponse, configResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -275,7 +276,8 @@ export default function StokClient() {
     });
   }, [inventory, search, keadaan]);
 
-  const visibleMovements = showAllHistory ? movements : movements.slice(0, 10);
+  const movementPage = usePagination(movements, 10, "");
+  const inventoryPage = usePagination(filteredInventory, 10, `${search}|${keadaan}`);
 
   function bahanActions(item: InventoryItem): RowAction[] {
     if (!canUpdate) return [];
@@ -439,6 +441,7 @@ export default function StokClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap} aria-busy={inventoryLoading}>
                 <table className={styles.table} aria-label="Daftar bahan">
                   <thead>
@@ -453,7 +456,7 @@ export default function StokClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredInventory.map((item) => (
+                    {inventoryPage.pageItems.map((item) => (
                       <tr key={item.idBahan}>
                         <td className={styles.nameCell}>
                           {item.namaBahan}
@@ -493,6 +496,8 @@ export default function StokClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={inventoryPage.page} totalPages={inventoryPage.totalPages} total={inventoryPage.total} start={inventoryPage.start} end={inventoryPage.end} onPageChange={inventoryPage.setPage} />
+              </>
             )}
           </section>
 
@@ -537,7 +542,7 @@ export default function StokClient() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleMovements.map((item) => (
+                      {movementPage.pageItems.map((item) => (
                         <tr key={item.idMutasi}>
                           <td data-label="Waktu" className={styles.cell}>
                             {formatWaktu(item.dibuatPada)}
@@ -565,17 +570,7 @@ export default function StokClient() {
                     </tbody>
                   </table>
                 </div>
-                {movements.length > 10 ? (
-                  <button
-                    type="button"
-                    className={styles.showMoreButton}
-                    onClick={() => setShowAllHistory((value) => !value)}
-                  >
-                    {showAllHistory
-                      ? "Tampilkan lebih sedikit"
-                      : `Tampilkan semua (${movements.length})`}
-                  </button>
-                ) : null}
+              <Pagination page={movementPage.page} totalPages={movementPage.totalPages} total={movementPage.total} start={movementPage.start} end={movementPage.end} onPageChange={movementPage.setPage} />
               </>
             )}
           </section>
@@ -594,7 +589,7 @@ export default function StokClient() {
       ) : null}
 
       {bahanForm ? (
-        <BahanFormDialog
+        <MaterialFormDialog
           bahan={bahanForm.bahan}
           satuanOptions={satuanOptions}
           onClose={() => setBahanForm(null)}
@@ -604,7 +599,7 @@ export default function StokClient() {
       ) : null}
 
       {mutasiTarget ? (
-        <MutasiDialog
+        <StockMovementDialog
           bahan={mutasiTarget.bahan}
           jenis={mutasiTarget.jenis}
           onClose={() => setMutasiTarget(null)}

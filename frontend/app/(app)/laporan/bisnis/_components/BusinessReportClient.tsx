@@ -22,6 +22,8 @@ import type {
   MenuItem,
 } from "./types";
 import styles from "../laporan-bisnis.module.css";
+import Pagination, { usePagination } from "../../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../../lib/session-cache";
 
 const MENU_CODE = "laporan-lanjutan";
 const FEATURE_KEY = "laporanBisnisLanjutan";
@@ -74,6 +76,8 @@ function layananJumlah(layanan: AnalyticsService): string {
 }
 
 function ReportContent({ report }: { report: AnalyticsResponse }) {
+  const servicePage = usePagination(report.layananTerlaris, 10, `${report.dari}|${report.sampai}`);
+  const promoUsePage = usePagination(report.promoTerpakai, 10, `${report.dari}|${report.sampai}`);
   const daily = report.deretHarian ?? report.pendapatanPerHari ?? [];
   const metode = [...(report.perMetodePembayaran ?? report.metodePembayaran ?? [])].sort(
     (a, b) => b.jumlahTransaksi - a.jumlahTransaksi,
@@ -204,6 +208,7 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
               Belum ada layanan pada rentang ini.
             </p>
           ) : (
+            <>
             <div className={styles.tableWrap}>
               <table className={styles.table} aria-label="Layanan terlaris">
                 <thead>
@@ -215,7 +220,7 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {report.layananTerlaris.map((layanan) => (
+                  {servicePage.pageItems.map((layanan) => (
                     <tr key={layanan.namaLayanan}>
                       <td data-label="Layanan" className={styles.strongCell}>
                         {layanan.namaLayanan}
@@ -237,6 +242,8 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
                 </tbody>
               </table>
             </div>
+              <Pagination page={servicePage.page} totalPages={servicePage.totalPages} total={servicePage.total} start={servicePage.start} end={servicePage.end} onPageChange={servicePage.setPage} />
+            </>
           )}
         </section>
 
@@ -247,6 +254,7 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
               Belum ada promo atau voucher terpakai.
             </p>
           ) : (
+            <>
             <div className={styles.tableWrap}>
               <table
                 className={styles.table}
@@ -260,7 +268,7 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {report.promoTerpakai.map((promo) => (
+                  {promoUsePage.pageItems.map((promo) => (
                     <tr key={promo.namaPromo}>
                       <td data-label="Kode atau Promo" className={styles.strongCell}>
                         {promo.namaPromo}
@@ -282,6 +290,8 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
                 </tbody>
               </table>
             </div>
+              <Pagination page={promoUsePage.page} totalPages={promoUsePage.totalPages} total={promoUsePage.total} start={promoUsePage.start} end={promoUsePage.end} onPageChange={promoUsePage.setPage} />
+            </>
           )}
           <div className={styles.promoSummary}>
             <span>{voucherTerpakai.toLocaleString("id-ID")} voucher</span>
@@ -354,9 +364,9 @@ export default function BusinessReportClient() {
       setAccessError("");
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
         ]);
         if (
           menuResponse.status === 401 ||
@@ -419,7 +429,7 @@ export default function BusinessReportClient() {
 
   const loadBranches = useCallback(async () => {
     try {
-      const response = await fetch("/api/proxy/branches", { cache: "no-store" });
+      const response = await cachedSessionFetch("/api/proxy/branches", { cache: "no-store" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -489,7 +499,7 @@ export default function BusinessReportClient() {
   const branchOptions = useMemo(
     () => [
       { value: "", label: "Semua Cabang" },
-      ...branches.map((branch) => ({
+      ...branches.filter((branch) => branch.statusAktif !== false).map((branch) => ({
         value: String(branch.idCabang),
         label: branch.namaCabang,
       })),

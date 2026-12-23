@@ -15,6 +15,7 @@ import type {
   Profile,
 } from "./types";
 import styles from "../cabang.module.css";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "cabang";
 const FEATURE_KEY = "banyakCabang";
@@ -39,7 +40,7 @@ function CardSkeleton() {
   );
 }
 
-export default function CabangClient() {
+export default function BranchClient() {
   const router = useRouter();
   const [status, setStatus] = useState<PageStatus>("loading");
   const [statusMessage, setStatusMessage] = useState("");
@@ -80,15 +81,15 @@ export default function CabangClient() {
 
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/auth/me", {
+          cachedSessionFetch("/api/proxy/auth/me", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -314,13 +315,15 @@ export default function CabangClient() {
                       Sunting
                     </button>
                   ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => jadikanAktif(branch)}
-                  >
-                    Jadikan Cabang Aktif
-                  </button>
+                  {branch.statusAktif ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => jadikanAktif(branch)}
+                    >
+                      Jadikan Cabang Aktif
+                    </button>
+                  ) : null}
                 </div>
               </article>
             );

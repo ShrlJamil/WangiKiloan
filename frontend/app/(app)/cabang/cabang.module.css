@@ -335,3 +335,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .branchGrid { gap: 10px; }
+  .branchCard { padding: 15px; }
+  .branchName { font-size: 17px; overflow-wrap: anywhere; }
+  .branchMeta { gap: 7px 14px; font-size: 13.5px; }
+  .branchActions { gap: 8px; }
+  .branchActions button { flex: 1 1 0; min-height: 42px; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .dialogHeader { padding: 15px 16px 12px; }
+  .dialogBody { padding: 14px 16px; }
+  .dialogFooter { padding: 11px 16px 14px; }
+  .dialogFooter button { flex: 1 1 0; min-height: 44px; }
+  .form { gap: 13px; }
+  .input { min-height: 44px; font-size: 16px; }
+}

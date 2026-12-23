@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Checkbox from "../../../../components/Checkbox";
 import Dialog from "./Dialog";
-import WilayahPicker from "./WilayahPicker";
+import RegionPicker from "./RegionPicker";
 import type { Branch } from "./types";
 import styles from "../cabang.module.css";
 
@@ -191,7 +191,7 @@ export default function BranchFormDialog({
           </label>
         </div>
 
-        <WilayahPicker
+        <RegionPicker
           defaultDesaKode={branch?.desaKode ?? ""}
           onChange={setDesaKode}
           onUnauthorized={onUnauthorized}

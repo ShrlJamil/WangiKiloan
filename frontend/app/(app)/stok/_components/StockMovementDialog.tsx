@@ -6,7 +6,7 @@ import { formatKuantitas } from "./format";
 import type { InventoryItem, MutationKind } from "./types";
 import styles from "../stok.module.css";
 
-type MutasiDialogProps = {
+type StockMovementDialogProps = {
   bahan: InventoryItem;
   jenis: MutationKind;
   onClose: () => void;
@@ -18,13 +18,13 @@ function parseDecimal(value: string): number {
   return Number(value.trim().replace(",", "."));
 }
 
-export default function MutasiDialog({
+export default function StockMovementDialog({
   bahan,
   jenis,
   onClose,
   onSaved,
   onUnauthorized,
-}: MutasiDialogProps) {
+}: StockMovementDialogProps) {
   const [jumlah, setJumlah] = useState("");
   const [catatan, setCatatan] = useState("");
   const [error, setError] = useState("");

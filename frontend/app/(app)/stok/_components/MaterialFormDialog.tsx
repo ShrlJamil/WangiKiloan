@@ -6,7 +6,7 @@ import Dialog from "./Dialog";
 import type { InventoryItem } from "./types";
 import styles from "../stok.module.css";
 
-type BahanFormDialogProps = {
+type MaterialFormDialogProps = {
   bahan: InventoryItem | null;
   satuanOptions: string[];
   onClose: () => void;
@@ -18,13 +18,13 @@ function parseDecimal(value: string): number {
   return Number(value.trim().replace(",", "."));
 }
 
-export default function BahanFormDialog({
+export default function MaterialFormDialog({
   bahan,
   satuanOptions,
   onClose,
   onSaved,
   onUnauthorized,
-}: BahanFormDialogProps) {
+}: MaterialFormDialogProps) {
   const editing = bahan !== null;
   const [namaBahan, setNamaBahan] = useState(bahan?.namaBahan ?? "");
   const [satuan, setSatuan] = useState(bahan?.satuan ?? satuanOptions[0] ?? "kg");

@@ -701,3 +701,53 @@
     bottom: 92px;
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 760px) {
+  .filterBar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
+  .filterField { min-width: 0; }
+  .applyButton { grid-column: 1 / -1; min-height: 44px; }
+  .input { min-height: 44px; font-size: 16px; padding: 0 9px; }
+  .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpiCard { padding: 13px 14px; }
+  .kpiLabel { font-size: 12px; line-height: 1.35; }
+  .kpiValue { font-size: 21px; overflow-wrap: anywhere; }
+  .kpiSub { font-size: 12px; }
+  .reportArea { gap: 12px; }
+  .reportArea > .panel, .splitGrid > section { padding: 15px; }
+  .splitGrid { gap: 12px; }
+  .sectionTitle { font-size: 16px; margin-bottom: 11px; }
+  .chartLayout { grid-template-columns: 52px minmax(0, 1fr); }
+  .branchRow, .methodRow { padding: 9px 0; }
+  .subscriptionGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .subscriptionItem { padding: 12px; }
+  .table tbody tr { margin-bottom: 8px; padding: 11px 12px; }
+  .table td { padding: 2px 0; font-size: 13.5px; line-height: 1.45; }
+  .table td[data-label]::before { min-width: 88px; padding-right: 8px; font-size: 12px; }
+  .exportWrap { flex: none; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 761px) {
+  .tableWrap { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+
+  .splitGrid > section { padding-left: 28px; padding-right: 28px; }
+  .splitGrid .tableWrap { margin-left: -28px; margin-right: -28px; }
+  .splitGrid :global(.pagination-bar) { margin-left: -28px; margin-right: -28px; }
+  .table { min-width: 520px; }
+  .table[aria-label="Layanan terlaris"] th:nth-child(1) { width: 40%; }
+  .table[aria-label="Layanan terlaris"] th:nth-child(2) { width: 18%; }
+  .table[aria-label="Layanan terlaris"] th:nth-child(3) { width: 20%; }
+  .table[aria-label="Layanan terlaris"] th:nth-child(4) { width: 22%; }
+  .table[aria-label="Promo dan voucher terpakai"] th:nth-child(1) { width: 52%; }
+  .table[aria-label="Promo dan voucher terpakai"] th:nth-child(2) { width: 18%; }
+  .table[aria-label="Promo dan voucher terpakai"] th:nth-child(3) { width: 30%; }
+
+}

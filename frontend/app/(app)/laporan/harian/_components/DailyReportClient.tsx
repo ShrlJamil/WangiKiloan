@@ -19,6 +19,8 @@ import type {
   TransactionListItem,
 } from "./types";
 import styles from "../laporan-harian.module.css";
+import Pagination, { usePagination } from "../../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../../lib/session-cache";
 
 const MENU_CODE = "laporan-harian";
 
@@ -91,6 +93,7 @@ export default function DailyReportClient() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [exporting, setExporting] = useState<"pdf" | "xlsx" | null>(null);
   const [exportError, setExportError] = useState("");
+  const dailyPage = usePagination(transactions.items, 10, date);
 
   const redirectingRef = useRef(false);
   const loadSeqRef = useRef(0);
@@ -110,7 +113,7 @@ export default function DailyReportClient() {
   const loadMenu = useCallback(async () => {
     setMenu({ permissions: null, loading: true, error: "" });
     try {
-      const response = await fetch("/api/proxy/menu", { cache: "no-store" });
+      const response = await cachedSessionFetch("/api/proxy/menu", { cache: "no-store" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -485,6 +488,7 @@ export default function DailyReportClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <table
                 className={styles.table}
                 aria-label="Transaksi pada tanggal terpilih"
@@ -499,7 +503,7 @@ export default function DailyReportClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {transactions.items.map((transaction) => (
+                  {dailyPage.pageItems.map((transaction) => (
                     <tr
                       key={transaction.idTransaksi}
                       tabIndex={0}
@@ -535,6 +539,8 @@ export default function DailyReportClient() {
                   ))}
                 </tbody>
               </table>
+              <Pagination page={dailyPage.page} totalPages={dailyPage.totalPages} total={dailyPage.total} start={dailyPage.start} end={dailyPage.end} onPageChange={dailyPage.setPage} />
+              </>
             )}
           </section>
         </>

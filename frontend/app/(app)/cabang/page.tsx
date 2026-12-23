@@ -1,5 +1,5 @@
-import CabangClient from "./_components/CabangClient";
+import BranchClient from "./_components/BranchClient";
 
 export default function Page() {
-  return <CabangClient />;
+  return <BranchClient />;
 }

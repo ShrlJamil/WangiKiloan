@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../../components/Dropdown";
+import { useResponsivePageSize } from "../../../../../components/Pagination";
 import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
 import DetailDialog from "./DetailDialog";
 import RowActionsMenu from "./RowActionsMenu";
@@ -23,10 +24,10 @@ import type {
   MenuItem,
 } from "./types";
 import styles from "../audit.module.css";
+import { cachedSessionFetch } from "../../../../../lib/session-cache";
 
 const MENU_CODE = "log-audit";
 const FEATURE_HAK_AKSES = "hakAksesPemilikDanPegawai";
-const PAGE_SIZE = 10;
 const ACCESS_ERROR_FALLBACK = "Halaman belum bisa dimuat. Coba lagi.";
 const DATA_ERROR_FALLBACK = "Log audit belum bisa dimuat. Coba lagi.";
 const EMPTY_MESSAGE = "Belum ada aktivitas pada filter ini";
@@ -78,10 +79,19 @@ export default function AuditLogClient() {
   const [entries, setEntries] = useState<AuditLogEntry[]>([]);
   const [summary, setSummary] = useState<AuditSummary | null>(null);
   const [total, setTotal] = useState(0);
-  const [serverLimit, setServerLimit] = useState(PAGE_SIZE);
+  const pageSize = useResponsivePageSize(10, 5);
+  const [serverLimit, setServerLimit] = useState(10);
   const [loading, setLoading] = useState(false);
   const [dataError, setDataError] = useState("");
   const [selected, setSelected] = useState<AuditLogEntry | null>(null);
+
+  const previousPageSizeRef = useRef(pageSize);
+  useEffect(() => {
+    if (previousPageSizeRef.current !== pageSize) {
+      previousPageSizeRef.current = pageSize;
+      setOffset((current) => Math.floor(current / pageSize) * pageSize);
+    }
+  }, [pageSize]);
 
   const redirectingRef = useRef(false);
   const auditSeqRef = useRef(0);
@@ -105,9 +115,9 @@ export default function AuditLogClient() {
       setAccessError("");
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/menu", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/config", { cache: "no-store", signal: controller.signal }),
+          cachedSessionFetch("/api/proxy/auth/me", { cache: "no-store", signal: controller.signal }),
         ]);
         if (
           menuResponse.status === 401 ||
@@ -219,7 +229,7 @@ export default function AuditLogClient() {
     if (aksi) params.set("aksi", aksi);
     if (dari) params.set("dari", dari);
     if (sampai) params.set("sampai", sampai);
-    params.set("limit", String(PAGE_SIZE));
+    params.set("limit", String(pageSize));
     params.set("offset", String(offset));
 
     try {
@@ -242,7 +252,7 @@ export default function AuditLogClient() {
       setServerLimit(
         typeof payload.limit === "number" && payload.limit > 0
           ? payload.limit
-          : PAGE_SIZE,
+          : pageSize,
       );
     } catch {
       if (auditSeqRef.current !== seq) return;
@@ -255,6 +265,7 @@ export default function AuditLogClient() {
     dari,
     debouncedSearch,
     offset,
+    pageSize,
     pegawaiId,
     redirectToLogin,
     sampai,

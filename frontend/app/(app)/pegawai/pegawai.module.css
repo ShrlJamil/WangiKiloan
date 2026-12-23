@@ -534,3 +534,59 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpiCard { padding: 13px 14px; min-height: 0; }
+  .kpiLabel { font-size: 12px; line-height: 1.35; }
+  .kpiValue { font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
+  .card, .panel { border-radius: 12px; }
+  .cardHead { padding: 14px; gap: 10px; }
+  .cardTitle { font-size: 16px; }
+  .tableWrap { padding: 0 8px 10px; }
+  .table tbody { gap: 10px; }
+  .table tbody tr, .table tfoot tr { padding: 12px; border-radius: 11px; }
+  .table td { padding: 2px 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+  .table td[data-label]::before { min-width: 94px; padding-right: 8px; font-size: 12px; vertical-align: top; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { width: 100%; max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .dialogHeader { padding: 15px 16px 12px; }
+  .dialogTitle { font-size: 18px; }
+  .dialogBody { padding: 14px 16px; }
+  .dialogFooter { padding: 11px 16px 14px; gap: 8px; }
+  .dialogFooter button { flex: 1 1 0; min-height: 44px; }
+  .form { gap: 13px; }
+  .fieldGroup { gap: 5px; }
+  .fieldLabel { font-size: 13px; }
+  .input, .textarea { min-height: 44px; font-size: 16px; }
+  .stateBlock { padding: 18px 14px; }
+  .emptyWrap { padding: 12px; }
+}
+
+@media (max-width: 768px) {
+  .filterBar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; align-items: end; }
+  .searchField { grid-column: 1 / -1; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 1201px) {
+  .tableWrap { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+  .cardHead { padding-left: 28px; padding-right: 28px; }
+  .table { min-width: 980px; }
+  .table th:nth-child(1) { width: 17%; }
+  .table th:nth-child(2) { width: 12%; }
+  .table th:nth-child(3) { width: 12%; }
+  .table th:nth-child(4) { width: 16%; }
+  .table th:nth-child(5) { width: 15%; }
+  .table th:nth-child(6) { width: 14%; }
+  .table th:nth-child(7) { width: 8%; }
+  .table th:nth-child(8) { width: 6%; }
+}

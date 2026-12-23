@@ -18,7 +18,7 @@ export default function BarChart({ points }: { points: AnalyticsDailyPoint[] }) 
     (max, point) => Math.max(max, point.pendapatan),
     0,
   );
-  const step = niceStep(Math.max(maxValue, 1) / 4);
+  const step = niceStep(Math.max(maxValue, 4000) / 4);
   const top = step * 4;
   const ticks = [0, 1, 2, 3, 4].map((index) => step * index);
   const total = points.reduce((sum, point) => sum + point.pendapatan, 0);

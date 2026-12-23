@@ -27,6 +27,8 @@ import type {
   Profile,
 } from "./types";
 import styles from "../absensi.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "absensi-komisi";
 const FEATURE_KEY = "absensiDanKomisiPegawai";
@@ -63,7 +65,7 @@ function KpiSkeleton() {
   );
 }
 
-export default function AbsensiClient() {
+export default function AttendanceClient() {
   const router = useRouter();
   const [status, setStatus] = useState<PageStatus>("loading");
   const [statusMessage, setStatusMessage] = useState("");
@@ -91,6 +93,8 @@ export default function AbsensiClient() {
   const [savingPersen, setSavingPersen] = useState(false);
   const [notice, setNotice] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const commissionPage = usePagination(commissionRows, 10, selectedDate);
+  const attendancePage = usePagination(attendanceRows, 10, selectedDate);
 
   const redirectingRef = useRef(false);
   const attendanceSeqRef = useRef(0);
@@ -122,15 +126,15 @@ export default function AbsensiClient() {
 
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/auth/me", {
+          cachedSessionFetch("/api/proxy/auth/me", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -525,6 +529,7 @@ export default function AbsensiClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap} aria-busy={attendanceLoading}>
                 <table className={styles.table} aria-label="Absensi pegawai">
                   <thead>
@@ -538,7 +543,7 @@ export default function AbsensiClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {attendanceRows.map((row) => (
+                    {attendancePage.pageItems.map((row) => (
                       <tr key={row.idPegawai}>
                         <td className={styles.nameCell}>
                           {row.namaPegawai}
@@ -579,6 +584,8 @@ export default function AbsensiClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={attendancePage.page} totalPages={attendancePage.totalPages} total={attendancePage.total} start={attendancePage.start} end={attendancePage.end} onPageChange={attendancePage.setPage} />
+              </>
             )}
           </section>
 
@@ -642,6 +649,7 @@ export default function AbsensiClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap} aria-busy={commissionLoading}>
                 <table className={styles.table} aria-label="Rekap komisi pegawai">
                   <thead>
@@ -654,7 +662,7 @@ export default function AbsensiClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {commissionRows.map((row) => (
+                    {commissionPage.pageItems.map((row) => (
                       <tr key={row.idPegawai}>
                         <td className={styles.nameCell}>{row.namaPegawai}</td>
                         <td data-label="Transaksi" className={styles.cell}>
@@ -704,6 +712,8 @@ export default function AbsensiClient() {
                   ) : null}
                 </table>
               </div>
+              <Pagination page={commissionPage.page} totalPages={commissionPage.totalPages} total={commissionPage.total} start={commissionPage.start} end={commissionPage.end} onPageChange={commissionPage.setPage} />
+              </>
             )}
           </section>
         </>

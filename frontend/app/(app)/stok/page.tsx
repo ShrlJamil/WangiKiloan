@@ -1,5 +1,5 @@
-import StokClient from "./_components/StokClient";
+import InventoryClient from "./_components/InventoryClient";
 
 export default function Page() {
-  return <StokClient />;
+  return <InventoryClient />;
 }
