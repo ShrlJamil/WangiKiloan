@@ -81,7 +81,7 @@ export default function VoucherDialog({
     // Kontrak voucher saat ini hanya menyimpan kode, promo, dan status
     // aktif. Kuota dan tanggal dimiliki promo, bukan voucher.
     try {
-      const response = await fetch("/api/proxy/promotions/vouchers", {
+      const response = await fetch(`/api/proxy/promotions/${Number(promoId)}/vouchers`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

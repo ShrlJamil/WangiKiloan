@@ -19,6 +19,8 @@ import type {
   SubscriptionSummary,
 } from "./types";
 import styles from "../langganan.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "paket-langganan";
 const FEATURE_KEY = "paketLanggananDanSaldoPelanggan";
@@ -84,6 +86,8 @@ export default function SubscriptionClient() {
     new Map(),
   );
   const [search, setSearch] = useState("");
+  const subscriptionPage = usePagination(subscriptions, 10, search);
+  const packagePage = usePagination(packages, 10, "");
   const [packageForm, setPackageForm] = useState<{
     packageItem: SubscriptionPackage | null;
   } | null>(null);
@@ -122,15 +126,15 @@ export default function SubscriptionClient() {
 
       try {
         const [menuResponse, configResponse, profileResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/auth/me", {
+          cachedSessionFetch("/api/proxy/auth/me", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -513,6 +517,7 @@ export default function SubscriptionClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Definisi paket langganan">
                   <thead>
@@ -526,7 +531,7 @@ export default function SubscriptionClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {packages.map((packageItem) => (
+                    {packagePage.pageItems.map((packageItem) => (
                       <tr key={packageItem.idPaket}>
                         <td className={styles.nameCell}>{packageItem.namaPaket}</td>
                         <td data-label="Kuota" className={styles.cell}>
@@ -566,6 +571,8 @@ export default function SubscriptionClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={packagePage.page} totalPages={packagePage.totalPages} total={packagePage.total} start={packagePage.start} end={packagePage.end} onPageChange={packagePage.setPage} />
+              </>
             )}
           </section>
 
@@ -623,6 +630,7 @@ export default function SubscriptionClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap} aria-busy={subscriptionsLoading}>
                 <table className={styles.table} aria-label="Saldo dan kuota pelanggan">
                   <thead>
@@ -636,7 +644,7 @@ export default function SubscriptionClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {subscriptions.map((row) => (
+                    {subscriptionPage.pageItems.map((row) => (
                       <tr key={row.idPelanggan}>
                         <td className={styles.nameCell}>
                           {row.namaPelanggan}
@@ -679,6 +687,8 @@ export default function SubscriptionClient() {
                   </tbody>
                 </table>
               </div>
+              <Pagination page={subscriptionPage.page} totalPages={subscriptionPage.totalPages} total={subscriptionPage.total} start={subscriptionPage.start} end={subscriptionPage.end} onPageChange={subscriptionPage.setPage} />
+              </>
             )}
           </section>
         </>

@@ -1,5 +1,5 @@
-import AntarJemputClient from "./_components/AntarJemputClient";
+import DeliveryClient from "./_components/DeliveryClient";
 
 export default function Page() {
-  return <AntarJemputClient />;
+  return <DeliveryClient />;
 }

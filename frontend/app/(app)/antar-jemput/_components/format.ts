@@ -1,4 +1,10 @@
-import { formatDate, formatDateTime, formatRupiah } from "../../../../lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatRupiah,
+  formatShortDate,
+  formatTime,
+} from "../../../../lib/format";
 
 export function formatNumber(value: number): string {
   return Number.isFinite(value) ? value.toLocaleString("id-ID") : "0";
@@ -20,6 +26,58 @@ export function formatWaktu(value: string | null | undefined): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
   return formatDateTime(date);
+}
+
+export function formatScheduleDate(value: string | null | undefined): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return formatShortDate(date);
+}
+
+export function formatScheduleTime(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return formatTime(date);
+}
+
+export type AddressSummary = {
+  primary: string;
+  secondary: string;
+};
+
+// Tabel hanya perlu petunjuk lokasi yang cepat dibaca. Alamat utuh tetap
+// tersedia di Detail Jadwal, jadi RT/RW, kota/kabupaten, dan kode pos
+// tidak ikut memenuhi kolom.
+export function summarizeAddress(value: string | null | undefined): AddressSummary {
+  const full = (value ?? "").trim();
+  if (!full) return { primary: "-", secondary: "" };
+
+  const parts = full
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .filter((part) => !/^RT\s*\d+\s*\/\s*RW\s*\d+$/i.test(part))
+    .filter((part) => !/^\d{5}$/.test(part))
+    .filter((part) => !/^(Kota|Kabupaten|Provinsi)\b/i.test(part));
+
+  if (parts.length === 0) return { primary: full, secondary: "" };
+  if (parts.length === 1) {
+    const primary = parts[0];
+    return {
+      primary:
+        primary.length > 72
+          ? `${primary.slice(0, 71).trimEnd()}…`
+          : primary,
+      secondary: "",
+    };
+  }
+
+  const [primary, ...rest] = parts;
+  const secondary =
+    rest.length >= 2 ? rest.slice(-2).join(", ") : rest[0] ?? "";
+  return { primary, secondary };
 }
 
 const jakartaFormatter = new Intl.DateTimeFormat("en-CA", {

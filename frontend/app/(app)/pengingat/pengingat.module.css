@@ -228,82 +228,62 @@
   background: #fafaf5;
 }
 
-.table:not(.historyTable) tbody td {
-  height: 90px;
-}
+.table:not(.historyTable) th:nth-child(1) { width: 22%; }
+.table:not(.historyTable) th:nth-child(2) { width: 16%; }
+.table:not(.historyTable) th:nth-child(3) { width: 15%; }
+.table:not(.historyTable) th:nth-child(4) { width: 13%; }
+.table:not(.historyTable) th:nth-child(5) { width: 12%; }
+.table:not(.historyTable) th:nth-child(6) { width: 15%; }
+.table:not(.historyTable) th:nth-child(7) { width: 7%; }
 
-.table:not(.historyTable) th:nth-child(1) {
-  width: 15%;
-}
-
-.table:not(.historyTable) th:nth-child(2) {
-  width: 12%;
-}
-
-.table:not(.historyTable) th:nth-child(3) {
-  width: 13%;
-}
-
-.table:not(.historyTable) th:nth-child(4) {
-  width: 14%;
-}
-
-.table:not(.historyTable) th:nth-child(5) {
-  width: 10%;
-}
-
-.table:not(.historyTable) th:nth-child(6) {
-  width: 11%;
-}
-
-.table:not(.historyTable) th:nth-child(7) {
-  width: 10%;
-}
-
-.table:not(.historyTable) th:nth-child(8) {
-  width: 7%;
-}
-
-.historyTable tbody td {
-  height: 64px;
-}
-
-.historyTable th:nth-child(1) {
-  width: 20%;
-}
-
-.historyTable th:nth-child(2) {
-  width: 16%;
-}
-
-.historyTable th:nth-child(3) {
-  width: 16%;
-}
-
-.historyTable th:nth-child(4) {
-  width: 16%;
-}
-
-.historyTable th:nth-child(5) {
-  width: 12%;
-}
-
-.historyTable th:nth-child(6) {
-  width: 20%;
-}
+.historyTable th:nth-child(1) { width: 16%; }
+.historyTable th:nth-child(2) { width: 26%; }
+.historyTable th:nth-child(3) { width: 20%; }
+.historyTable th:nth-child(4) { width: 13%; }
+.historyTable th:nth-child(5) { width: 25%; }
 
 .cell {
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-.noteCell {
+.customerCell {
   min-width: 0;
 }
 
-.noteNumber {
+.customerName {
+  display: block;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+.noteNumber {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+
+.dateValue {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.35;
+}
+
+.timeValue {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: nowrap;
 }
 
 .historyTimeCell {
@@ -802,28 +782,33 @@
     vertical-align: top;
   }
 
-  .table td[data-label="Nomor Nota"],
-  .table td[data-label="Pelanggan"],
-  .historyTable td[data-label="Waktu"] {
+  .table:not(.historyTable) td.customerCell {
     padding-right: 44px;
+    margin-bottom: 8px;
+  }
+
+  .historyTable td[data-label="Waktu"] {
+    margin-bottom: 6px;
     font-size: 15px;
     font-weight: 700;
   }
 
-  .table td[data-label="Nomor Nota"]::before,
-  .table td[data-label="Pelanggan"]::before,
   .historyTable td[data-label="Waktu"]::before {
     display: none;
   }
 
-  .table td[data-label="Pelanggan"] {
+  .historyTable td.customerCell {
     margin-bottom: 8px;
-    color: var(--muted);
-    font-weight: 600;
   }
 
-  .historyTable td[data-label="Waktu"] {
-    margin-bottom: 8px;
+  .dateTimeCell .dateValue,
+  .dateTimeCell .timeValue {
+    display: inline;
+  }
+
+  .dateTimeCell .timeValue {
+    margin-top: 0;
+    margin-left: 6px;
   }
 
   .actionCell {
@@ -880,4 +865,56 @@
   .dialogGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .summaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .summaryCard { padding: 13px 14px; }
+  .summaryLabel { font-size: 12px; line-height: 1.35; }
+  .summaryValue { font-size: 22px; }
+  .limitWrap { margin-bottom: 12px; }
+  .limitRow { gap: 8px; align-items: center; }
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .searchField { grid-column: 1 / -1; }
+  .filterField { width: auto; }
+  .tableWrap { padding: 8px; }
+  .table tbody { gap: 10px; }
+  .table tbody tr { padding: 12px; }
+  .table td[data-label]::before { min-width: 94px; padding-right: 8px; font-size: 12px; }
+  .historyHead { padding: 14px 14px 2px; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .dialogHeader { padding: 15px 16px 12px; }
+  .dialogBody { padding: 14px 16px; }
+  .dialogFooter { padding: 11px 16px 14px; }
+  .dialogFooter button { flex: 1 1 0; min-height: 44px; }
+  .input, .textarea { min-height: 44px; font-size: 16px; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 769px) {
+  .tableWrap { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+  .table { min-width: 980px; }
+  .table:not(.historyTable) th:nth-child(1) { width: 22%; }
+  .table:not(.historyTable) th:nth-child(2) { width: 16%; }
+  .table:not(.historyTable) th:nth-child(3) { width: 15%; }
+  .table:not(.historyTable) th:nth-child(4) { width: 13%; }
+  .table:not(.historyTable) th:nth-child(5) { width: 12%; }
+  .table:not(.historyTable) th:nth-child(6) { width: 15%; }
+  .table:not(.historyTable) th:nth-child(7) { width: 7%; }
+  .historyTable th:nth-child(1) { width: 16%; }
+  .historyTable th:nth-child(2) { width: 26%; }
+  .historyTable th:nth-child(3) { width: 20%; }
+  .historyTable th:nth-child(4) { width: 13%; }
+  .historyTable th:nth-child(5) { width: 25%; }
+  .table:not(.historyTable) th:nth-child(5), .table:not(.historyTable) td:nth-child(5) { text-align: right; white-space: nowrap; }
+
 }

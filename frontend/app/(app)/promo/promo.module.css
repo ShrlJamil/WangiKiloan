@@ -815,3 +815,59 @@
     max-width: none;
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .summaryGrid, .summaryGridFew { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .summaryCard { padding: 13px 14px; }
+  .summaryLabel { font-size: 12px; line-height: 1.35; }
+  .summaryValue { font-size: 22px; overflow-wrap: anywhere; }
+  .tabs { gap: 8px; margin-bottom: 12px; }
+  .tab { min-height: 44px; }
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .searchWrap { grid-column: 1 / -1; }
+  .statusField { width: auto; }
+  .table tbody { gap: 10px; }
+  .table tbody tr { padding: 13px; gap: 6px 10px; }
+  .table td[data-label] { padding-top: 7px; gap: 10px; }
+  .dialogLayer { padding: 10px; align-items: end; }
+  .dialog { max-height: calc(100dvh - 20px); padding: 18px 16px; border-radius: 16px; }
+  .dialogTitle { font-size: 20px; }
+  .dialogBody { margin-top: 15px; }
+  .formGrid { gap: 13px; }
+  .dialogActions { margin-top: 17px; gap: 8px; }
+  .dialogActions button { flex: 1 1 0; min-height: 44px; }
+  .input { min-height: 44px; font-size: 16px; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 1101px) {
+  .tableCard { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+  .table { min-width: 900px; }
+  .promoTable th:nth-child(1) { width: 20%; }
+  .promoTable th:nth-child(2) { width: 11%; }
+  .promoTable th:nth-child(3) { width: 9%; }
+  .promoTable th:nth-child(4) { width: 14%; }
+  .promoTable th:nth-child(5) { width: 27%; }
+  .promoTable th:nth-child(6) { width: 10%; }
+  .promoTable th:nth-child(7) { width: 9%; }
+  .voucherTable th:nth-child(1) { width: 13%; }
+  .voucherTable th:nth-child(2) { width: 19%; }
+  .voucherTable th:nth-child(3) { width: 7%; }
+  .voucherTable th:nth-child(4) { width: 8%; }
+  .voucherTable th:nth-child(5) { width: 7%; }
+  .voucherTable th:nth-child(6) { width: 29%; }
+  .voucherTable th:nth-child(7) { width: 9%; }
+  .voucherTable th:nth-child(8) { width: 8%; }
+
+  .promoTable th:nth-child(3), .promoTable td:nth-child(3),
+  .promoTable th:nth-child(4), .promoTable td:nth-child(4) { text-align: right; white-space: nowrap; }
+
+}

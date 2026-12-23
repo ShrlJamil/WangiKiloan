@@ -648,3 +648,54 @@
     padding: 18px 0;
   }
 }
+
+/* Optimasi mobile 2026-12-23: rapat, KPI dua kolom, kartu tabel ringkas. */
+@media (max-width: 768px) {
+  .rulesCard { padding: 15px; margin-bottom: 12px; }
+  .rulesTitle { font-size: 17px; }
+  .rulesList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; margin-top: 11px; font-size: 13px; line-height: 1.45; }
+  .summaryGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .summaryCard { padding: 13px 14px; }
+  .summaryLabel { font-size: 12px; line-height: 1.35; }
+  .summaryValue { font-size: 22px; overflow-wrap: anywhere; }
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .searchField { grid-column: 1 / -1; }
+  .sortField { width: auto; }
+  .table tbody { gap: 10px; }
+  .table tbody tr { padding: 12px; }
+  .table td { padding: 2px 0; font-size: 13.5px; line-height: 1.45; }
+  .table td[data-label]::before { min-width: 94px; padding-right: 8px; font-size: 12px; }
+  .historyHead { padding: 2px 0 11px; }
+  .historyTitle { font-size: 18px; }
+  .searchInput { min-height: 44px; font-size: 16px; }
+}
+
+/* Spacing tabel seragam 2026-12-23: mepet kartu, tepi 28px, gutter 24px. */
+@media (min-width: 769px) {
+  .tableCard { overflow-x: auto; padding-bottom: 0; }
+  .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .table th, .table td { padding-left: 12px; padding-right: 12px; }
+  .table th:first-child, .table td:first-child { padding-left: 28px; }
+  .table th:last-child, .table td:last-child { padding-right: 28px; }
+  .table th.actionsHeader, .table td.actionCell,
+  .table th.moneyHeader, .table td.moneyCell,
+  .table th.rightCell, .table td.rightCell { text-align: right; white-space: nowrap; }
+  .table { min-width: 820px; }
+  .customerTable th:nth-child(1) { width: 20%; }
+  .customerTable th:nth-child(2) { width: 20%; }
+  .customerTable th:nth-child(3) { width: 15%; }
+  .customerTable th:nth-child(4) { width: 14%; }
+  .customerTable th:nth-child(5) { width: 23%; }
+  .customerTable th:nth-child(6) { width: 8%; }
+  .historyTable th:nth-child(1) { width: 17%; }
+  .historyTable th:nth-child(2) { width: 18%; }
+  .historyTable th:nth-child(3) { width: 12%; }
+  .historyTable th:nth-child(4) { width: 10%; }
+  .historyTable th:nth-child(5) { width: 28%; }
+  .historyTable th:nth-child(6) { width: 15%; }
+
+  .customerTable th:nth-child(3), .customerTable td:nth-child(3),
+  .customerTable th:nth-child(4), .customerTable td:nth-child(4),
+  .historyTable th:nth-child(4), .historyTable td:nth-child(4) { text-align: right; white-space: nowrap; }
+
+}

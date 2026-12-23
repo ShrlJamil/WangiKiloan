@@ -28,6 +28,8 @@ import type {
   SortOrder,
 } from "./types";
 import styles from "../loyalitas.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "program-loyalitas";
 const FEATURE_KEY = "programLoyalitas";
@@ -123,7 +125,7 @@ export default function LoyaltyClient() {
   const fetchFeatureActive = useCallback(
     async (signal: AbortSignal): Promise<boolean | null> => {
       try {
-        const response = await fetch("/api/proxy/config", {
+        const response = await cachedSessionFetch("/api/proxy/config", {
           cache: "no-store",
           signal,
         });
@@ -154,7 +156,7 @@ export default function LoyaltyClient() {
       setCustomerHistory({ items: [], loading: false, error: "" });
       customerHistorySeqRef.current += 1;
       try {
-        const menuResponse = await fetch("/api/proxy/menu", {
+        const menuResponse = await cachedSessionFetch("/api/proxy/menu", {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -382,6 +384,8 @@ export default function LoyaltyClient() {
   const historyLoading = selectedCustomer ? customerHistory.loading : false;
   const historyError = selectedCustomer ? customerHistory.error : "";
 
+  const loyaltyPage = usePagination(visibleCustomers, 10, `${search}|${sortOrder}`);
+  const historyPage = usePagination(displayedHistory, 10, selectedCustomer?.id ?? "");
   function rowActions(customer: LoyaltyCustomer): RowAction[] {
     if (!permissions?.bisaBaca) return [];
     return [
@@ -508,6 +512,7 @@ export default function LoyaltyClient() {
             </div>
           ) : (
             <section className={styles.tableCard}>
+              <>
               <table
                 className={`${styles.table} ${styles.customerTable}`}
                 aria-label="Poin pelanggan"
@@ -525,7 +530,7 @@ export default function LoyaltyClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleCustomers.map((customer) => (
+                  {loyaltyPage.pageItems.map((customer) => (
                     <tr key={customer.idPelanggan}>
                       <td className={styles.nameCell}>
                         <span className={styles.customerName}>
@@ -560,6 +565,8 @@ export default function LoyaltyClient() {
                   ))}
                 </tbody>
               </table>
+              <Pagination page={loyaltyPage.page} totalPages={loyaltyPage.totalPages} total={loyaltyPage.total} start={loyaltyPage.start} end={loyaltyPage.end} onPageChange={loyaltyPage.setPage} />
+              </>
             </section>
           )}
 
@@ -621,6 +628,7 @@ export default function LoyaltyClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <table
                 className={`${styles.table} ${styles.historyTable}`}
                 aria-label="Riwayat poin"
@@ -636,7 +644,7 @@ export default function LoyaltyClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  {displayedHistory.map((item) => (
+                  {historyPage.pageItems.map((item) => (
                     <tr key={item.idPoin}>
                       <td className={styles.timeCell}>
                         {formatHistoryTime(item.tanggal)}
@@ -662,6 +670,8 @@ export default function LoyaltyClient() {
                   ))}
                 </tbody>
               </table>
+              <Pagination page={historyPage.page} totalPages={historyPage.totalPages} total={historyPage.total} start={historyPage.start} end={historyPage.end} onPageChange={historyPage.setPage} />
+              </>
             )}
           </section>
         </>

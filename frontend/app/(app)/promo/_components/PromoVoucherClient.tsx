@@ -38,7 +38,9 @@ import type {
   TabKey,
   Voucher,
 } from "./types";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 import styles from "../promo.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
 
 const MENU_CODE = "promo-voucher";
 const FEATURE_KEY = "promoDanVoucher";
@@ -139,7 +141,7 @@ export default function PromoVoucherClient() {
   const fetchFeatureActive = useCallback(
     async (signal: AbortSignal): Promise<boolean | null> => {
       try {
-        const response = await fetch("/api/proxy/config", {
+        const response = await cachedSessionFetch("/api/proxy/config", {
           cache: "no-store",
           signal,
         });
@@ -166,7 +168,7 @@ export default function PromoVoucherClient() {
       setStatusMessage("");
       setPermissions(null);
       try {
-        const menuResponse = await fetch("/api/proxy/menu", {
+        const menuResponse = await cachedSessionFetch("/api/proxy/menu", {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -328,6 +330,8 @@ export default function PromoVoucherClient() {
           a.idPromo - b.idPromo || a.kodeVoucher.localeCompare(b.kodeVoucher),
       );
   }, [vouchers, search, statusFilter, today]);
+  const voucherPage = usePagination(visibleVouchers, 10, `${tab}|${search}|${statusFilter}`);
+  const promoPage = usePagination(visiblePromos, 10, `${tab}|${search}|${statusFilter}`);
 
   const hasFilter = search.trim() !== "" || statusFilter !== "";
   const emptyMessage = hasFilter
@@ -685,6 +689,7 @@ export default function PromoVoucherClient() {
                   className={styles.tableCard}
                   aria-label="Daftar promo"
                 >
+                  <>
                   <table className={`${styles.table} ${styles.promoTable}`}>
                     <thead>
                       <tr>
@@ -700,7 +705,7 @@ export default function PromoVoucherClient() {
                       </tr>
                     </thead>
                     <tbody>
-                      {visiblePromos.map((promo) => {
+                      {promoPage.pageItems.map((promo) => {
                         const promoState = promoStatus(promo, today);
                         return (
                           <tr key={promo.idPromo}>
@@ -747,6 +752,8 @@ export default function PromoVoucherClient() {
                       })}
                     </tbody>
                   </table>
+              <Pagination page={promoPage.page} totalPages={promoPage.totalPages} total={promoPage.total} start={promoPage.start} end={promoPage.end} onPageChange={promoPage.setPage} />
+                  </>
                 </section>
               )
             ) : visibleVouchers.length === 0 ? (
@@ -755,6 +762,7 @@ export default function PromoVoucherClient() {
               </EmptyCard>
             ) : (
               <section className={styles.tableCard} aria-label="Daftar voucher">
+                <>
                 <table className={`${styles.table} ${styles.voucherTable}`}>
                   <thead>
                     <tr>
@@ -771,7 +779,7 @@ export default function PromoVoucherClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleVouchers.map((voucher) => {
+                    {voucherPage.pageItems.map((voucher) => {
                       const voucherState = voucherStatus(voucher, today);
                       const kuota =
                         voucher.kuota ?? voucher.batasPemakaian ?? "-";
@@ -816,6 +824,8 @@ export default function PromoVoucherClient() {
                     })}
                   </tbody>
                 </table>
+              <Pagination page={voucherPage.page} totalPages={voucherPage.totalPages} total={voucherPage.total} start={voucherPage.start} end={voucherPage.end} onPageChange={voucherPage.setPage} />
+                </>
               </section>
             )}
           </div>

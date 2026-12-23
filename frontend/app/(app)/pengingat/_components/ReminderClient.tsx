@@ -11,9 +11,9 @@ import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import Dropdown from "../../../../components/Dropdown";
 import {
-  formatHistoryTime,
   formatPhoneDisplay,
-  formatReadyDate,
+  formatTableDate,
+  formatTableTime,
   formatRupiahTight,
   jakartaDayKey,
   paymentStatusLabel,
@@ -33,6 +33,8 @@ import type {
   WhatsAppMessage,
 } from "./types";
 import styles from "../pengingat.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 type Gate = "loading" | "ready" | "inactive" | "noaccess" | "error";
 
@@ -223,8 +225,8 @@ export default function ReminderClient() {
     setGateError("");
     try {
       const [menuResponse, configResponse] = await Promise.all([
-        fetch("/api/proxy/menu", { cache: "no-store" }),
-        fetch("/api/proxy/config", { cache: "no-store" }),
+        cachedSessionFetch("/api/proxy/menu", { cache: "no-store" }),
+        cachedSessionFetch("/api/proxy/config", { cache: "no-store" }),
       ]);
       if (menuResponse.status === 401 || configResponse.status === 401) {
         redirectToLogin();
@@ -310,6 +312,8 @@ export default function ReminderClient() {
       return matchSearch && matchWait;
     });
   }, [rows, search, waitFilter]);
+  const messagePage = usePagination(history.items, 10, "");
+  const reminderPage = usePagination(filteredRows, 10, `${search}|${waitFilter}`);
 
   const hasClientFilter = search.trim().length > 0 || waitFilter !== "all";
 
@@ -552,6 +556,7 @@ export default function ReminderClient() {
             </EmptyCard>
           </div>
         ) : (
+          <>
           <div className={styles.tableWrap}>
             <table
               className={styles.table}
@@ -559,34 +564,43 @@ export default function ReminderClient() {
             >
               <thead>
                 <tr>
-                  <th>Nomor Nota</th>
-                  <th>Pelanggan</th>
+                  <th>Pelanggan / Nota</th>
                   <th>Nomor WhatsApp</th>
                   <th>Siap Diambil Sejak</th>
                   <th>Lama Menunggu</th>
-                  <th>Total Tagihan</th>
+                  <th className={styles.moneyHeader}>Total Tagihan</th>
                   <th>Status Bayar</th>
                   <th className={styles.actionsHeader}>Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredRows.map((item) => (
+                {reminderPage.pageItems.map((item) => (
                   <tr key={item.idTransaksi}>
-                    <td className={styles.noteCell} data-label="Nomor Nota">
+                    <td className={styles.customerCell}>
+                      <span className={styles.customerName}>
+                        {item.namaPelanggan}
+                      </span>
                       <span className={styles.noteNumber}>
                         {item.nomorNota}
                       </span>
                     </td>
-                    <td className={styles.cell} data-label="Pelanggan">
-                      {item.namaPelanggan}
-                    </td>
                     <td className={styles.cell} data-label="Nomor WhatsApp">
                       {formatPhoneDisplay(item.nomorTelepon)}
                     </td>
-                    <td className={styles.cell} data-label="Siap Diambil Sejak">
-                      {formatReadyDate(
-                        item.siapDiambilPada ?? item.waktuSiapDiambil,
-                      )}
+                    <td
+                      className={`${styles.cell} ${styles.dateTimeCell}`}
+                      data-label="Siap Diambil Sejak"
+                    >
+                      <span className={styles.dateValue}>
+                        {formatTableDate(
+                          item.siapDiambilPada ?? item.waktuSiapDiambil,
+                        )}
+                      </span>{" "}
+                      <span className={styles.timeValue}>
+                        {formatTableTime(
+                          item.siapDiambilPada ?? item.waktuSiapDiambil,
+                        )}
+                      </span>
                     </td>
                     <td className={styles.cell} data-label="Lama Menunggu">
                       <span
@@ -628,6 +642,8 @@ export default function ReminderClient() {
               </tbody>
             </table>
           </div>
+              <Pagination page={reminderPage.page} totalPages={reminderPage.totalPages} total={reminderPage.total} start={reminderPage.start} end={reminderPage.end} onPageChange={reminderPage.setPage} />
+          </>
         )}
       </section>
 
@@ -655,6 +671,7 @@ export default function ReminderClient() {
             </EmptyCard>
           </div>
         ) : (
+          <>
           <div className={styles.tableWrap}>
             <table
               className={`${styles.table} ${styles.historyTable}`}
@@ -663,31 +680,41 @@ export default function ReminderClient() {
               <thead>
                 <tr>
                   <th>Waktu</th>
-                  <th>Pelanggan</th>
-                  <th>Nomor Nota</th>
+                  <th>Pelanggan / Nota</th>
                   <th>Nomor Tujuan</th>
                   <th>Status</th>
                   <th>Disiapkan Oleh</th>
                 </tr>
               </thead>
               <tbody>
-                {history.items.map((message) => (
+                {messagePage.pageItems.map((message) => (
                   <tr key={message.idPesan}>
                     <td
-                      className={styles.historyTimeCell}
+                      className={`${styles.historyTimeCell} ${styles.dateTimeCell}`}
                       data-label="Waktu"
                     >
-                      {formatHistoryTime(
-                        message.terkirimPada ??
-                          message.waktuKirim ??
-                          message.dibuatPada,
-                      )}
+                      <span className={styles.dateValue}>
+                        {formatTableDate(
+                          message.terkirimPada ??
+                            message.waktuKirim ??
+                            message.dibuatPada,
+                        )}
+                      </span>{" "}
+                      <span className={styles.timeValue}>
+                        {formatTableTime(
+                          message.terkirimPada ??
+                            message.waktuKirim ??
+                            message.dibuatPada,
+                        )}
+                      </span>
                     </td>
-                    <td className={styles.cell} data-label="Pelanggan">
-                      {message.namaPelanggan || "-"}
-                    </td>
-                    <td className={styles.cell} data-label="Nomor Nota">
-                      {message.nomorNota || "-"}
+                    <td className={styles.customerCell}>
+                      <span className={styles.customerName}>
+                        {message.namaPelanggan || "-"}
+                      </span>
+                      <span className={styles.noteNumber}>
+                        {message.nomorNota || "-"}
+                      </span>
                     </td>
                     <td className={styles.cell} data-label="Nomor Tujuan">
                       {formatPhoneDisplay(
@@ -713,6 +740,8 @@ export default function ReminderClient() {
               </tbody>
             </table>
           </div>
+              <Pagination page={messagePage.page} totalPages={messagePage.totalPages} total={messagePage.total} start={messagePage.start} end={messagePage.end} onPageChange={messagePage.setPage} />
+          </>
         )}
       </section>
 

@@ -1,4 +1,8 @@
-import { formatDate, formatRupiah } from "../../../../lib/format";
+import {
+  formatRupiah,
+  formatShortDate,
+  formatTime,
+} from "../../../../lib/format";
 
 const jakartaDayFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Jakarta",
@@ -7,40 +11,28 @@ const jakartaDayFormatter = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
 });
 
-const jakartaDateTimeParts = new Intl.DateTimeFormat("id-ID", {
-  timeZone: "Asia/Jakarta",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
 // formatRupiah bawaan memberi spasi sesudah "Rp", desain halaman ini
 // memakai bentuk rapat "Rp24.500".
 export function formatRupiahTight(value: number): string {
   return formatRupiah(value).replace(/^Rp\s*/, "Rp");
 }
 
-// Nama bulan penuh tanpa jam, zona Asia/Jakarta.
-export function formatReadyDate(value: string | undefined): string {
+export function formatTableDate(
+  value: string | null | undefined,
+): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return formatDate(date);
+  return formatShortDate(date);
 }
 
-// "19 Desember 2026 08.15": tanpa koma sesudah tahun, jam dan menit
-// dipisah titik, selalu zona Asia/Jakarta.
-export function formatHistoryTime(value: string | null | undefined): string {
-  if (!value) return "-";
+export function formatTableTime(
+  value: string | null | undefined,
+): string {
+  if (!value) return "";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  const parts = jakartaDateTimeParts.formatToParts(date);
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("day")} ${get("month")} ${get("year")} ${get("hour")}.${get("minute")}`;
+  if (Number.isNaN(date.getTime())) return "";
+  return formatTime(date);
 }
 
 // Kunci hari yyyy-MM-dd zona Asia/Jakarta, dibandingkan lewat Intl,

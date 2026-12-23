@@ -6,12 +6,14 @@ import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import Dropdown from "../../../../components/Dropdown";
 import CancelDialog from "./CancelDialog";
 import DetailDialog from "./DetailDialog";
-import JadwalFormDialog from "./JadwalFormDialog";
+import ScheduleFormDialog from "./ScheduleFormDialog";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import {
   formatNumber,
   formatRupiahTight,
-  formatWaktu,
+  formatScheduleDate,
+  formatScheduleTime,
+  summarizeAddress,
   jakartaDayKey,
   jenisBadge,
   jenisLabel,
@@ -28,6 +30,8 @@ import type {
   Transaction,
 } from "./types";
 import styles from "../antarjemput.module.css";
+import Pagination, { usePagination } from "../../../../components/Pagination";
+import { cachedSessionFetch } from "../../../../lib/session-cache";
 
 const MENU_CODE = "antar-jemput";
 const FEATURE_KEY = "antarJemput";
@@ -35,6 +39,16 @@ const DATA_ERROR_FALLBACK = "Data jadwal antar jemput belum bisa dimuat. Coba la
 const MENU_ERROR_FALLBACK = "Halaman belum bisa dimuat. Coba lagi.";
 const NO_ACCESS_MESSAGE = "Anda tidak memiliki akses ke halaman ini.";
 const INACTIVE_MESSAGE = "Fitur Antar Jemput tidak aktif di paket saat ini.";
+
+function customerAddress(delivery: Delivery): string {
+  // Penjemputan berangkat dari alamat pelanggan, pengantaran menuju alamat
+  // pelanggan. Kolom tabel selalu menunjukkan alamat pelanggan, bukan
+  // alamat cabang di ujung perjalanan yang lain.
+  if (delivery.jenis === "PENJEMPUTAN") {
+    return delivery.alamatAsal || delivery.alamat || delivery.alamatTujuan;
+  }
+  return delivery.alamatTujuan || delivery.alamat || delivery.alamatAsal;
+}
 
 function TableSkeleton() {
   return (
@@ -62,7 +76,7 @@ function KpiSkeleton() {
   );
 }
 
-export default function AntarJemputClient() {
+export default function DeliveryClient() {
   const router = useRouter();
   const [status, setStatus] = useState<PageStatus>("loading");
   const [statusMessage, setStatusMessage] = useState("");
@@ -119,11 +133,11 @@ export default function AntarJemputClient() {
 
       try {
         const [menuResponse, configResponse] = await Promise.all([
-          fetch("/api/proxy/menu", {
+          cachedSessionFetch("/api/proxy/menu", {
             cache: "no-store",
             signal: controller.signal,
           }),
-          fetch("/api/proxy/config", {
+          cachedSessionFetch("/api/proxy/config", {
             cache: "no-store",
             signal: controller.signal,
           }),
@@ -230,7 +244,7 @@ export default function AntarJemputClient() {
 
   const loadPegawai = useCallback(async () => {
     try {
-      const response = await fetch("/api/proxy/users", { cache: "no-store" });
+      const response = await fetch("/api/proxy/deliveries/couriers", { cache: "no-store" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -315,6 +329,7 @@ export default function AntarJemputClient() {
       return true;
     });
   }, [deliveries, search, jenisFilter, statusFilter, tanggalFilter]);
+  const deliveryPage = usePagination(filteredDeliveries, 10, `${search}|${jenisFilter}|${statusFilter}|${tanggalFilter}`);
 
   async function ubahStatus(delivery: Delivery, next: string) {
     setBusyId(delivery.idJadwal);
@@ -543,36 +558,66 @@ export default function AntarJemputClient() {
                 </EmptyCard>
               </div>
             ) : (
+              <>
               <div className={styles.tableWrap}>
                 <table className={styles.table} aria-label="Daftar jadwal antar jemput">
                   <thead>
                     <tr>
-                      <th>Nomor Nota</th>
-                      <th>Pelanggan</th>
+                      <th>Pelanggan / Nota</th>
                       <th>Jenis</th>
                       <th>Alamat</th>
                       <th>Terjadwal</th>
                       <th>Kurir</th>
-                      <th>Ongkos</th>
+                      <th className={styles.moneyHeader}>Ongkos</th>
                       <th>Status</th>
                       <th className={styles.actionsHeader}>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredDeliveries.map((item) => (
+                    {deliveryPage.pageItems.map((item) => {
+                      const fullAddress = customerAddress(item);
+                      const address = summarizeAddress(fullAddress);
+                      return (
                       <tr key={item.idJadwal}>
-                        <td className={styles.notaCell}>{item.nomorNota}</td>
-                        <td className={styles.nameCell}>{item.namaPelanggan}</td>
+                        <td className={styles.customerCell}>
+                          <span className={styles.customerName}>
+                            {item.namaPelanggan}
+                          </span>
+                          <span className={styles.noteNumber}>
+                            {item.nomorNota}
+                          </span>
+                        </td>
                         <td data-label="Jenis" className={styles.cell}>
                           <span className={jenisBadge(item.jenis)}>
                             {jenisLabel(item.jenis)}
                           </span>
                         </td>
-                        <td data-label="Alamat" className={styles.cell}>
-                          {item.alamatTujuan || item.alamat || "-"}
+                        <td
+                          data-label="Alamat"
+                          className={`${styles.cell} ${styles.addressCell}`}
+                          title={fullAddress || undefined}
+                        >
+                          <span className={styles.addressSummary}>
+                            <span className={styles.addressPrimary}>
+                              {address.primary}
+                            </span>
+                            {address.secondary ? (
+                              <span className={styles.addressSecondary}>
+                                {address.secondary}
+                              </span>
+                            ) : null}
+                          </span>
                         </td>
-                        <td data-label="Terjadwal" className={styles.cell}>
-                          {formatWaktu(item.waktuJadwal)}
+                        <td
+                          data-label="Terjadwal"
+                          className={`${styles.cell} ${styles.dateTimeCell}`}
+                        >
+                          <span className={styles.dateValue}>
+                            {formatScheduleDate(item.waktuJadwal)}
+                          </span>{" "}
+                          <span className={styles.timeValue}>
+                            {formatScheduleTime(item.waktuJadwal)}
+                          </span>
                         </td>
                         <td data-label="Kurir" className={styles.cell}>
                           {item.namaKurir || "-"}
@@ -592,10 +637,13 @@ export default function AntarJemputClient() {
                           />
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
+              <Pagination page={deliveryPage.page} totalPages={deliveryPage.totalPages} total={deliveryPage.total} start={deliveryPage.start} end={deliveryPage.end} onPageChange={deliveryPage.setPage} />
+              </>
             )}
           </section>
         </>
@@ -613,7 +661,7 @@ export default function AntarJemputClient() {
       ) : null}
 
       {formTarget ? (
-        <JadwalFormDialog
+        <ScheduleFormDialog
           delivery={formTarget.delivery}
           transactions={transactions}
           transactionsError={transactionsError}

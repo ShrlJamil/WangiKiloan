@@ -134,6 +134,19 @@ export default function WhatsAppDialog({
         }
       }
       if (!opened) setPreparedUrl(url);
+      if (data.idPesan) {
+        // Tandai terkirim beserta isi suntingan supaya catatan backend
+        // sama dengan pesan yang dibuka di WhatsApp.
+        await fetch(
+          `/api/proxy/notifications/whatsapp/${data.idPesan}/sent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ isi: finalMessage }),
+            cache: "no-store",
+          },
+        ).catch(() => undefined);
+      }
       onPrepared();
       if (opened) onClose();
     } catch {

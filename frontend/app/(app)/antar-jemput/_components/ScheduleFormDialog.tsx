@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Dropdown from "../../../../components/Dropdown";
-import AlamatBaruFields from "./AlamatBaruFields";
+import NewAddressFields from "./NewAddressFields";
 import Dialog from "./Dialog";
 import {
   formatRupiahTight,
@@ -13,7 +13,7 @@ import {
 import type { Address, Delivery, PegawaiOption, Transaction } from "./types";
 import styles from "../antarjemput.module.css";
 
-type JadwalFormDialogProps = {
+type ScheduleFormDialogProps = {
   delivery: Delivery | null;
   transactions: Transaction[];
   transactionsError: string;
@@ -28,7 +28,7 @@ function digitsOnly(value: string): string {
   return value.replace(/[^0-9]/g, "");
 }
 
-export default function JadwalFormDialog({
+export default function ScheduleFormDialog({
   delivery,
   transactions,
   transactionsError,
@@ -37,7 +37,7 @@ export default function JadwalFormDialog({
   onClose,
   onSaved,
   onUnauthorized,
-}: JadwalFormDialogProps) {
+}: ScheduleFormDialogProps) {
   const editing = delivery !== null;
   const [transaksiId, setTransaksiId] = useState(
     delivery ? String(delivery.idTransaksi) : "",
@@ -376,7 +376,7 @@ export default function JadwalFormDialog({
             </button>
           ) : null}
           {showAlamatBaru && customerId ? (
-            <AlamatBaruFields
+            <NewAddressFields
               customerId={customerId}
               onSaved={handleAlamatSaved}
               onCancel={() => setShowAlamatBaru(false)}

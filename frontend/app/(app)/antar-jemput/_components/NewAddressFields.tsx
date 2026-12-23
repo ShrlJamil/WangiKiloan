@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import Checkbox from "../../../../components/Checkbox";
-import WilayahPicker from "./WilayahPicker";
+import RegionPicker from "./RegionPicker";
 import type { Address } from "./types";
 import styles from "../antarjemput.module.css";
 
-type AlamatBaruFieldsProps = {
+type NewAddressFieldsProps = {
   customerId: number;
   onSaved: (address: Address) => void;
   onCancel: () => void;
@@ -15,12 +15,12 @@ type AlamatBaruFieldsProps = {
 
 // Alamat pelanggan baru dari jadwal antar jemput. Endpoint alamat pelanggan
 // hanya hidup saat fitur antar jemput aktif, sama seperti halaman ini.
-export default function AlamatBaruFields({
+export default function NewAddressFields({
   customerId,
   onSaved,
   onCancel,
   onUnauthorized,
-}: AlamatBaruFieldsProps) {
+}: NewAddressFieldsProps) {
   const [label, setLabel] = useState("Rumah");
   const [desaKode, setDesaKode] = useState("");
   const [kampung, setKampung] = useState("");
@@ -114,7 +114,7 @@ export default function AlamatBaruFields({
         </label>
       </div>
 
-      <WilayahPicker
+      <RegionPicker
         defaultDesaKode=""
         onChange={setDesaKode}
         onUnauthorized={onUnauthorized}
