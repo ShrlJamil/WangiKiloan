@@ -1138,15 +1138,21 @@ func (a *App) majukanStatus(c echo.Context) error {
 		if req.Tahap != "" && req.Tahap != berikutnya {
 			return Validasi("tahap berikutnya harus %s, bukan %s", berikutnya, req.Tahap)
 		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE proses_pengerjaan SET waktu_selesai = now()
-			WHERE transaksi_id = $1 AND tahap = $2 AND waktu_selesai IS NULL`,
-			id, tahapSekarang); err != nil {
+		// Data seed lama bisa punya tahap yang mulai di masa depan.
+		// Selesai tidak boleh mendahului mulai, dan tahap berikutnya
+		// tidak boleh mulai sebelum tahap ini selesai.
+		var waktuSelesai time.Time
+		if err := tx.QueryRowContext(ctx, `
+			UPDATE proses_pengerjaan
+			SET waktu_selesai = GREATEST(now(), waktu_mulai)
+			WHERE transaksi_id = $1 AND tahap = $2 AND waktu_selesai IS NULL
+			RETURNING waktu_selesai`, id, tahapSekarang).Scan(&waktuSelesai); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO proses_pengerjaan (transaksi_id, tahap) VALUES ($1, $2)`,
-			id, berikutnya); err != nil {
+			INSERT INTO proses_pengerjaan (transaksi_id, tahap, waktu_mulai)
+			VALUES ($1, $2, GREATEST(now(), $3))`,
+			id, berikutnya, waktuSelesai); err != nil {
 			return err
 		}
 		statusLama := t.StatusTransaksi
@@ -1154,9 +1160,10 @@ func (a *App) majukanStatus(c echo.Context) error {
 		if berikutnya == "SELESAI" {
 			statusBaru = "SIAP_DIAMBIL"
 			_, err = tx.ExecContext(ctx, `
-				UPDATE transaksi SET status_transaksi = $2, waktu_siap_diambil = now(),
+				UPDATE transaksi SET status_transaksi = $2,
+					waktu_siap_diambil = GREATEST(now(), $3),
 					diperbarui_pada = now()
-				WHERE id = $1`, id, statusBaru)
+				WHERE id = $1`, id, statusBaru, waktuSelesai)
 		} else {
 			_, err = tx.ExecContext(ctx, `
 				UPDATE transaksi SET status_transaksi = $2, diperbarui_pada = now()

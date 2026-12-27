@@ -143,7 +143,7 @@ export default function PaymentDialog({
                 className={styles.input}
                 type="number"
                 min={0}
-                step={500}
+                step={1}
                 inputMode="numeric"
                 value={received}
                 onChange={(event) => setReceived(event.target.value)}

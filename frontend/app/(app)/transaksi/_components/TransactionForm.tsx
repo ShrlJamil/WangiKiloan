@@ -421,7 +421,7 @@ export default function TransactionForm() {
                               className={styles.input}
                               type="number"
                               min={line.jenis === "KILOAN" ? 0.1 : 1}
-                              step={line.jenis === "KILOAN" ? 0.1 : 1}
+                              step={line.jenis === "KILOAN" ? "any" : 1}
                               inputMode={line.jenis === "KILOAN" ? "decimal" : "numeric"}
                               value={line.amount}
                               onChange={(e) => updateLine(line.id, { amount: e.target.value })}
@@ -486,7 +486,7 @@ export default function TransactionForm() {
                         </label>
                         <label className={styles.fieldGroup}>
                           <span className={styles.fieldLabel}>Ongkos (Rp)</span>
-                          <input className={styles.input} type="number" min={0} step={500} inputMode="numeric" value={antarOngkos} onChange={(e) => setAntarOngkos(e.target.value)} />
+                          <input className={styles.input} type="number" min={0} step={1} inputMode="numeric" value={antarOngkos} onChange={(e) => setAntarOngkos(e.target.value)} />
                         </label>
                       </div>
                       <Dropdown label="Kurir (opsional)" value={antarKurir} options={kurirOptions} onSelect={setAntarKurir} />
@@ -529,14 +529,14 @@ export default function TransactionForm() {
               {dpProduk && skema === "DP_DAN_PELUNASAN" ? (
                 <label className={styles.fieldGroup}>
                   <span className={styles.fieldLabel}>Jumlah DP (Rp) <span className={styles.requiredMark}>*</span></span>
-                  <input className={styles.input} type="number" min={1} step={500} inputMode="numeric" value={dpAmount} onChange={(e) => setDpAmount(e.target.value)} placeholder="Kurang dari sisa tagihan" />
+                  <input className={styles.input} type="number" min={1} step={1} inputMode="numeric" value={dpAmount} onChange={(e) => setDpAmount(e.target.value)} placeholder="Kurang dari sisa tagihan" />
                 </label>
               ) : null}
 
               {metode === "TUNAI" ? (
                 <label className={styles.fieldGroup}>
                   <span className={styles.fieldLabel}>Uang diterima (Rp) <span className={styles.requiredMark}>*</span></span>
-                  <input className={styles.input} type="number" min={0} step={500} inputMode="numeric" value={uangDiterima} onChange={(e) => setUangDiterima(e.target.value)} placeholder="Uang tunai dari pelanggan" />
+                  <input className={styles.input} type="number" min={0} step={1} inputMode="numeric" value={uangDiterima} onChange={(e) => setUangDiterima(e.target.value)} placeholder="Uang tunai dari pelanggan" />
                   <span className={kembalianPerkiraan !== null && kembalianPerkiraan >= 0 ? styles.formHint : styles.formError}>
                     {kembalianPerkiraan === null
                       ? "Masukkan nominal untuk melihat perkiraan kembalian."
@@ -564,7 +564,7 @@ export default function TransactionForm() {
                 <div className={styles.fieldRow}>
                   <label className={styles.fieldGroup}>
                     <span className={styles.fieldLabel}>Jumlah potong saldo (Rp) <span className={styles.requiredMark}>*</span></span>
-                    <input className={styles.input} type="number" min={1} step={500} inputMode="numeric" value={saldoJumlah} onChange={(e) => setSaldoJumlah(e.target.value)} placeholder="Nominal dari saldo pelanggan" />
+                    <input className={styles.input} type="number" min={1} step={1} inputMode="numeric" value={saldoJumlah} onChange={(e) => setSaldoJumlah(e.target.value)} placeholder="Nominal dari saldo pelanggan" />
                   </label>
                   <label className={styles.fieldGroup}>
                     <span className={styles.fieldLabel}>ID saldo (opsional)</span>

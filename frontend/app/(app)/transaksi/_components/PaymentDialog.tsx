@@ -120,7 +120,7 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
           <>
             <label className={styles.fieldGroup}>
               <span className={styles.fieldLabel}>Jumlah bayar (Rp, opsional)</span>
-              <input className={styles.input} type="number" min={0} step={500} inputMode="numeric" value={jumlahBayar} onChange={(e) => setJumlahBayar(e.target.value)} placeholder="Kosongkan untuk potong saldo sesuai sisa" />
+              <input className={styles.input} type="number" min={0} step={1} inputMode="numeric" value={jumlahBayar} onChange={(e) => setJumlahBayar(e.target.value)} placeholder="Kosongkan untuk potong saldo sesuai sisa" />
               <span className={styles.formHint}>Saldo rupiah dipotong sesuai nominal; paket kuota kg dipotong bila menutup sisa tagihan. Sisa setelah saldo boleh dibayar metode lain.</span>
             </label>
             <label className={styles.fieldGroup}>
@@ -131,7 +131,7 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
         ) : (
           <label className={styles.fieldGroup}>
             <span className={styles.fieldLabel}>Jumlah bayar (Rp) <span className={styles.requiredMark}>*</span></span>
-            <input className={styles.input} type="number" min={1} step={500} inputMode="numeric" value={jumlahBayar} onChange={(e) => setJumlahBayar(e.target.value)} />
+            <input className={styles.input} type="number" min={1} step={1} inputMode="numeric" value={jumlahBayar} onChange={(e) => setJumlahBayar(e.target.value)} />
           </label>
         )}
 
@@ -139,7 +139,7 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
           <>
             <label className={styles.fieldGroup}>
               <span className={styles.fieldLabel}>Uang diterima (Rp) <span className={styles.requiredMark}>*</span></span>
-              <input className={styles.input} type="number" min={0} step={500} inputMode="numeric" value={uangDiterima} onChange={(e) => setUangDiterima(e.target.value)} />
+              <input className={styles.input} type="number" min={0} step={1} inputMode="numeric" value={uangDiterima} onChange={(e) => setUangDiterima(e.target.value)} />
             </label>
             <p className={kembalian !== null && kembalian >= 0 ? styles.hintText : styles.errorText} role="status">
               {kembalian === null

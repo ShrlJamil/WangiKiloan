@@ -49,9 +49,11 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 	}
 	defer tx.Rollback()
 
+	sekarang := time.Now().In(WIB)
 	d := &demoSeed{
 		ctx: ctx, tx: tx, cfg: cfg, hash: hash,
-		anchor:    TanggalHariIniWIB(),
+		anchor:    TanggalSaja(sekarang),
+		sekarang:  sekarang,
 		rng:       rand.New(rand.NewSource(20261227)),
 		cabang:    map[string]int64{},
 		pegawai:   map[string]int64{},
@@ -80,12 +82,13 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 }
 
 type demoSeed struct {
-	ctx    context.Context
-	tx     *sql.Tx
-	cfg    configloader.Konfigurasi
-	hash   string
-	anchor time.Time
-	rng    *rand.Rand
+	ctx      context.Context
+	tx       *sql.Tx
+	cfg      configloader.Konfigurasi
+	hash     string
+	anchor   time.Time
+	sekarang time.Time
+	rng      *rand.Rand
 
 	cabang    map[string]int64
 	pegawai   map[string]int64
@@ -124,6 +127,16 @@ type demoSaldo struct {
 func (d *demoSeed) hari(offset, jam, menit int) time.Time {
 	return time.Date(d.anchor.Year(), d.anchor.Month(), d.anchor.Day()+offset,
 		jam, menit, 0, 0, WIB)
+}
+
+// lampau menahan waktu kejadian demo supaya tidak melewati saat seed
+// berjalan. Jadwal dan masa berlaku yang memang di masa depan tidak
+// melewati fungsi ini.
+func (d *demoSeed) lampau(t time.Time) time.Time {
+	if t.After(d.sekarang) {
+		return d.sekarang
+	}
+	return t
 }
 
 func (d *demoSeed) exec(query string, args ...any) error {
@@ -652,10 +665,10 @@ func (d *demoSeed) seedPromo() error {
 		var voucherRows [][]any
 		for _, p := range promos {
 			voucherRows = append(voucherRows,
-				[]any{idPromo[p.nama], p.kode, false, d.hari(p.mulai, 8, 0)})
+				[]any{idPromo[p.nama], p.kode, false, d.lampau(d.hari(p.mulai, 8, 0))})
 			for i := 0; i < p.terpakai; i++ {
 				voucherRows = append(voucherRows, []any{idPromo[p.nama],
-					fmt.Sprintf("%s-%03d", p.kode, i+1), true, d.hari(p.mulai+i, 9, 0)})
+					fmt.Sprintf("%s-%03d", p.kode, i+1), true, d.lampau(d.hari(p.mulai+i, 9, 0))})
 			}
 		}
 		if err := d.insertBatch(`INSERT INTO voucher (promo_id, kode_voucher, status_pakai, dibuat_pada)`,
@@ -1087,6 +1100,21 @@ func (d *demoSeed) seedTransaksi() error {
 			umur = 2 + (i*37)%34
 		}
 		masuk := d.hari(-umur, 8+(i*3)%10, (i*17)%60)
+		if umur == 0 {
+			// Transaksi hari ini tidak boleh diterima di masa depan.
+			// Tahan paling lambat tiga jam lalu supaya pembayaran dan
+			// riwayat turunannya juga sudah lewat saat seed berjalan.
+			batasMasuk := d.sekarang.Add(-3 * time.Hour)
+			if masuk.After(batasMasuk) {
+				masuk = batasMasuk.Add(-time.Duration(i*7) * time.Minute)
+				if masuk.Before(d.anchor) {
+					masuk = d.anchor.Add(time.Duration(i) * time.Minute)
+					if masuk.After(d.sekarang) {
+						masuk = d.sekarang.Add(-time.Duration(6-i) * time.Second)
+					}
+				}
+			}
+		}
 		pel := d.pelanggan[(i*7+i/5)%len(d.pelanggan)]
 
 		cabangKode, prefix := "PUSAT", "PST"
@@ -1157,7 +1185,9 @@ func (d *demoSeed) seedTransaksi() error {
 		case i%17 == 8:
 			status = "DIBATALKAN"
 		}
-		if status == "SIAP_DIAMBIL" && siap.After(d.hari(0, 23, 59)) {
+		if (status == "SIAP_DIAMBIL" || status == "SUDAH_DIAMBIL") &&
+			siap.After(d.sekarang) {
+			// Cucian yang baru siap nanti belum siap, apalagi diambil.
 			status = "DIPROSES"
 		}
 		var waktuSiap, waktuAmbil any
@@ -1171,6 +1201,7 @@ func (d *demoSeed) seedTransaksi() error {
 			if ambil.After(d.hari(0, 20, 0)) {
 				ambil = d.hari(0, 16, 30)
 			}
+			ambil = d.lampau(ambil)
 			waktuAmbil = ambil
 			diperbarui = ambil
 		}
@@ -1240,15 +1271,15 @@ func (d *demoSeed) seedTransaksi() error {
 				if jumlah <= 0 || jumlah >= total {
 					jumlah = total / 2
 				}
-				bayars = append(bayars, bayar{masuk.Add(20 * time.Minute),
+				bayars = append(bayars, bayar{d.lampau(masuk.Add(20 * time.Minute)),
 					jumlah, metode, "DP_DAN_PELUNASAN", "DP"})
 				statusBayar = "DP"
 			case dp && i%6 == 0 && umur > 2:
 				awal := bulat500(total * 40 / 100)
 				bayars = append(bayars,
-					bayar{masuk.Add(20 * time.Minute), awal, metode,
+					bayar{d.lampau(masuk.Add(20 * time.Minute)), awal, metode,
 						"DP_DAN_PELUNASAN", "DP"},
-					bayar{siap, total - awal, "TUNAI",
+					bayar{d.lampau(siap), total - awal, "TUNAI",
 						"DP_DAN_PELUNASAN", "LUNAS"})
 				statusBayar = "LUNAS"
 			default:
@@ -1333,6 +1364,13 @@ func (d *demoSeed) seedTransaksi() error {
 			if status == "DIPROSES" {
 				selesaiTahap = 0
 			}
+		}
+		// Tahap yang sedang berjalan harus sudah mulai. Bila pola
+		// selesaiTahap menaruh mulainya di masa depan, mundur sampai
+		// tahap berjalan benar-benar sudah dimulai saat seed berjalan.
+		for selesaiTahap > 0 &&
+			masuk.Add(time.Duration(selesaiTahap)*langkah).After(d.sekarang) {
+			selesaiTahap--
 		}
 		for ti, namaTahap := range tahap {
 			if status == "DITERIMA" && ti > 0 {
@@ -1435,7 +1473,7 @@ func (d *demoSeed) seedTransaksi() error {
 				poin := int(total / 10000)
 				if poin > 0 {
 					poinRows = append(poinRows, []any{pel.id, nota, "PEROLEHAN",
-						poin, siap.Format("2006-01-02")})
+						poin, d.lampau(siap).Format("2006-01-02")})
 				}
 			}
 		}
@@ -1449,7 +1487,7 @@ func (d *demoSeed) seedTransaksi() error {
 				waktuJadwal = d.hari(1, 10, 0)
 				statusJadwal = "TERJADWAL"
 				if umur > 4 {
-					waktuJadwal = d.hari(0, 15, 0)
+					waktuJadwal = d.lampau(d.hari(0, 15, 0))
 					statusJadwal = "DALAM_PERJALANAN"
 				}
 			} else if status == "SUDAH_DIAMBIL" {
@@ -1487,7 +1525,7 @@ func (d *demoSeed) seedTransaksi() error {
 			isi := fmt.Sprintf(
 				"Halo %s, cucian Anda dengan nomor nota %s sudah siap diambil. Sisa tagihan Rp%d.",
 				pel.nama, nota, sisa)
-			terkirim := siap.Add(15 * time.Minute)
+			terkirim := d.lampau(siap.Add(15 * time.Minute))
 			pesanRows = append(pesanRows, []any{nota, pel.id, "SIAP_DIAMBIL",
 				pel.telepon, isi, "TERKIRIM", pegawaiID, terkirim, terkirim})
 			if d.cfg.Aktif(configloader.FiturPengingat) &&
@@ -1674,6 +1712,9 @@ func (d *demoSeed) seedOperasional() error {
 				continue // sesekali libur atau izin
 			}
 			masuk := d.hari(hari, 7, 45+(pi*7+hari+13)%30)
+			if masuk.After(d.sekarang) {
+				continue // belum masuk kerja saat seed berjalan
+			}
 			var keluar any
 			if hari < 0 {
 				keluar = d.hari(hari, 16, 5+(pi*11)%50)
