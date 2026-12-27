@@ -4,6 +4,21 @@ Sistem pengelolaan laundry kiloan satu basis kode dengan tiga
 konfigurasi produk. Fitur dipilih lewat berkas konfigurasi sebelum
 deploy, bukan lewat menu di aplikasi.
 
+> ## 🚀 COBA LANGSUNG, SUDAH LIVE
+>
+> | Konfigurasi | Tautan live | Isi |
+> |---|---|---|
+> | **P3 Lengkap** | **https://wangikiloan.web.id** | **27 fitur**, seluruh menu |
+> | **P1 Dasar** | **https://dasar.wangikiloan.web.id** | **11 fitur wajib**, menu inti saja |
+>
+> **Akun demo kedua tautan:** `Owner`, `admin`, atau `kasir`,
+> kata sandi `demo1234`.
+>
+> Keduanya satu basis kode yang sama, perbedaannya hanya berkas
+> konfigurasi produk saat deploy, `p3-lengkap.json` lawan
+> `p1-dasar.json`. Menu dan endpoint fitur Lengkap benar-benar
+> tidak ada di Dasar, bukan sekadar disembunyikan.
+
 ## Konfigurasi produk
 
 | Konfigurasi | Berkas | Fitur |
@@ -14,12 +29,6 @@ deploy, bukan lewat menu di aplikasi.
 
 Paket bersifat kumulatif. Standar memuat semua isi Dasar, Lengkap
 memuat semua isi Standar.
-
-## Tautan live
-
-Belum deploy. Dua konfigurasi live akan ditulis di sini beserta nama
-konfigurasinya sebelum penilaian, lengkap dengan akun demo tiap peran
-bila login dipakai.
 
 ## Teknologi
 
