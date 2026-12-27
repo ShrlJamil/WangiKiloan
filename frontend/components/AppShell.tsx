@@ -15,6 +15,9 @@ import Icon from "./Icon";
 import Dropdown from "./Dropdown";
 import { roleLabels, type Branch, type ItemMenu, type Employee } from "../lib/types";
 import { primeSessionCache } from "../lib/session-cache";
+import { installDataCache, prefetchMenuData } from "../lib/data-cache";
+
+installDataCache();
 
 function initials(name: string): string {
   return name
@@ -483,8 +486,8 @@ export default function AppShell({
         title={compact && !closeOnClick ? item.label : undefined}
         className={`${isActive(item) ? "nav-item active" : "nav-item"}${childrenItems ? " nav-child" : ""}`}
         onClick={(event) => handleMenuClick(event, item, closeOnClick)}
-        onMouseEnter={() => router.prefetch(item.path)}
-        onFocus={() => router.prefetch(item.path)}
+        onMouseEnter={() => { router.prefetch(item.path); prefetchMenuData(item.path); }}
+        onFocus={() => { router.prefetch(item.path); prefetchMenuData(item.path); }}
       >
         <MenuIcon name={item.ikon} />
         <span className="nav-label">{item.label}</span>
@@ -600,8 +603,8 @@ export default function AppShell({
             aria-current={isActive(item) ? "page" : undefined}
             className={`${isActive(item) ? "bottom-item active" : "bottom-item"}`}
             onClick={(event) => handleMenuClick(event, item)}
-            onMouseEnter={() => router.prefetch(item.path)}
-            onFocus={() => router.prefetch(item.path)}
+            onMouseEnter={() => { router.prefetch(item.path); prefetchMenuData(item.path); }}
+            onFocus={() => { router.prefetch(item.path); prefetchMenuData(item.path); }}
           >
             <MenuIcon name={item.ikon} size={21} />
             <span className="nav-label">{item.labelPendek || item.label}</span>

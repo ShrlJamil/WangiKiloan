@@ -267,6 +267,37 @@ func (a *App) PengaturanTeks(ctx context.Context, kunci string) string {
 	_ = json.Unmarshal(raw, &s)
 	return s
 }
+
+// PengaturanTeksBanyak mengambil beberapa kunci teks dalam satu query,
+// dipakai /api/config supaya nama dan logo gerai tidak dua round trip.
+func (a *App) PengaturanTeksBanyak(ctx context.Context, kunci ...string) map[string]string {
+	hasil := map[string]string{}
+	for _, k := range kunci {
+		for _, p := range SettingDeclarations {
+			if p.Key == k {
+				if teks, ok := p.Default.(string); ok {
+					hasil[k] = teks
+				}
+			}
+		}
+	}
+	rows, err := a.DB.QueryContext(ctx, `SELECT kunci, nilai FROM pengaturan WHERE kunci = ANY($1)`, kunci)
+	if err != nil {
+		return hasil
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k string
+		var raw []byte
+		if rows.Scan(&k, &raw) == nil {
+			var teks string
+			if json.Unmarshal(raw, &teks) == nil {
+				hasil[k] = teks
+			}
+		}
+	}
+	return hasil
+}
 func (a *App) PengaturanAngka(ctx context.Context, kunci string) float64 {
 	raw, _ := a.NilaiPengaturan(ctx, kunci)
 	var n float64

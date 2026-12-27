@@ -190,23 +190,32 @@ func (a *App) WajibMasuk(next echo.HandlerFunc) echo.HandlerFunc {
 		}
 		var p Pegawai
 		var daftarPeran string
+		var terakhirDipakai time.Time
+		var alamatIPTersimpan string
 		err := a.DB.QueryRowContext(c.Request().Context(), `
 			SELECT pg.id, pg.cabang_id, pg.username, pg.nama, pg.nomor_telepon,
 			       pg.jabatan, pg.status_aktif,
 			       COALESCE((SELECT string_agg(pp.peran_kode, ',' ORDER BY pr.urutan)
 			                 FROM peran_pegawai pp JOIN peran pr ON pr.kode=pp.peran_kode
-			                 WHERE pp.pegawai_id=pg.id), '')
+			                 WHERE pp.pegawai_id=pg.id), ''),
+			       COALESCE(s.terakhir_dipakai_pada, 'epoch'::timestamptz),
+			       COALESCE(s.alamat_ip, '')
 			FROM sesi_pegawai s
 			JOIN pegawai pg ON pg.id = s.pegawai_id
 			WHERE s.token_hash = $1 AND s.kedaluwarsa_pada > now()`,
 			HashToken(token)).Scan(&p.ID, &p.CabangID, &p.Username, &p.Nama,
-			&p.Telepon, &p.Jabatan, &p.Aktif, &daftarPeran)
+			&p.Telepon, &p.Jabatan, &p.Aktif, &daftarPeran, &terakhirDipakai, &alamatIPTersimpan)
 		if daftarPeran != "" {
 			p.Peran = strings.Split(daftarPeran, ",")
 		}
-		_, _ = a.DB.ExecContext(c.Request().Context(),
-			`UPDATE sesi_pegawai SET terakhir_dipakai_pada=now(), alamat_ip=$2 WHERE token_hash=$1`,
-			HashToken(token), c.RealIP())
+		// UPDATE sesi ditrottle: hanya bila sudah lima menit atau IP
+		// berubah, supaya GET daftar tidak membayar query tulis tiap
+		// request. Pemeriksaan sesi di atas tetap tiap request.
+		if err == nil && (time.Since(terakhirDipakai) > 5*time.Minute || alamatIPTersimpan != c.RealIP()) {
+			_, _ = a.DB.ExecContext(c.Request().Context(),
+				`UPDATE sesi_pegawai SET terakhir_dipakai_pada=now(), alamat_ip=$2 WHERE token_hash=$1`,
+				HashToken(token), c.RealIP())
+		}
 		if err != nil {
 			return c.JSON(http.StatusUnauthorized, map[string]string{"pesan": "sesi tidak berlaku, silakan masuk kembali"})
 		}

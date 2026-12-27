@@ -28,6 +28,7 @@ type cabang struct {
 	JumlahPegawai int64 // pegawai aktif di cabang ini
 	TotalPegawai  int64 // semua pegawai termasuk nonaktif
 	Desa          sql.NullString
+	Wilayah       string
 	Kampung       string
 	RT, RW        string
 	Patokan       string
@@ -40,13 +41,17 @@ type cabang struct {
 const kolom = `c.id,c.kode_cabang,c.nama_cabang,c.alamat,c.nomor_telepon,c.aktif,c.pusat,
 	(SELECT COUNT(*) FROM pegawai pg WHERE pg.cabang_id=c.id AND pg.status_aktif),
 	(SELECT COUNT(*) FROM pegawai pg WHERE pg.cabang_id=c.id),
-	c.desa_kode,c.kampung,c.rt,c.rw,c.patokan,c.kode_pos,c.tautan_peta`
+	c.desa_kode,c.kampung,c.rt,c.rw,c.patokan,c.kode_pos,c.tautan_peta,
+	COALESCE((WITH RECURSIVE rantai AS (
+		SELECT w.nama,w.tingkat,w.kode_induk,0 AS jarak FROM wilayah w WHERE w.kode=c.desa_kode
+		UNION ALL SELECT w.nama,w.tingkat,w.kode_induk,r.jarak+1 FROM wilayah w JOIN rantai r ON w.kode=r.kode_induk)
+		SELECT string_agg(nama, ', ' ORDER BY jarak) FROM rantai WHERE tingkat<>'PROVINSI'), '')`
 
 func scanCabang(scan func(...any) error) (cabang, error) {
 	var cb cabang
 	err := scan(&cb.ID, &cb.Kode, &cb.Nama, &cb.Alamat, &cb.Telepon, &cb.Aktif, &cb.Pusat,
 		&cb.JumlahPegawai, &cb.TotalPegawai,
-		&cb.Desa, &cb.Kampung, &cb.RT, &cb.RW, &cb.Patokan, &cb.KodePos, &cb.Peta)
+		&cb.Desa, &cb.Kampung, &cb.RT, &cb.RW, &cb.Patokan, &cb.KodePos, &cb.Peta, &cb.Wilayah)
 	return cb, err
 }
 
@@ -61,7 +66,7 @@ func (cb cabang) json(app *core.App, c echo.Context) map[string]any {
 		"cabangPusat": cb.Pusat, "pusat": cb.Pusat,
 		"jumlahPegawai": cb.JumlahPegawai, "jumlahPegawaiAktif": cb.JumlahPegawai,
 		"totalPegawai": cb.TotalPegawai,
-		"desaKode":     desa, "wilayah": app.TeksWilayah(c.Request().Context(), cb.Desa.String),
+		"desaKode":     desa, "wilayah": cb.Wilayah,
 		"kampung": cb.Kampung, "rt": cb.RT, "rw": cb.RW, "patokan": cb.Patokan,
 		"kodePos": cb.KodePos, "tautanPeta": cb.Peta,
 	}

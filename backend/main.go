@@ -109,8 +109,11 @@ func buatServer(db *sql.DB, cfg configloader.Konfigurasi) *echo.Echo {
 		// pelacakan mengikuti Pengaturan Gerai tanpa perlu masuk.
 		namaGerai, logoGerai := "WangiKiloan", ""
 		if db != nil {
-			namaGerai = app.PengaturanTeks(c.Request().Context(), "gerai.nama")
-			logoGerai = app.PengaturanTeks(c.Request().Context(), "gerai.logo")
+			pengaturan := app.PengaturanTeksBanyak(c.Request().Context(), "gerai.nama", "gerai.logo")
+			if pengaturan["gerai.nama"] != "" {
+				namaGerai = pengaturan["gerai.nama"]
+			}
+			logoGerai = pengaturan["gerai.logo"]
 		}
 		return c.JSON(http.StatusOK, map[string]any{
 			"product":         cfg.Product,
@@ -195,6 +198,12 @@ func main() {
 		log.Fatalf("membuka koneksi basis data: %v", err)
 	}
 	defer db.Close()
+	// Pool koneksi wajar: request sejajar memakai ulang koneksi yang
+	// sudah terbuka, tidak membuka koneksi TLS baru per query.
+	db.SetMaxOpenConns(20)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	db.SetConnMaxIdleTime(5 * time.Minute)
 
 	// Basis data bisa belum siap menerima koneksi saat container start.
 	for percobaan := 1; ; percobaan++ {
