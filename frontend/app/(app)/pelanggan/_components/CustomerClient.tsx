@@ -43,14 +43,23 @@ function TableSkeleton() {
   );
 }
 
-export default function CustomerClient() {
+export default function CustomerClient({
+  initialCustomers,
+  initialPermissions,
+  initialConfig,
+}: {
+  initialCustomers?: Customer[] | null;
+  initialPermissions?: MenuPermissions | null;
+  initialConfig?: AppConfig | null;
+}) {
+  const hasInitial = initialCustomers !== undefined && initialCustomers !== null;
   const router = useRouter();
-  const [status, setStatus] = useState<PageStatus>("loading");
+  const [status, setStatus] = useState<PageStatus>(hasInitial ? (initialPermissions?.bisaBaca ? "ready" : "denied") : "loading");
   const [statusMessage, setStatusMessage] = useState("");
-  const [permissions, setPermissions] = useState<MenuPermissions | null>(null);
-  const [config, setConfig] = useState<AppConfig | null>(null);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [listLoading, setListLoading] = useState(true);
+  const [permissions, setPermissions] = useState<MenuPermissions | null>(initialPermissions ?? null);
+  const [config, setConfig] = useState<AppConfig | null>(initialConfig ?? null);
+  const [customers, setCustomers] = useState<Customer[]>(initialCustomers ?? []);
+  const [listLoading, setListLoading] = useState(!hasInitial);
   const [listError, setListError] = useState("");
   const [search, setSearch] = useState("");
   const [customerForm, setCustomerForm] = useState<{
@@ -72,7 +81,12 @@ export default function CustomerClient() {
       .finally(() => router.push("/login"));
   }, [router]);
 
+  const initialAccessRef = useRef(hasInitial);
   useEffect(() => {
+    if (initialAccessRef.current && reloadKey === 0) {
+      initialAccessRef.current = false;
+      return;
+    }
     const controller = new AbortController();
 
     async function load() {
@@ -173,8 +187,13 @@ export default function CustomerClient() {
 
   // Pencarian dikirim ke server (nama atau nomor telepon), ditunda
   // sebentar supaya tidak memanggil API tiap ketukan huruf.
+  const initialListRef = useRef(hasInitial);
   useEffect(() => {
     if (status !== "ready") return;
+    if (initialListRef.current && !search.trim()) {
+      initialListRef.current = false;
+      return;
+    }
     const timer = window.setTimeout(
       () => void loadCustomers(search),
       search.trim() ? 320 : 0,

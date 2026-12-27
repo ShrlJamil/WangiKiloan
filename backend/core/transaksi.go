@@ -228,11 +228,17 @@ func (a *App) cabangFilter(c echo.Context) (int64, error) {
 }
 
 func (a *App) daftarTransaksiQuery(c echo.Context, syarat string, args ...any) ([]map[string]any, error) {
-	rows, err := a.DB.QueryContext(c.Request().Context(), `
+	// limit opsional merampingkan payload daftar awal, bawaan dan
+	// batas atas tetap 200 seperti sebelumnya.
+	limit := 200
+	if n, err := strconv.Atoi(c.QueryParam("limit")); err == nil && n > 0 && n < limit {
+		limit = n
+	}
+	rows, err := a.DB.QueryContext(c.Request().Context(), fmt.Sprintf(`
 		SELECT `+kolomTransaksi+`
 		FROM transaksi t JOIN pelanggan p ON p.id = t.pelanggan_id
 		WHERE `+syarat+`
-		ORDER BY t.tanggal_masuk DESC LIMIT 200`, args...)
+		ORDER BY t.tanggal_masuk DESC LIMIT %d`, limit), args...)
 	if err != nil {
 		return nil, err
 	}

@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -35,6 +36,16 @@ const MasaSesi = 8 * time.Hour
 type App struct {
 	DB     *sql.DB
 	Config configloader.Konfigurasi
+
+	cacheMu      sync.RWMutex
+	configCache  map[string]string
+	configExpiry time.Time
+	menuCache    map[int64]menuCacheEntry
+}
+
+type menuCacheEntry struct {
+	data   []map[string]any
+	expiry time.Time
 }
 
 func NewApp(db *sql.DB, cfg configloader.Konfigurasi) *App {

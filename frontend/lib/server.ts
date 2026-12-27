@@ -51,3 +51,19 @@ export async function getBranches(): Promise<Branch[]> {
 export async function getConfig(): Promise<Record<string, unknown> | null> {
   return serverApi<Record<string, unknown>>("/api/config");
 }
+
+// Mengambil data awal beberapa endpoint daftar di server, sejajar,
+// untuk ditanam ke cache klien lewat InitialDataCache. Endpoint yang
+// gagal atau tidak berizin menghasilkan null dan halaman mengambil
+// sendiri seperti biasa, backend tetap penegak hak akses.
+export async function getInitialEntries(
+  endpoints: [string, string][],
+): Promise<[string, unknown][]> {
+  const results = await Promise.all(
+    endpoints.map(async ([clientUrl, apiPath]) => {
+      const data = await serverApi<unknown>(apiPath);
+      return [clientUrl, data] as [string, unknown];
+    }),
+  );
+  return results.filter(([, data]) => data !== null);
+}

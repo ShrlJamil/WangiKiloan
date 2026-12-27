@@ -41,13 +41,19 @@ function TableSkeleton() {
   );
 }
 
-export default function TransactionList() {
+export default function TransactionList({
+  initialData,
+  initialAccess,
+}: {
+  initialData?: { data?: Transaction[]; ringkasan?: RingkasanTransaksi } | null;
+  initialAccess?: Parameters<typeof useMenuAccess>[1];
+}) {
   const router = useRouter();
-  const access = useMenuAccess("transaksi");
+  const access = useMenuAccess("transaksi", initialAccess);
   const { apiGet } = useApi();
-  const [items, setItems] = useState<Transaction[]>([]);
-  const [ringkasan, setRingkasan] = useState<RingkasanTransaksi | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<Transaction[]>(initialData?.data ?? []);
+  const [ringkasan, setRingkasan] = useState<RingkasanTransaksi | null>(initialData?.ringkasan ?? null);
+  const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("SEMUA");
@@ -59,7 +65,7 @@ export default function TransactionList() {
     const seq = ++seqRef.current;
     setLoading(true);
     setError("");
-    const base = new URLSearchParams();
+    const base = new URLSearchParams({ limit: "100" });
     const q = search.trim();
     if (q) base.set("q", q);
     const withStatus = (status?: string) => {
@@ -97,8 +103,13 @@ export default function TransactionList() {
     setLoading(false);
   }, [apiGet, filter, search]);
 
+  const initialLoadedRef = useRef(Boolean(initialData));
   useEffect(() => {
     if (access.status !== "ready") return;
+    if (initialLoadedRef.current && !search.trim() && filter === "SEMUA") {
+      initialLoadedRef.current = false;
+      return;
+    }
     const timer = window.setTimeout(() => void load(), search.trim() ? 320 : 0);
     return () => window.clearTimeout(timer);
   }, [access.status, load, search]);

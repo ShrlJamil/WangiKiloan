@@ -160,14 +160,35 @@ function TableSkeleton() {
   );
 }
 
-export default function PickupClient() {
+export default function PickupClient({
+  initialLists,
+  initialPermissions,
+  initialConfig,
+}: {
+  initialLists?: {
+    ready: Transaction[];
+    unpaid: Transaction[];
+    pickedToday: Transaction[];
+  } | null;
+  initialPermissions?: MenuPermissions | null;
+  initialConfig?: AppConfig | null;
+}) {
+  const hasInitial = Boolean(initialLists);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabKey>("ready");
   const [search, setSearch] = useState("");
-  const [lists, setLists] = useState<ListsState>(EMPTY_LISTS);
-  const [permissions, setPermissions] = useState<MenuPermissions | null>(null);
-  const [permissionsLoaded, setPermissionsLoaded] = useState(false);
-  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [lists, setLists] = useState<ListsState>(() =>
+    initialLists
+      ? {
+          ready: { items: filterTabItems("ready", initialLists.ready), loading: false, error: "" },
+          unpaid: { items: filterTabItems("unpaid", initialLists.unpaid), loading: false, error: "" },
+          pickedToday: { items: filterTabItems("pickedToday", initialLists.pickedToday), loading: false, error: "" },
+        }
+      : EMPTY_LISTS,
+  );
+  const [permissions, setPermissions] = useState<MenuPermissions | null>(initialPermissions ?? null);
+  const [permissionsLoaded, setPermissionsLoaded] = useState(hasInitial);
+  const [config, setConfig] = useState<AppConfig | null>(initialConfig ?? null);
   const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<Transaction | null>(null);
   const [verification, setVerification] = useState("");
@@ -251,9 +272,9 @@ export default function PickupClient() {
       pickedToday: { ...previous.pickedToday, loading: true, error: "" },
     }));
     await Promise.all([
-      loadTab("ready", "/api/proxy/transactions?status=SIAP_DIAMBIL", seq),
-      loadTab("unpaid", "/api/proxy/transactions", seq),
-      loadTab("pickedToday", "/api/proxy/transactions?status=SUDAH_DIAMBIL", seq),
+      loadTab("ready", "/api/proxy/transactions?status=SIAP_DIAMBIL&limit=100", seq),
+      loadTab("unpaid", "/api/proxy/transactions?limit=100", seq),
+      loadTab("pickedToday", "/api/proxy/transactions?status=SUDAH_DIAMBIL&limit=100", seq),
     ]);
   }, [loadTab]);
 
@@ -296,7 +317,12 @@ export default function PickupClient() {
     }
   }, [redirectToLogin]);
 
+  const initialLoadedRef = useRef(hasInitial);
   useEffect(() => {
+    if (initialLoadedRef.current) {
+      initialLoadedRef.current = false;
+      return;
+    }
     void reloadAll();
     void loadMenu();
     void loadConfig();

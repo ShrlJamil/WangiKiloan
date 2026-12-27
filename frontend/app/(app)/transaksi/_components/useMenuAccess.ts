@@ -10,19 +10,29 @@ export type AccessStatus = "loading" | "ready" | "denied" | "error";
 
 // Memuat menu (izin), konfigurasi produk (fitur aktif), dan profil pegawai
 // yang sedang masuk. 401 diarahkan ke login dengan menghapus sesi lama.
-export function useMenuAccess(menuCode: string) {
+export function useMenuAccess(
+  menuCode: string,
+  initial?: {
+    permissions: MenuPermissions | null;
+    config: AppConfig | null;
+    pegawai: Pegawai | null;
+    menu: MenuItem[];
+  } | null,
+) {
   const router = useRouter();
-  const [status, setStatus] = useState<AccessStatus>("loading");
+  const [status, setStatus] = useState<AccessStatus>(initial ? (initial.permissions?.bisaBaca ? "ready" : "denied") : "loading");
   const [error, setError] = useState("");
-  const [permissions, setPermissions] = useState<MenuPermissions | null>(null);
-  const [config, setConfig] = useState<AppConfig | null>(null);
-  const [pegawai, setPegawai] = useState<Pegawai | null>(null);
-  const [menu, setMenu] = useState<MenuItem[]>([]);
+  const [permissions, setPermissions] = useState<MenuPermissions | null>(initial?.permissions ?? null);
+  const [config, setConfig] = useState<AppConfig | null>(initial?.config ?? null);
+  const [pegawai, setPegawai] = useState<Pegawai | null>(initial?.pegawai ?? null);
+  const [menu, setMenu] = useState<MenuItem[]>(initial?.menu ?? []);
   const [reloadKey, setReloadKey] = useState(0);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
+  const initialRef = useState(() => Boolean(initial))[0];
   useEffect(() => {
+    if (initialRef && reloadKey === 0) return;
     const controller = new AbortController();
     async function load() {
       setStatus("loading");
@@ -69,7 +79,7 @@ export function useMenuAccess(menuCode: string) {
     }
     void load();
     return () => controller.abort();
-  }, [menuCode, reloadKey, router]);
+  }, [menuCode, reloadKey, router, initialRef]);
 
   return { status, error, permissions, config, pegawai, menu, reload };
 }

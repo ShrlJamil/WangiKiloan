@@ -32,6 +32,20 @@ export function invalidateDataCache(): void {
   cache.clear();
 }
 
+// Menanam data awal dari server component ke cache klien. Halaman
+// daftar mengambil datanya di server bersamaan layout, lalu fetch
+// pertama halaman membaca cache ini tanpa perjalanan jaringan lagi.
+export function primeDataCache(url: string, data: unknown): void {
+  if (data === null || data === undefined) return;
+  cache.set(url, {
+    status: 200,
+    statusText: "OK",
+    headers: [["content-type", "application/json"]],
+    body: JSON.stringify(data),
+    storedAt: Date.now(),
+  });
+}
+
 async function fetchAndStore(
   url: string,
   init: RequestInit | undefined,
@@ -123,11 +137,11 @@ export function installDataCache(): void {
 // Endpoint daftar utama per menu, dipanaskan saat hover atau fokus
 // menu supaya data sudah di cache sebelum klik selesai.
 const menuDataEndpoints: Record<string, string[]> = {
-  "/transaksi": ["/api/proxy/transactions"],
+  "/transaksi": ["/api/proxy/transactions?limit=100"],
   "/pengambilan": [
-    "/api/proxy/transactions?status=SIAP_DIAMBIL",
-    "/api/proxy/transactions",
-    "/api/proxy/transactions?status=SUDAH_DIAMBIL",
+    "/api/proxy/transactions?status=SIAP_DIAMBIL&limit=100",
+    "/api/proxy/transactions?limit=100",
+    "/api/proxy/transactions?status=SUDAH_DIAMBIL&limit=100",
   ],
   "/pelanggan": ["/api/proxy/customers"],
   "/layanan": ["/api/proxy/services"],

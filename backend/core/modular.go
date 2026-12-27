@@ -271,6 +271,23 @@ func (a *App) PengaturanTeks(ctx context.Context, kunci string) string {
 // PengaturanTeksBanyak mengambil beberapa kunci teks dalam satu query,
 // dipakai /api/config supaya nama dan logo gerai tidak dua round trip.
 func (a *App) PengaturanTeksBanyak(ctx context.Context, kunci ...string) map[string]string {
+	// Cache singkat nama dan logo gerai untuk /api/config. Pengaturan
+	// yang disimpan lewat SimpanPengaturan mengosongkan cache ini.
+	a.cacheMu.RLock()
+	if a.configCache != nil && time.Now().Before(a.configExpiry) {
+		hasil := map[string]string{}
+		for _, k := range kunci {
+			if v, ok := a.configCache[k]; ok {
+				hasil[k] = v
+			}
+		}
+		a.cacheMu.RUnlock()
+		if len(hasil) == len(kunci) {
+			return hasil
+		}
+	} else {
+		a.cacheMu.RUnlock()
+	}
 	hasil := map[string]string{}
 	for _, k := range kunci {
 		for _, p := range SettingDeclarations {
@@ -296,7 +313,17 @@ func (a *App) PengaturanTeksBanyak(ctx context.Context, kunci ...string) map[str
 			}
 		}
 	}
+	a.cacheMu.Lock()
+	a.configCache = hasil
+	a.configExpiry = time.Now().Add(30 * time.Second)
+	a.cacheMu.Unlock()
 	return hasil
+}
+
+func (a *App) invalidateMenuCache() {
+	a.cacheMu.Lock()
+	a.menuCache = nil
+	a.cacheMu.Unlock()
 }
 func (a *App) PengaturanAngka(ctx context.Context, kunci string) float64 {
 	raw, _ := a.NilaiPengaturan(ctx, kunci)
@@ -312,6 +339,11 @@ func (a *App) SimpanPengaturan(ctx context.Context, kunci string, nilai any, peg
 	_, err = a.DB.ExecContext(ctx, `INSERT INTO pengaturan(kunci,nilai,diperbarui_oleh,diperbarui_pada)
 		VALUES($1,$2,$3,now()) ON CONFLICT(kunci) DO UPDATE SET nilai=EXCLUDED.nilai,
 		diperbarui_oleh=EXCLUDED.diperbarui_oleh,diperbarui_pada=now()`, kunci, b, pegawaiID)
+	if err == nil {
+		a.cacheMu.Lock()
+		a.configCache = nil
+		a.cacheMu.Unlock()
+	}
 	return err
 }
 
@@ -347,6 +379,13 @@ func (a *App) DaftarkanModular(e *echo.Echo) {
 
 func (a *App) menuSaya(c echo.Context) error {
 	p := PegawaiMasuk(c)
+	a.cacheMu.RLock()
+	if entry, ok := a.menuCache[p.ID]; ok && time.Now().Before(entry.expiry) {
+		data := entry.data
+		a.cacheMu.RUnlock()
+		return c.JSON(http.StatusOK, map[string]any{"data": data})
+	}
+	a.cacheMu.RUnlock()
 	rows, err := a.DB.QueryContext(c.Request().Context(), `
 		SELECT m.kode,m.label,m.label_pendek,m.ikon,m.path,m.urutan,COALESCE(m.kode_fitur,''),COALESCE(m.induk_kode,''),
 		COALESCE(bool_or(pm.bisa_buat),false),COALESCE(bool_or(pm.bisa_baca),false),
@@ -413,6 +452,12 @@ func (a *App) menuSaya(c echo.Context) error {
 			"urutan": b.urutan, "kodeFitur": fiturAny, "indukKode": indukAny, "induk": adalahInduk,
 			"izin": map[string]bool{"bisaBuat": buat, "bisaBaca": bacaI, "bisaUbah": ubah, "bisaHapus": hapus}})
 	}
+	a.cacheMu.Lock()
+	if a.menuCache == nil {
+		a.menuCache = map[int64]menuCacheEntry{}
+	}
+	a.menuCache[p.ID] = menuCacheEntry{data: data, expiry: time.Now().Add(30 * time.Second)}
+	a.cacheMu.Unlock()
 	return c.JSON(http.StatusOK, map[string]any{"data": data})
 }
 
@@ -509,6 +554,7 @@ func (a *App) ubahPeranMenu(c echo.Context) error {
 	if err != nil {
 		return TulisGalat(c, err)
 	}
+	a.invalidateMenuCache()
 	a.Audit(ctx, PegawaiMasuk(c).ID, "UBAH", "peran_menu", peran, nil, req.Menu)
 	return c.JSON(http.StatusOK, map[string]any{"peran": peran, "pesan": "checklist peran menu diperbarui"})
 }
@@ -535,6 +581,7 @@ func (a *App) resetPeranMenu(c echo.Context) error {
 			return TulisGalat(c, err)
 		}
 	}
+	a.invalidateMenuCache()
 	a.Audit(ctx, PegawaiMasuk(c).ID, "RESET", "peran_menu", peran, nil, nil)
 	return c.JSON(http.StatusOK, map[string]any{"peran": peran, "pesan": "checklist dikembalikan ke bawaan"})
 }

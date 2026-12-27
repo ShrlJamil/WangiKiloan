@@ -6,7 +6,7 @@ import LoginForm from "./_components/LoginForm";
 async function getBranding(): Promise<{ storeName: string; storeLogo: string }> {
   try {
     const response = await fetch(`${apiBaseUrl()}/api/config`, {
-      cache: "no-store",
+      next: { revalidate: 30 },
     });
     if (!response.ok) return { storeName: "WangiKiloan", storeLogo: "" };
     const data = (await response.json()) as {
