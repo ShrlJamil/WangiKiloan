@@ -48,6 +48,7 @@ export default function WhatsAppReminderDialog({
   const [prepared, setPrepared] = useState<PrepareWhatsAppResult | null>(null);
   const [message, setMessage] = useState("");
   const [fallbackUrl, setFallbackUrl] = useState("");
+  const [fallbackMessage, setFallbackMessage] = useState("");
   const [error, setError] = useState("");
   const [preparing, setPreparing] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -57,6 +58,7 @@ export default function WhatsAppReminderDialog({
     setPrepared(null);
     setMessage("");
     setFallbackUrl("");
+    setFallbackMessage("");
     setError("");
   }
 
@@ -68,13 +70,17 @@ export default function WhatsAppReminderDialog({
     setPreparing(true);
     setError("");
     setFallbackUrl("");
+    setFallbackMessage("");
     try {
       const response = await fetch(
         "/api/proxy/notifications/whatsapp/prepare",
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transaksiId: Number(transaksiId) }),
+          body: JSON.stringify({
+            transaksiId: Number(transaksiId),
+            sertakanTautanPelacakan: true,
+          }),
         },
       );
       if (response.status === 401) {
@@ -101,14 +107,18 @@ export default function WhatsAppReminderDialog({
     }
   }
 
-  async function tandaiTerkirim() {
+  async function tandaiTerkirim(isi?: string) {
     if (!prepared) return;
     setMarking(true);
     setError("");
     try {
       const response = await fetch(
         `/api/proxy/notifications/whatsapp/${prepared.idPesan}/sent`,
-        { method: "POST" },
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(isi ? { isi } : {}),
+        },
       );
       if (response.status === 401) {
         onUnauthorized();
@@ -142,11 +152,20 @@ export default function WhatsAppReminderDialog({
       setError("Nomor WhatsApp pelanggan tidak valid.");
       return;
     }
-    const tautan = prepared.tautanPelacakan?.trim();
-    const finalMessage =
-      tautan && !message.includes(tautan)
-        ? `${message.trimEnd()}\nLacak status cucian Anda di ${tautan}`
-        : message;
+    // Dialog Kirim Pengingat di detail Pelanggan tetap menyertakan URL
+    // pelacakan lengkap absolut, berbeda dari menu Pengingat Pelanggan.
+    const tautanMentah = prepared.tautanPelacakan?.trim();
+    const tautan = tautanMentah?.startsWith("/")
+      ? `${window.location.origin}${tautanMentah}`
+      : tautanMentah;
+    let finalMessage = message;
+    if (tautan) {
+      if (tautanMentah && tautanMentah !== tautan && finalMessage.includes(tautanMentah)) {
+        finalMessage = finalMessage.split(tautanMentah).join(tautan);
+      } else if (!finalMessage.includes(tautan)) {
+        finalMessage = `${finalMessage.trimEnd()}\nLacak status cucian Anda di ${tautan}`;
+      }
+    }
     const url = `https://wa.me/${phone}?text=${encodeURIComponent(finalMessage)}`;
     // Jendela dibuka di dalam klik supaya tidak diblokir browser.
     let popup: Window | null = null;
@@ -159,7 +178,7 @@ export default function WhatsAppReminderDialog({
     if (popup && !popup.closed) {
       try {
         popup.location.href = url;
-        await tandaiTerkirim();
+        await tandaiTerkirim(finalMessage);
         return;
       } catch {
         popup.close();
@@ -168,6 +187,7 @@ export default function WhatsAppReminderDialog({
     // Popup diblokir: tampilkan tautan, penandaan terkirim menunggu
     // konfirmasi pengguna setelah tautan dibuka.
     setFallbackUrl(url);
+    setFallbackMessage(finalMessage);
   }
 
   return (
@@ -190,7 +210,7 @@ export default function WhatsAppReminderDialog({
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => void tandaiTerkirim()}
+                onClick={() => void tandaiTerkirim(fallbackMessage)}
                 disabled={marking}
               >
                 {marking ? "Menandai..." : "Tandai Terkirim"}

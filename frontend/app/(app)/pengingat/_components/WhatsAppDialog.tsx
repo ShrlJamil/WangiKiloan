@@ -94,7 +94,10 @@ export default function WhatsAppDialog({
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transaksiId: item.idTransaksi }),
+          body: JSON.stringify({
+            transaksiId: item.idTransaksi,
+            sertakanTautanPelacakan: false,
+          }),
           cache: "no-store",
         },
       );
@@ -114,13 +117,8 @@ export default function WhatsAppDialog({
       // Kotak Pesan adalah sumber kebenaran untuk isi yang dikirim ke
       // WhatsApp. API tidak menyediakan draf sebelum pengingat dicatat,
       // jadi isi awal disusun di klien dan suntingan pengguna dihormati.
-      // Tautan pelacakan selalu disertakan, termasuk bila pesan
-      // suntingan pengguna tidak memuatnya.
-      const tautan = data.tautanPelacakan?.trim();
-      const finalMessage =
-        tautan && !message.includes(tautan)
-          ? `${message.trimEnd()}\nLacak status cucian Anda di ${tautan}`
-          : message;
+      // Pengingat Pelanggan tidak menyertakan URL pelacakan.
+      const finalMessage = message;
       const phone = normalizeWhatsAppNumber(
         data.nomorTelepon ?? item.nomorTelepon,
       );

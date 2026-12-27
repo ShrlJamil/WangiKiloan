@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -27,10 +28,10 @@ import (
 // menyimpannya sebagai DRAF; status menjadi TERKIRIM hanya sesudah
 // pegawai menandainya lewat endpoint sent.
 func SiapkanPesan(app *core.App, c echo.Context, transaksiID int64) (map[string]any, error) {
-	return SiapkanPesanJenis(app, c, transaksiID, "SIAP_DIAMBIL")
+	return SiapkanPesanJenis(app, c, transaksiID, "SIAP_DIAMBIL", true)
 }
 
-func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis string) (map[string]any, error) {
+func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis string, sertakanTautanPelacakan bool) (map[string]any, error) {
 	ctx := c.Request().Context()
 	var nama, telepon, nomorNota, status string
 	var token *string
@@ -61,9 +62,11 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 	if templat == "" {
 		templat = "Halo {nama}, cucian Anda dengan nomor nota {nomorNota} sudah siap diambil. Sisa tagihan {sisaTagihan}. Lacak status cucian Anda di {tautanPelacakan}"
 	}
-	// Token pelacakan wajib ada supaya tautan selalu bisa disertakan,
-	// termasuk transaksi lama yang lahir sebelum fitur pelacakan aktif.
-	if token == nil || *token == "" {
+	// Token pelacakan wajib ada bila tautan disertakan, termasuk
+	// transaksi lama yang lahir sebelum fitur pelacakan aktif. Draf
+	// Pengingat Pelanggan tidak menyertakan tautan, jadi tidak perlu
+	// membuat token hanya untuk pesan itu.
+	if sertakanTautanPelacakan && (token == nil || *token == "") {
 		baru, err := core.TokenAcak(16) // 128 bit (NFR-10)
 		if err != nil {
 			return nil, err
@@ -84,8 +87,14 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 		token = tersimpan
 	}
 	tautan := ""
-	if token != nil && *token != "" {
+	if sertakanTautanPelacakan && token != nil && *token != "" {
 		tautan = originFrontend(c) + "/lacak/" + *token
+	}
+	if !sertakanTautanPelacakan {
+		templat = hapusTautanPelacakanDariTemplat(templat)
+		if strings.TrimSpace(templat) == "" {
+			templat = "Halo {nama}, cucian Anda dengan nomor nota {nomorNota} sudah siap diambil. Sisa tagihan {sisaTagihan}."
+		}
 	}
 	pesan := strings.NewReplacer(
 		"{nama}", nama,
@@ -95,8 +104,10 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 		"{status}", status,
 	).Replace(templat)
 	// Templat suntingan pemilik mungkin tidak memuat penanda
-	// {tautanPelacakan}; tautan tetap selalu disertakan di akhir pesan
-	// supaya pelanggan bisa melacak cucian dari WhatsApp.
+	// {tautanPelacakan}; pada notifikasi siap diambil tautan tetap
+	// disertakan di akhir pesan supaya pelanggan bisa melacak cucian
+	// dari WhatsApp. Pengingat Pelanggan mengecualikannya lewat
+	// sertakanTautanPelacakan=false.
 	if tautan != "" && !strings.Contains(pesan, tautan) {
 		pesan = strings.TrimRight(pesan, " \t\r\n") +
 			"\nLacak status cucian Anda di " + tautan
@@ -141,6 +152,20 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 		"waktuKirim": nil,
 		"catatan":    "Pesan disiapkan sistem sebagai draf dan dikirim pegawai satu klik, bukan kirim otomatis. Tandai terkirim lewat POST /api/notifications/whatsapp/" + strconv.FormatInt(pesanID, 10) + "/sent.",
 	}, nil
+}
+
+var polaKalimatTautanPelacakan = regexp.MustCompile(`(?i)[^.!?\n]*(?:\{tautanPelacakan\}|https?://[^\s]*?/lacak/[^\s.!?]+|/lacak/[^\s.!?]+)[^.!?\n]*(?:[.!?]+|$)`)
+var polaSpasiBerlebih = regexp.MustCompile(`[ \t]{2,}`)
+var polaBarisKosongBerlebih = regexp.MustCompile(`\n{3,}`)
+
+// hapusTautanPelacakanDariTemplat membuang kalimat yang memuat penanda
+// atau URL pelacakan, supaya draf Pengingat Pelanggan bersih dari URL
+// pelacakan tanpa menyisakan kalimat menggantung seperti "Lacak di .".
+func hapusTautanPelacakanDariTemplat(templat string) string {
+	hasil := polaKalimatTautanPelacakan.ReplaceAllString(templat, "")
+	hasil = polaSpasiBerlebih.ReplaceAllString(hasil, " ")
+	hasil = polaBarisKosongBerlebih.ReplaceAllString(hasil, "\n\n")
+	return strings.TrimSpace(hasil)
 }
 
 // originFrontend menentukan asal frontend pemanggil supaya tautan
@@ -453,9 +478,10 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 	})
 	masuk.POST("/api/notifications/whatsapp/prepare", func(c echo.Context) error {
 		var req struct {
-			TransaksiID   int64  `json:"transaksiId"`
-			TransactionID int64  `json:"transactionId"`
-			Jenis         string `json:"jenis"`
+			TransaksiID             int64  `json:"transaksiId"`
+			TransactionID           int64  `json:"transactionId"`
+			Jenis                   string `json:"jenis"`
+			SertakanTautanPelacakan *bool  `json:"sertakanTautanPelacakan"`
 		}
 		if err := core.BindJSON(c, &req); err != nil {
 			return core.TulisGalat(c, err)
@@ -476,7 +502,8 @@ func Daftarkan(e *echo.Echo, app *core.App) {
 				return core.TulisGalat(c, core.Validasi("jenis pesan tidak valid"))
 			}
 		}
-		hasil, err := SiapkanPesanJenis(app, c, id, jenis)
+		sertakanTautanPelacakan := req.SertakanTautanPelacakan == nil || *req.SertakanTautanPelacakan
+		hasil, err := SiapkanPesanJenis(app, c, id, jenis, sertakanTautanPelacakan)
 		if err != nil {
 			return core.TulisGalat(c, err)
 		}
