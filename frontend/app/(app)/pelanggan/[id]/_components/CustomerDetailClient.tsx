@@ -823,7 +823,7 @@ export default function CustomerDetailClient({
                     </table>
                   </div>
 
-                  <div className={styles.detailCardHead}>
+                  <div className={`${styles.detailCardHead} ${styles.detailSubhead}`}>
                     <h3 className={styles.detailCardTitle}>Mutasi Saldo</h3>
                   </div>
                   {subscription.mutasi.length === 0 ? (

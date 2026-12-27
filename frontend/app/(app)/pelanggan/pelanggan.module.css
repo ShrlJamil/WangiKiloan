@@ -277,6 +277,7 @@
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   margin-top: 16px;
+  margin-bottom: 16px;
   padding: 12px;
   border-radius: 10px;
   background: var(--canvas);
@@ -855,6 +856,10 @@
   margin-bottom: 14px;
 }
 
+.detailSubhead {
+  margin-top: 22px;
+}
+
 .detailCardTitle {
   font-size: 17px;
   font-weight: 700;
@@ -972,7 +977,8 @@
   .detailTopGrid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
   .detailCard, .detailPanel { padding: 15px; margin-bottom: 12px; }
   .detailTopGrid .detailCard { margin-bottom: 0; }
-  .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .statGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .detailSubhead { margin-top: 18px; }
   .statItem { padding: 12px; }
   .statValue { font-size: 20px; overflow-wrap: anywhere; }
   .statLabel { font-size: 12px; }
