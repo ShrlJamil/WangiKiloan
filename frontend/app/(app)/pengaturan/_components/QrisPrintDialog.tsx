@@ -113,21 +113,21 @@ export default function QrisPrintDialog({
     : "";
 
   return createPortal(
-    <div className={styles.dialogLayer}>
+    <div className={`${styles.dialogLayer} dialog-layer`}>
       <div
-        className={styles.dialogBackdrop}
+        className={`${styles.dialogBackdrop} dialog-backdrop`}
         aria-hidden="true"
         onClick={onClose}
       />
       <div
         ref={panelRef}
-        className={styles.dialog}
+        className={`${styles.dialog} dialog-panel`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
       >
-        <header className={styles.dialogHeader}>
+        <header className={`${styles.dialogHeader} dialog-header`}>
           <h2 id={titleId} className={styles.dialogTitle}>
             Cetak QRIS
           </h2>
@@ -151,7 +151,7 @@ export default function QrisPrintDialog({
             </svg>
           </button>
         </header>
-        <div className={styles.dialogBody}>
+        <div className={`${styles.dialogBody} dialog-body`}>
           {loading ? (
             <p className={styles.stateText} role="status">
               Memuat data cetak QRIS...
@@ -202,7 +202,7 @@ export default function QrisPrintDialog({
             </div>
           ) : null}
         </div>
-        <footer className={styles.dialogFooter}>
+        <footer className={`${styles.dialogFooter} dialog-footer`}>
           <button
             type="button"
             className="btn btn-secondary"

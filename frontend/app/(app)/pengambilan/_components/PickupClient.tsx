@@ -780,10 +780,10 @@ export default function PickupClient() {
         <ReceiptDialog
           nomorNota={selected.nomorNota}
           onClose={() => setReceiptOpen(false)}
-          onFetch={async () => {
+          onFetch={async (preview) => {
             try {
               const response = await fetch(
-                `/api/proxy/transactions/${selected.idTransaksi}/receipt`,
+                `/api/proxy/transactions/${selected.idTransaksi}/receipt${preview ? "?preview=1" : ""}`,
                 { cache: "no-store" },
               );
               const data = (await response.json().catch(() => ({}))) as ReceiptData & { pesan?: string };

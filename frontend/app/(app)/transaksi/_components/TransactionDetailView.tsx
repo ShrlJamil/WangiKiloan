@@ -140,9 +140,9 @@ export default function TransactionDetailView() {
     return { ok: true };
   }
 
-  const ambilNota = useCallback(async () => {
+  const ambilNota = useCallback(async (preview: boolean) => {
     if (!tx) return { ok: false, pesan: "Transaksi belum dimuat." };
-    const res = await apiGet<ReceiptData>(`/api/proxy/transactions/${tx.idTransaksi}/receipt`);
+    const res = await apiGet<ReceiptData>(`/api/proxy/transactions/${tx.idTransaksi}/receipt${preview ? "?preview=1" : ""}`);
     if (!res.ok) return { ok: false, pesan: res.status === 401 ? undefined : res.pesan };
     return { ok: true, data: res.data };
   }, [apiGet, tx]);

@@ -1600,11 +1600,32 @@ a {
   }
 }
 
-/* Cetak nota transaksi: hanya area nota yang tampil di dialog cetak. */
+/* Cetak nota dan QRIS: hanya area cetak di dalam dialog yang tampil.
+   Dialog dicabut dari lapisan fixed dan sisa aplikasi disembunyikan
+   dengan display, bukan visibility, supaya tidak ada halaman kosong. */
 @media print {
-  body:has(.print-area) * { visibility: hidden !important; }
-  .print-area, .print-area * { visibility: visible !important; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 0; }
+  body:has(.print-area) { overflow: visible !important; }
+  body:has(.print-area) > *:not(.dialog-layer) { display: none !important; }
+  body:has(.print-area) .dialog-layer {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+  }
+  body:has(.print-area) .dialog-backdrop,
+  body:has(.print-area) .dialog-header,
+  body:has(.print-area) .dialog-footer { display: none !important; }
+  body:has(.print-area) .dialog-panel {
+    width: 100% !important;
+    max-height: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body:has(.print-area) .dialog-body {
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .print-area { position: static; width: 100%; padding: 0; }
   .no-print { display: none !important; }
 }
 

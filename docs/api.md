@@ -190,9 +190,11 @@ Data nota rangkap dua: `namaGerai`, `nomorNota`, `tanggalMasuk`,
 `potonganPoin`, `ongkosAntarJemput`, `totalHarga`, `totalHargaTampil`
 (misalnya `Rp24.500`), `sisaTagihan`, `estimasiSelesai`,
 `statusPembayaran`, `jumlahRangkap` 2, `salinan`
-`["arsip gerai", "pelanggan"]`, `cetakUlang`, `jumlahCetak`. Panggilan
-pertama `cetakUlang: false`, berikutnya `true`, jadi frontend memanggil
-endpoint ini tepat saat mencetak.
+`["arsip gerai", "pelanggan"]`, `cetakUlang`, `jumlahCetak`. Tambahkan
+`?preview=1` untuk pratinjau dialog tanpa mengubah jumlah cetak. Tanpa
+parameter itu panggilan mencatat satu cetakan, panggilan pertama
+`cetakUlang: false`, berikutnya `true`, jadi frontend memanggil bentuk
+tanpa parameter tepat saat mencetak.
 
 ### POST /api/transactions/{id}/payments (Pembayaran Tunai dan fitur pembayaran)
 

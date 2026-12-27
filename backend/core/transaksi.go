@@ -1000,10 +1000,19 @@ func (a *App) notaTransaksi(c echo.Context) error {
 	}
 	var jumlahCetak int
 	var jumlahRangkap int
-	err = a.DB.QueryRowContext(ctx, `
-		UPDATE nota SET tanggal_cetak = now(), jumlah_cetak = jumlah_cetak + 1
-		WHERE transaksi_id = $1
-		RETURNING jumlah_cetak, jumlah_rangkap`, id).Scan(&jumlahCetak, &jumlahRangkap)
+	// Pratinjau dialog hanya membaca nota. Jumlah cetak baru bertambah
+	// saat pengguna menekan tombol cetak dan frontend memanggil tanpa
+	// parameter preview.
+	if c.QueryParam("preview") == "1" {
+		err = a.DB.QueryRowContext(ctx, `
+			SELECT jumlah_cetak, jumlah_rangkap FROM nota
+			WHERE transaksi_id = $1`, id).Scan(&jumlahCetak, &jumlahRangkap)
+	} else {
+		err = a.DB.QueryRowContext(ctx, `
+			UPDATE nota SET tanggal_cetak = now(), jumlah_cetak = jumlah_cetak + 1
+			WHERE transaksi_id = $1
+			RETURNING jumlah_cetak, jumlah_rangkap`, id).Scan(&jumlahCetak, &jumlahRangkap)
+	}
 	if err != nil {
 		return TulisGalat(c, err)
 	}

@@ -58,32 +58,50 @@ function Copy({ data, label }: { data: ReceiptData; label: string }) {
   );
 }
 
-// Endpoint nota menandai cetak ulang pada setiap panggilan, jadi data
-// baru diambil saat pengguna benar-benar mencetak, bukan saat dialog dibuka.
-export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch: () => Promise<FetchResult>; onClose: () => void; nomorNota?: string }) {
+// Dialog memuat pratinjau rangkap dua tanpa mencatat cetakan. Tombol
+// cetak mengambil data sekali lagi tanpa mode pratinjau, panggilan itulah
+// yang menambah jumlah cetak, lalu membuka dialog cetak browser.
+export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch: (preview: boolean) => Promise<FetchResult>; onClose: () => void; nomorNota?: string }) {
   const [data, setData] = useState<ReceiptData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [printing, setPrinting] = useState(false);
   const [error, setError] = useState("");
-  const [printPending, setPrintPending] = useState(false);
 
   useEffect(() => {
-    if (!printPending) return;
-    setPrintPending(false);
-    const timer = window.setTimeout(() => window.print(), 60);
-    return () => window.clearTimeout(timer);
-  }, [printPending]);
+    let active = true;
+    void onFetch(true).then((result) => {
+      if (!active) return;
+      setLoading(false);
+      if (!result.ok || !result.data) {
+        setError(result.pesan || "Nota belum bisa dimuat.");
+        return;
+      }
+      setData(result.data);
+    });
+    return () => { active = false; };
+    // Pratinjau cukup dimuat sekali saat dialog dibuka.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function cetak() {
-    setLoading(true);
+    setPrinting(true);
     setError("");
-    const result = await onFetch();
-    setLoading(false);
+    const result = await onFetch(false);
     if (!result.ok || !result.data) {
+      setPrinting(false);
       setError(result.pesan || "Nota belum bisa dimuat.");
       return;
     }
     setData(result.data);
-    setPrintPending(true);
+    // Tunggu React menggambar data hasil pencatatan cetak sebelum print.
+    // Jangan memakai state pemicu yang dibersihkan effect-nya sendiri,
+    // timer-nya bisa batal sebelum window.print sempat berjalan.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+        setPrinting(false);
+      });
+    });
   }
 
   const copies = data ? (data.salinan && data.salinan.length > 0 ? data.salinan : ["arsip gerai", "pelanggan"]).slice(0, data.jumlahRangkap || 2) : [];
@@ -92,18 +110,19 @@ export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch
     <Dialog
       title={data ? `Nota ${data.nomorNota}` : nomorNota ? `Cetak Nota ${nomorNota}` : "Cetak Nota"}
       onClose={onClose}
-      dismissible={!loading}
+      dismissible={!loading && !printing}
       wide
       footer={<>
-        <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading}>Tutup</button>
-        <button type="button" className="btn btn-primary" onClick={() => void cetak()} disabled={loading}>
-          {loading ? "Menyiapkan..." : data ? "Cetak Ulang" : "Cetak Sekarang"}
+        <button type="button" className="btn btn-secondary" onClick={onClose} disabled={loading || printing}>Tutup</button>
+        <button type="button" className="btn btn-primary" onClick={() => void cetak()} disabled={loading || printing || !data}>
+          {loading ? "Menyiapkan..." : printing ? "Membuka cetak..." : data && data.jumlahCetak > 0 ? "Cetak Ulang" : "Cetak Sekarang"}
         </button>
       </>}
     >
       {error ? <p className={styles.formError} role="alert">{error}</p> : null}
       {!data ? (
         <div className={styles.receiptIntro}>
+          {loading ? <p className={styles.formHint}>Menyiapkan nota...</p> : null}
         </div>
       ) : (
         <>
@@ -112,10 +131,10 @@ export default function ReceiptDialog({ onFetch, onClose, nomorNota }: { onFetch
               {copies.map((label, i) => <Copy key={`${label}-${i}`} data={data} label={`Salinan: ${label}`} />)}
             </div>
           </div>
-          <p className={styles.formHint} style={{ marginTop: 12 }}>
-            {data.cetakUlang
-              ? `Ini cetak ulang (jumlah cetak tercatat: ${data.jumlahCetak}).`
-              : "Ini cetak pertama untuk nota ini."}
+          <p className={`${styles.formHint} no-print`} style={{ marginTop: 12 }}>
+            {data.jumlahCetak > 0
+              ? `Jumlah cetak tercatat: ${data.jumlahCetak}.`
+              : "Nota ini belum pernah dicetak."}
           </p>
         </>
       )}
