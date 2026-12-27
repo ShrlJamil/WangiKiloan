@@ -21,15 +21,17 @@ export function paymentStatusLabel(value: string): string {
 }
 
 export function transactionStatusBadge(value: string): string {
-  if (value === "SUDAH_DIAMBIL") return "badge-green";
-  if (value === "SIAP_DIAMBIL") return "badge-blue";
-  if (value === "DIBATALKAN") return "badge-red";
-  if (value === "DIPROSES") return "badge-amber";
-  return "badge-gray";
+  if (value === "DITERIMA") return "badge badge-blue";
+  if (value === "DIPROSES") return "badge badge-amber";
+  if (value === "SIAP_DIAMBIL") return "badge badge-green";
+  if (value === "SUDAH_DIAMBIL") return "badge badge-gray";
+  if (value === "DIBATALKAN") return "badge badge-red";
+  return "badge badge-gray";
 }
 
 export function paymentStatusBadge(value: string): string {
-  if (value === "LUNAS") return "badge-green";
-  if (value === "DP") return "badge-amber";
-  return "badge-red";
+  if (value === "LUNAS") return "badge badge-green";
+  if (value === "DP") return "badge badge-amber";
+  if (value === "BELUM_LUNAS") return "badge badge-red";
+  return "badge badge-gray";
 }

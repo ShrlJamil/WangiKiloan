@@ -20,6 +20,23 @@ export function paymentStatusLabel(value: string): string {
   return paymentStatusLabels[value] ?? value;
 }
 
+export function transactionBadgeClass(value: string): string {
+  switch (value) {
+    case "DITERIMA":
+      return "badge-blue";
+    case "DIPROSES":
+      return "badge-amber";
+    case "SIAP_DIAMBIL":
+      return "badge-green";
+    case "SUDAH_DIAMBIL":
+      return "badge-gray";
+    case "DIBATALKAN":
+      return "badge-red";
+    default:
+      return "badge-gray";
+  }
+}
+
 // Warna pill memakai kelas badge bawaan globals.css.
 export function paymentBadgeClass(value: string): string {
   switch (value) {

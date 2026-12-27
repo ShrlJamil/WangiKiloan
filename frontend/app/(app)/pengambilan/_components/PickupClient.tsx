@@ -15,7 +15,7 @@ import PaymentDialog from "./PaymentDialog";
 import ReceiptDialog from "../../transaksi/_components/ReceiptDialog";
 import type { ReceiptData } from "../../transaksi/_components/types";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
-import { transactionStatusLabel } from "./labels";
+import { transactionStatusBadge, transactionStatusLabel } from "./labels";
 import type {
   AppConfig,
   MenuItem,
@@ -706,7 +706,9 @@ export default function PickupClient({
             <div className={styles.confirmItem}>
               <dt className={styles.confirmLabel}>Status</dt>
               <dd className={styles.confirmValue}>
-                {transactionStatusLabel(selected.statusTransaksi)}
+                <span className={transactionStatusBadge(selected.statusTransaksi)}>
+                  {transactionStatusLabel(selected.statusTransaksi)}
+                </span>
               </dd>
             </div>
             <div className={styles.confirmItem}>

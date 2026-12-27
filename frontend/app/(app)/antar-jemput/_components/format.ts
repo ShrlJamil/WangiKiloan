@@ -146,6 +146,22 @@ export function statusTransaksiLabel(value: string): string {
   return value || "-";
 }
 
+export function statusTransaksiBadge(value: string): string {
+  if (value === "DITERIMA") return "badge badge-blue";
+  if (value === "DIPROSES") return "badge badge-amber";
+  if (value === "SIAP_DIAMBIL") return "badge badge-green";
+  if (value === "SUDAH_DIAMBIL") return "badge badge-gray";
+  if (value === "DIBATALKAN") return "badge badge-red";
+  return "badge badge-gray";
+}
+
+export function statusPembayaranBadge(value: string): string {
+  if (value === "LUNAS") return "badge badge-green";
+  if (value === "DP") return "badge badge-amber";
+  if (value === "BELUM_LUNAS") return "badge badge-red";
+  return "badge badge-gray";
+}
+
 export function statusPembayaranLabel(value: string): string {
   if (value === "LUNAS") return "Lunas";
   if (value === "DP") return "DP";

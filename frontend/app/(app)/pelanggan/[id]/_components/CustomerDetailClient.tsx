@@ -850,8 +850,10 @@ export default function CustomerDetailClient({
                                 <td data-label="Waktu" className={styles.cell}>
                                   {formatDateTime(item.dibuatPada)}
                                 </td>
-                                <td className={styles.nameCell}>
-                                  {mutasiJenisLabel(item.jenis)}
+                                <td data-label="Jenis" className={styles.cell}>
+                                  <span className={`badge ${item.jenis === "PEMBELIAN" ? "badge-green" : item.jenis === "PEMOTONGAN" ? "badge-amber" : "badge-gray"}`}>
+                                    {mutasiJenisLabel(item.jenis)}
+                                  </span>
                                 </td>
                                 <td data-label="Saldo" className={styles.cell}>
                                   {signedRupiah(item.perubahanSaldo)}
@@ -955,10 +957,10 @@ export default function CustomerDetailClient({
                               <td data-label="Tanggal" className={styles.cell}>
                                 {formatDate(item.tanggal)}
                               </td>
-                              <td className={styles.nameCell}>
-                                {item.jenis === "PENUKARAN"
-                                  ? "Penukaran"
-                                  : "Perolehan"}
+                              <td data-label="Jenis" className={styles.cell}>
+                                <span className={`badge ${item.jenis === "PENUKARAN" ? "badge-amber" : "badge-green"}`}>
+                                  {item.jenis === "PENUKARAN" ? "Penukaran" : "Perolehan"}
+                                </span>
                               </td>
                               <td data-label="Poin" className={styles.cell}>
                                 {item.poinBertanda >= 0 ? "+" : "-"}

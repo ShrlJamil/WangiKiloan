@@ -8,7 +8,9 @@ import {
   jenisLabel,
   statusJadwalBadge,
   statusJadwalLabel,
+  statusPembayaranBadge,
   statusPembayaranLabel,
+  statusTransaksiBadge,
   statusTransaksiLabel,
 } from "./format";
 import type { Delivery } from "./types";
@@ -89,13 +91,17 @@ export default function DetailDialog({ delivery, onClose }: DetailDialogProps) {
         <div className={styles.detailItem}>
           <dt className={styles.detailLabel}>Status Transaksi</dt>
           <dd className={styles.detailValue}>
-            {statusTransaksiLabel(delivery.statusTransaksi)}
+            <span className={statusTransaksiBadge(delivery.statusTransaksi)}>
+              {statusTransaksiLabel(delivery.statusTransaksi)}
+            </span>
           </dd>
         </div>
         <div className={styles.detailItem}>
           <dt className={styles.detailLabel}>Status Pembayaran</dt>
           <dd className={styles.detailValue}>
-            {statusPembayaranLabel(delivery.statusPembayaran)}
+            <span className={statusPembayaranBadge(delivery.statusPembayaran)}>
+              {statusPembayaranLabel(delivery.statusPembayaran)}
+            </span>
           </dd>
         </div>
         <div className={styles.detailItem}>

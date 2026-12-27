@@ -25,7 +25,6 @@ export default async function Page() {
     ["Peran", roles],
     ["Jabatan", employee.jabatan || "-"],
     ["Nomor telepon", employee.nomorTelepon || "-"],
-    ["Status", employee.statusAktif ? "Aktif" : "Nonaktif"],
   ];
   return (
     <>
@@ -38,6 +37,14 @@ export default async function Page() {
               <dd>{value}</dd>
             </div>
           ))}
+          <div className="profile-row">
+            <dt>Status</dt>
+            <dd>
+              <span className={`badge ${employee.statusAktif ? "badge-green" : "badge-gray"}`}>
+                {employee.statusAktif ? "Aktif" : "Nonaktif"}
+              </span>
+            </dd>
+          </div>
         </dl>
       </section>
     </>

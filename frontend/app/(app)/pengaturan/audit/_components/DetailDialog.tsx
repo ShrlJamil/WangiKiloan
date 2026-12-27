@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { formatRupiah, formatWeightKg } from "../../../../../lib/format";
 import { formatWaktuAudit } from "./format";
-import { aksiLabel, entitasTampil } from "./labels";
+import { aksiBadgeClass, aksiLabel, entitasTampil } from "./labels";
 import type { AuditLogEntry } from "./types";
 import styles from "../audit.module.css";
 
@@ -162,7 +162,9 @@ export default function DetailDialog({
             </div>
             <div className={styles.metaRow}>
               <dt>Aksi</dt>
-              <dd>{aksiLabel(entry.aksi)}</dd>
+              <dd>
+                <span className={aksiBadgeClass(entry.aksi)}>{aksiLabel(entry.aksi)}</span>
+              </dd>
             </div>
             <div className={styles.metaRow}>
               <dt>Entitas</dt>

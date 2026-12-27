@@ -212,7 +212,21 @@ export default async function TrackingPage({
             </div>
             <div>
               <dt>Status Pembayaran</dt>
-              <dd>{PAYMENT_LABEL[data.statusPembayaran ?? ""] ?? data.statusPembayaran ?? "-"}</dd>
+              <dd>
+                <span
+                  className={
+                    data.statusPembayaran === "LUNAS"
+                      ? "badge badge-green"
+                      : data.statusPembayaran === "DP"
+                        ? "badge badge-amber"
+                        : data.statusPembayaran === "BELUM_LUNAS"
+                          ? "badge badge-red"
+                          : "badge badge-gray"
+                  }
+                >
+                  {PAYMENT_LABEL[data.statusPembayaran ?? ""] ?? data.statusPembayaran ?? "-"}
+                </span>
+              </dd>
             </div>
             <div>
               <dt>Sisa Tagihan</dt>

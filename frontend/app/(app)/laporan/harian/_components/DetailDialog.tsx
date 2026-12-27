@@ -10,6 +10,7 @@ import {
 import {
   paymentBadgeClass,
   paymentStatusLabel,
+  transactionBadgeClass,
   transactionStatusLabel,
 } from "./labels";
 import type { TransactionDetail } from "./types";
@@ -178,7 +179,11 @@ export default function DetailDialog({
                 </div>
                 <div>
                   <dt>Status transaksi</dt>
-                  <dd>{transactionStatusLabel(detail.statusTransaksi)}</dd>
+                  <dd>
+                    <span className={`badge ${transactionBadgeClass(detail.statusTransaksi)}`}>
+                      {transactionStatusLabel(detail.statusTransaksi)}
+                    </span>
+                  </dd>
                 </div>
                 <div>
                   <dt>Status pembayaran</dt>
