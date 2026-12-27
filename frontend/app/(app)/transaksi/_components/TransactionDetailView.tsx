@@ -10,7 +10,7 @@ import PaymentDialog from "./PaymentDialog";
 import ReceiptDialog from "./ReceiptDialog";
 import Stepper from "./Stepper";
 import { useApi } from "./api";
-import { PAYMENT_STATUS_LABEL, STATUS_LABEL, paymentBadgeClass, statusBadgeClass, susunStepper } from "./labels";
+import { PAYMENT_STATUS_LABEL, PROCESS_STEPS, STATUS_LABEL, paymentBadgeClass, statusBadgeClass, susunStepper } from "./labels";
 import { useMenuAccess } from "./useMenuAccess";
 import type { PaymentPayload, PaymentResponse, ReceiptData, TransactionDetail } from "./types";
 import styles from "../transaksi.module.css";
@@ -78,17 +78,64 @@ export default function TransactionDetailView() {
   }, [notice]);
 
   async function majukanTahap() {
-    if (!tx) return;
+    if (!tx || busy === "status") return;
+    const sebelumnya = tx;
+    const proses = sebelumnya.prosesPengerjaan ?? [];
+    const berjalan = [...proses].reverse().find((item) => !item.waktuSelesai);
+    const tahapSekarang = String(berjalan?.tahap || sebelumnya.tahapProses || "").toUpperCase();
+    const posisi = PROCESS_STEPS.indexOf(tahapSekarang as (typeof PROCESS_STEPS)[number]);
+    const berikutnya = posisi >= 0 ? PROCESS_STEPS[posisi + 1] : undefined;
+
     setBusy("status");
     setActionError("");
-    const res = await apiSend(`/api/proxy/transactions/${tx.idTransaksi}/status`, "PATCH", {});
-    setBusy("");
+
+    // Optimistic update: stepper dan status berpindah seketika,
+    // request berjalan di latar tanpa memuat ulang halaman.
+    if (berikutnya) {
+      const sekarang = new Date().toISOString();
+      const statusBaru = berikutnya === "SELESAI" ? "SIAP_DIAMBIL" : "DIPROSES";
+      setTx({
+        ...sebelumnya,
+        statusTransaksi: statusBaru,
+        tahapProses: berikutnya,
+        waktuSiapDiambil: berikutnya === "SELESAI" ? sekarang : sebelumnya.waktuSiapDiambil,
+        prosesPengerjaan: [
+          ...proses.map((item) =>
+            String(item.tahap).toUpperCase() === tahapSekarang && !item.waktuSelesai
+              ? { ...item, waktuSelesai: sekarang }
+              : item,
+          ),
+          { tahap: berikutnya, waktuMulai: sekarang, waktuSelesai: null },
+        ],
+        riwayatStatus: statusBaru !== sebelumnya.statusTransaksi
+          ? [
+              ...(sebelumnya.riwayatStatus ?? []),
+              {
+                statusLama: String(sebelumnya.statusTransaksi),
+                statusBaru,
+                catatan: `tahap ${berikutnya}`,
+                dibuatPada: sekarang,
+              },
+            ]
+          : sebelumnya.riwayatStatus,
+      });
+    }
+
+    const res = await apiSend(`/api/proxy/transactions/${sebelumnya.idTransaksi}/status`, "PATCH", {});
     if (!res.ok) {
+      // Gagal: kembalikan persis ke keadaan sebelum klik.
+      setTx(sebelumnya);
+      setBusy("");
       if (res.status !== 401) setActionError(res.pesan);
       return;
     }
     setNotice("Tahap proses diperbarui.");
-    await load();
+    // Selaraskan dengan data server di latar tanpa keadaan loading.
+    // Mutasi sukses sudah mengosongkan cache tabel terkait lewat
+    // pembungkus fetch, jadi daftar transaksi ikut segar.
+    const segar = await apiGet<TransactionDetail>(`/api/proxy/transactions/${sebelumnya.idTransaksi}`);
+    if (segar.ok) setTx(segar.data);
+    setBusy("");
   }
 
   async function catatPengambilan() {
