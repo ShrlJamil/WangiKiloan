@@ -8,9 +8,9 @@ deploy, bukan lewat menu di aplikasi.
 
 | Konfigurasi | Berkas | Fitur |
 |---|---|---|
-| P1 Dasar | `config/p1-dasar.json` | 11 fitur wajib |
-| P2 Standar | `config/p2-standar.json` | 19 fitur |
-| P3 Lengkap | `config/p3-lengkap.json` | 27 fitur |
+| P1 Dasar | `backend/config/p1-dasar.json` | 11 fitur wajib |
+| P2 Standar | `backend/config/p2-standar.json` | 19 fitur |
+| P3 Lengkap | `backend/config/p3-lengkap.json` | 27 fitur |
 
 Paket bersifat kumulatif. Standar memuat semua isi Dasar, Lengkap
 memuat semua isi Standar.

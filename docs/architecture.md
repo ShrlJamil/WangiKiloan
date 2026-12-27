@@ -56,7 +56,7 @@ Browser staff
 
 ## Konfigurasi paket
 
-`PRODUCT_CONFIG` di `.env` menunjuk `config/p1-dasar.json`,
+`PRODUCT_CONFIG` di `.env` menunjuk `backend/config/p1-dasar.json`,
 `p2-standar.json`, atau `p3-lengkap.json`. `GET /api/config` membalas
 nama produk, jumlah fitur, dan fitur aktif. Pengaturan gerai di UI
 hanya perilaku operasional, tidak pernah menghidupkan fitur, karena

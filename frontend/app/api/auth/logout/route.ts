@@ -14,6 +14,7 @@ export async function POST() {
   const result = NextResponse.json({ pesan: "berhasil result" });
   result.cookies.set(TOKEN_COOKIE_NAME, "", {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: 0,

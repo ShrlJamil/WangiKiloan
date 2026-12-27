@@ -20,6 +20,7 @@ RUN apk add --no-cache ca-certificates tzdata \
     && adduser -D -H app
 WORKDIR /app
 COPY --from=build /out/wangikiloan /app/wangikiloan
+COPY --chown=app:app config /app/config
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 USER app
