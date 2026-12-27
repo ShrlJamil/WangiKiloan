@@ -76,7 +76,7 @@ export default function TopUpDialog({
       return;
     }
     if (!packageId) {
-      setError("Pilih paket yang akan di-top up.");
+      setError("Pilih paket yang akan diisi saldonya.");
       return;
     }
     const amount = Number(jumlahBayar);
@@ -147,7 +147,7 @@ export default function TopUpDialog({
 
   return (
     <Dialog
-      title="Top Up Paket"
+      title="Isi Saldo Paket"
       onClose={onClose}
       dismissible={!saving}
       footer={
@@ -172,7 +172,7 @@ export default function TopUpDialog({
               disabled={saving}
               aria-busy={saving}
             >
-              {saving ? "Memproses..." : "Simpan Top Up"}
+              {saving ? "Memproses..." : "Simpan Isi Saldo"}
             </button>
           </>
         )

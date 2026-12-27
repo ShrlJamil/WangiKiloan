@@ -41,7 +41,7 @@ export default function LoginForm({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setGalat(data.pesan ?? "Username atau kata sandi salah.");
+        setGalat(data.pesan ?? "Nama pengguna atau kata sandi salah.");
         return;
       }
       router.push(data.tujuan ?? "/");
@@ -85,14 +85,14 @@ export default function LoginForm({
               storeName
             )}
           </div>
-          <h1>Login Employee</h1>
+          <h1>Login Pegawai</h1>
           <label className="field">
-            <span>Username</span>
+            <span>Nama Pengguna</span>
             <input
               autoFocus
               name="username"
               autoComplete="username"
-              placeholder="Masukkan username"
+              placeholder="Masukkan nama pengguna"
             />
           </label>
           <label className="field">

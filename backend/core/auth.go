@@ -272,7 +272,7 @@ func daftarPeranPermintaan(req permintaanPegawai, bawaan string) ([]string, erro
 	}
 	for _, r := range daftar {
 		if !peranValid(r) {
-			return nil, Validasi("peran harus PEMILIK, ADMIN_CABANG, atau KASIR; kurir bukan peran login")
+			return nil, Validasi("peran harus PEMILIK, ADMIN_CABANG, atau KASIR; kurir tidak bisa masuk sebagai pengguna")
 		}
 	}
 	return daftar, nil
@@ -329,7 +329,7 @@ func (a *App) buatPegawai(c echo.Context) error {
 	}
 	if err != nil {
 		if strings.Contains(err.Error(), "pegawai_username_key") {
-			return TulisGalat(c, Validasi("username sudah dipakai pegawai lain"))
+			return TulisGalat(c, Validasi("nama pengguna sudah dipakai pegawai lain"))
 		}
 		return TulisGalat(c, err)
 	}

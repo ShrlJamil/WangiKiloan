@@ -89,11 +89,11 @@ export default function EmployeeFormDialog({
     if (!editing) {
       const usernameBersih = username.trim();
       if (!usernameBersih) {
-        setError("Username wajib diisi.");
+        setError("Nama pengguna wajib diisi.");
         return;
       }
       if (/\s/.test(usernameBersih)) {
-        setError("Username tidak boleh mengandung spasi.");
+        setError("Nama pengguna tidak boleh mengandung spasi.");
         return;
       }
     }

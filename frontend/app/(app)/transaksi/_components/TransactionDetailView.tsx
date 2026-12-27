@@ -266,7 +266,7 @@ export default function TransactionDetailView() {
                           {tx.detail.map((line, idx) => (
                             <tr key={line.idDetail ?? idx}>
                               <td data-label="Layanan">{line.namaLayanan}</td>
-                              <td data-label="Qty/Berat">
+                              <td data-label="Jumlah/Berat">
                                 {line.jumlahKg != null && line.jumlahKg > 0
                                   ? formatWeightKg(line.jumlahKg)
                                   : line.jumlahItem != null ? `${line.jumlahItem} item` : "-"}

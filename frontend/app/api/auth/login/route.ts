@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const data = await response.json().catch(() => ({ pesan: "Login gagal" }));
   if (!response.ok) {
     return NextResponse.json(
-      { pesan: data.pesan ?? "Username atau kata sandi salah" },
+      { pesan: data.pesan ?? "Nama pengguna atau kata sandi salah" },
       { status: response.status },
     );
   }

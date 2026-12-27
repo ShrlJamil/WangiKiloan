@@ -21,7 +21,7 @@ export default async function Page() {
     employee.peran;
   const rows: [string, string][] = [
     ["Nama", employee.nama],
-    ["Username", employee.username],
+    ["Nama Pengguna", employee.username],
     ["Peran", roles],
     ["Jabatan", employee.jabatan || "-"],
     ["Nomor telepon", employee.nomorTelepon || "-"],

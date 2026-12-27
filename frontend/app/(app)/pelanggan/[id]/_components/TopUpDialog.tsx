@@ -129,7 +129,7 @@ export default function TopUpDialog({
             disabled={saving || paketAktif.length === 0}
             aria-busy={saving}
           >
-            {saving ? "Menyimpan..." : "Simpan Top Up"}
+            {saving ? "Menyimpan..." : "Simpan Isi Saldo"}
           </button>
         </>
       }

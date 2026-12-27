@@ -25,7 +25,7 @@ function Copy({ data, label }: { data: ReceiptData; label: string }) {
         <div><span className={styles.receiptLabel}>Estimasi selesai</span><div className={styles.receiptValue}>{formatDateTime(data.estimasiSelesai)}</div></div>
       </div>
       <table className={styles.receiptTable}>
-        <thead><tr><th>Layanan / Item</th><th>Qty/Berat</th><th>Subtotal</th></tr></thead>
+        <thead><tr><th>Layanan</th><th>Jumlah/Berat</th><th>Subtotal</th></tr></thead>
         <tbody>
           {lines.length === 0 ? (
             <tr><td colSpan={3}>-</td></tr>

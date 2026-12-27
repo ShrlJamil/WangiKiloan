@@ -381,7 +381,7 @@ export default function SubscriptionClient() {
     return [
       {
         key: "topup",
-        label: "Top Up",
+        label: "Isi Saldo",
         onSelect: () =>
           setTopUpTarget({
             customerId: row.idPelanggan,
@@ -600,7 +600,7 @@ export default function SubscriptionClient() {
                       setTopUpTarget({ customerId: null, packageNames: [] })
                     }
                   >
-                    Top Up Paket
+                    Isi Saldo Paket
                   </button>
                 ) : null}
               </div>

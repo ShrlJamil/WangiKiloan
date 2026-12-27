@@ -35,7 +35,7 @@ const peranFilterOptions = [
   { value: "PEMILIK", label: "Pemilik" },
   { value: "ADMIN_CABANG", label: "Admin Cabang" },
   { value: "KASIR", label: "Kasir" },
-  { value: "TANPA", label: "Tanpa Peran Login" },
+  { value: "TANPA", label: "Tanpa Akses Masuk" },
 ];
 
 const statusFilterOptions = [
@@ -562,7 +562,7 @@ export default function EmployeeClient() {
                   <thead>
                     <tr>
                       <th>Nama</th>
-                      <th>Username</th>
+                      <th>Nama Pengguna</th>
                       <th>Jabatan</th>
                       <th>Peran</th>
                       <th>Cabang</th>
@@ -575,7 +575,7 @@ export default function EmployeeClient() {
                     {employeePage.pageItems.map((employee) => (
                       <tr key={employee.idPegawai}>
                         <td className={styles.nameCell}>{employee.nama}</td>
-                        <td data-label="Username" className={styles.cell}>
+                        <td data-label="Nama Pengguna" className={styles.cell}>
                           {employee.username}
                         </td>
                         <td data-label="Jabatan" className={styles.cell}>
@@ -585,7 +585,7 @@ export default function EmployeeClient() {
                           <span className={styles.rolePills}>
                             {employee.daftarPeran.length === 0 ? (
                               <span className="badge badge-gray">
-                                Tanpa Peran Login
+                                Tanpa Akses Masuk
                               </span>
                             ) : (
                               employee.daftarPeran.map((role) => (
