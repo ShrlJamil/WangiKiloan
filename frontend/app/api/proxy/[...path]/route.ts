@@ -21,6 +21,12 @@ async function forward(
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
+      // Asal frontend diteruskan supaya backend bisa menyusun URL
+      // absolut domain pemanggil, misalnya tautan pelacakan di draf
+      // WhatsApp yang harus bisa diklik pelanggan.
+      Origin: request.headers.get("origin") ?? url.origin,
+      "X-Forwarded-Host": request.headers.get("host") ?? url.host,
+      "X-Forwarded-Proto": url.protocol.replace(":", ""),
     },
     body: hasBody ? await request.text() : undefined,
     cache: "no-store",

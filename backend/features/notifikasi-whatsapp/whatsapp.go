@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -60,9 +61,31 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 	if templat == "" {
 		templat = "Halo {nama}, cucian Anda dengan nomor nota {nomorNota} sudah siap diambil. Sisa tagihan {sisaTagihan}. Lacak status cucian Anda di {tautanPelacakan}"
 	}
+	// Token pelacakan wajib ada supaya tautan selalu bisa disertakan,
+	// termasuk transaksi lama yang lahir sebelum fitur pelacakan aktif.
+	if token == nil || *token == "" {
+		baru, err := core.TokenAcak(16) // 128 bit (NFR-10)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := app.DB.ExecContext(ctx, `
+			UPDATE transaksi SET token_pelacakan = $2
+			WHERE id = $1 AND (token_pelacakan IS NULL OR token_pelacakan = '')`,
+			transaksiID, baru); err != nil {
+			return nil, err
+		}
+		// Baca ulang supaya token yang menang bila ada penulisan bersamaan.
+		var tersimpan *string
+		if err := app.DB.QueryRowContext(ctx,
+			`SELECT token_pelacakan FROM transaksi WHERE id = $1`,
+			transaksiID).Scan(&tersimpan); err != nil {
+			return nil, err
+		}
+		token = tersimpan
+	}
 	tautan := ""
 	if token != nil && *token != "" {
-		tautan = "/lacak/" + *token
+		tautan = originFrontend(c) + "/lacak/" + *token
 	}
 	pesan := strings.NewReplacer(
 		"{nama}", nama,
@@ -71,6 +94,13 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 		"{tautanPelacakan}", tautan,
 		"{status}", status,
 	).Replace(templat)
+	// Templat suntingan pemilik mungkin tidak memuat penanda
+	// {tautanPelacakan}; tautan tetap selalu disertakan di akhir pesan
+	// supaya pelanggan bisa melacak cucian dari WhatsApp.
+	if tautan != "" && !strings.Contains(pesan, tautan) {
+		pesan = strings.TrimRight(pesan, " \t\r\n") +
+			"\nLacak status cucian Anda di " + tautan
+	}
 
 	sekarang := time.Now()
 	var pesanID int64
@@ -111,6 +141,43 @@ func SiapkanPesanJenis(app *core.App, c echo.Context, transaksiID int64, jenis s
 		"waktuKirim": nil,
 		"catatan":    "Pesan disiapkan sistem sebagai draf dan dikirim pegawai satu klik, bukan kirim otomatis. Tandai terkirim lewat POST /api/notifications/whatsapp/" + strconv.FormatInt(pesanID, 10) + "/sent.",
 	}, nil
+}
+
+// originFrontend menentukan asal frontend pemanggil supaya tautan
+// pelacakan di pesan WhatsApp absolut dan bisa diklik, bukan path
+// relatif. Proxy Next.js meneruskan Origin dan X-Forwarded-Host dari
+// permintaan browser, jadi domain kustom dan domain Vercel sama-sama
+// benar. PUBLIC_APP_URL menjadi cadangan untuk pemanggilan langsung
+// ke backend tanpa konteks frontend.
+func originFrontend(c echo.Context) string {
+	req := c.Request()
+	if asal := strings.TrimRight(req.Header.Get("Origin"), "/"); asal != "" {
+		if u, err := url.Parse(asal); err == nil &&
+			(u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
+			return u.Scheme + "://" + u.Host
+		}
+	}
+	host := req.Header.Get("X-Forwarded-Host")
+	if host == "" {
+		host = req.Host
+	}
+	if i := strings.Index(host, ","); i >= 0 {
+		host = strings.TrimSpace(host[:i])
+	}
+	skema := req.Header.Get("X-Forwarded-Proto")
+	if i := strings.Index(skema, ","); i >= 0 {
+		skema = strings.TrimSpace(skema[:i])
+	}
+	if skema != "http" && skema != "https" {
+		skema = "https"
+		if strings.HasPrefix(host, "localhost") || strings.HasPrefix(host, "127.") {
+			skema = "http"
+		}
+	}
+	if host != "" && !strings.Contains(host, " ") {
+		return skema + "://" + host
+	}
+	return strings.TrimRight(os.Getenv("PUBLIC_APP_URL"), "/")
 }
 
 const kolomPesan = `pw.id, pw.transaksi_id, pw.pelanggan_id,

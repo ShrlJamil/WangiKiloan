@@ -142,7 +142,12 @@ export default function WhatsAppReminderDialog({
       setError("Nomor WhatsApp pelanggan tidak valid.");
       return;
     }
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    const tautan = prepared.tautanPelacakan?.trim();
+    const finalMessage =
+      tautan && !message.includes(tautan)
+        ? `${message.trimEnd()}\nLacak status cucian Anda di ${tautan}`
+        : message;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(finalMessage)}`;
     // Jendela dibuka di dalam klik supaya tidak diblokir browser.
     let popup: Window | null = null;
     try {

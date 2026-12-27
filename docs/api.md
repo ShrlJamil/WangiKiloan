@@ -268,7 +268,11 @@ dan mencatat waktu kirim, pegawai mengirim satu klik lewat `tautanKirim`
 (`https://wa.me/62...?text=...`). Tidak ada kirim otomatis dan tidak ada
 kredensial WhatsApp di server. Jawaban berisi `namaPelanggan`,
 `nomorTelepon`, `nomorNota`, `sisaTagihan`, `tautanPelacakan`, `pesan`,
-`tautanKirim`, `waktuKirim`.
+`tautanKirim`, `waktuKirim`. `tautanPelacakan` selalu URL absolut
+domain frontend pemanggil (proxy meneruskan `Origin` dan
+`X-Forwarded-Host`; cadangan `PUBLIC_APP_URL`) dan selalu disertakan
+di `pesan`, ditambahkan di akhir bila templat gerai tidak memuat
+penanda `{tautanPelacakan}`.
 
 ### GET /api/reminders?batasHari=3 (Pengingat Pelanggan)
 
