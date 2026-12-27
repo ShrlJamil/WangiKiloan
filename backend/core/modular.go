@@ -103,31 +103,35 @@ func SeedBase(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
-	for _, r := range []struct {
-		kode, nama, desk string
-		urutan           int
-	}{
-		{"PEMILIK", "Pemilik", "Semua menu, checklist peran menu hanya di owner", 1},
-		{"ADMIN_CABANG", "Admin Cabang", "Mengelola cabang sendiri", 2},
-		{"KASIR", "Kasir", "Operasional transaksi dan pembayaran", 3},
-	} {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO peran(kode,nama,deskripsi,urutan) VALUES($1,$2,$3,$4)
-			ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama,deskripsi=EXCLUDED.deskripsi,urutan=EXCLUDED.urutan`,
-			r.kode, r.nama, r.desk, r.urutan); err != nil {
-			return err
+
+	// Semua deklarasi ditulis dalam segelintir query multi-baris.
+	// Seed ini berjalan tiap start, dan di Railway tiap round trip
+	// ke Postgres terasa, jadi jangan kembali ke insert satu-satu.
+	if _, err := tx.ExecContext(ctx, `INSERT INTO peran(kode,nama,deskripsi,urutan) VALUES
+		('PEMILIK','Pemilik','Semua menu, checklist peran menu hanya di owner',1),
+		('ADMIN_CABANG','Admin Cabang','Mengelola cabang sendiri',2),
+		('KASIR','Kasir','Operasional transaksi dan pembayaran',3)
+		ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama,deskripsi=EXCLUDED.deskripsi,urutan=EXCLUDED.urutan`); err != nil {
+		return err
+	}
+
+	// Menu induk dan daun dalam satu upsert.
+	var menuSQL strings.Builder
+	menuSQL.WriteString(`INSERT INTO menu(kode,label,label_pendek,ikon,path,urutan,kode_fitur,induk_kode) VALUES `)
+	var menuArgs []any
+	baris := 0
+	tambahMenu := func(kode, label, labelPendek, ikon, path string, urutan int, fitur, induk any) {
+		if baris > 0 {
+			menuSQL.WriteString(",")
 		}
+		awal := baris * 8
+		fmt.Fprintf(&menuSQL, "($%d,$%d,$%d,$%d,$%d,$%d,$%d,$%d)",
+			awal+1, awal+2, awal+3, awal+4, awal+5, awal+6, awal+7, awal+8)
+		menuArgs = append(menuArgs, kode, label, labelPendek, ikon, path, urutan, fitur, induk)
+		baris++
 	}
 	for _, g := range MenuGroups {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,ikon,path,urutan)
-			VALUES($1,$2,$3,'',$4) ON CONFLICT(kode) DO UPDATE SET
-			ikon=EXCLUDED.ikon,path='',urutan=EXCLUDED.urutan`,
-			g.Code, g.Label, g.Icon, g.Order); err != nil {
-			return err
-		}
-		// Parent bukan halaman, tidak boleh punya baris checklist.
-		if _, err := tx.ExecContext(ctx, `DELETE FROM peran_menu WHERE menu_kode=$1`, g.Code); err != nil {
-			return err
-		}
+		tambahMenu(g.Code, g.Label, "", g.Icon, "", g.Order, nil, nil)
 	}
 	for _, m := range MenuDeclarations {
 		var fitur, induk any
@@ -137,28 +141,68 @@ func SeedBase(ctx context.Context, db *sql.DB) error {
 		if m.Parent != "" {
 			induk = m.Parent
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO menu(kode,label,label_pendek,ikon,path,urutan,kode_fitur,induk_kode)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(kode) DO UPDATE SET
-			label_pendek=EXCLUDED.label_pendek,ikon=EXCLUDED.ikon,path=EXCLUDED.path,urutan=EXCLUDED.urutan,
-			kode_fitur=EXCLUDED.kode_fitur,induk_kode=EXCLUDED.induk_kode`,
-			m.Code, m.Label, shortMenuLabels[m.Code], m.Icon, m.Path, m.Order, fitur, induk); err != nil {
-			return err
-		}
-		for peran, izin := range map[string][4]bool{"PEMILIK": fullAccess, "ADMIN_CABANG": m.Admin, "KASIR": m.Cashier} {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO peran_menu(peran_kode,menu_kode,bisa_buat,bisa_baca,bisa_ubah,bisa_hapus)
-				VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
-				peran, m.Code, izin[0], izin[1], izin[2], izin[3]); err != nil {
-				return err
+		tambahMenu(m.Code, m.Label, shortMenuLabels[m.Code], m.Icon, m.Path, m.Order, fitur, induk)
+	}
+	menuSQL.WriteString(` ON CONFLICT(kode) DO UPDATE SET
+		label_pendek=EXCLUDED.label_pendek,ikon=EXCLUDED.ikon,path=EXCLUDED.path,
+		urutan=EXCLUDED.urutan,kode_fitur=EXCLUDED.kode_fitur,induk_kode=EXCLUDED.induk_kode`)
+	if _, err := tx.ExecContext(ctx, menuSQL.String(), menuArgs...); err != nil {
+		return err
+	}
+	// Parent bukan halaman, tidak boleh punya baris checklist.
+	grupKode := make([]string, 0, len(MenuGroups))
+	for _, g := range MenuGroups {
+		grupKode = append(grupKode, g.Code)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE FROM peran_menu WHERE menu_kode = ANY($1)`, grupKode); err != nil {
+		return err
+	}
+
+	// Checklist bawaan: hanya baris yang belum ada, hasil owner utuh.
+	var izinSQL strings.Builder
+	izinSQL.WriteString(`INSERT INTO peran_menu(peran_kode,menu_kode,bisa_buat,bisa_baca,bisa_ubah,bisa_hapus) VALUES `)
+	var izinArgs []any
+	baris = 0
+	for _, m := range MenuDeclarations {
+		for _, pasangan := range []struct {
+			peran string
+			izin  [4]bool
+		}{{"PEMILIK", fullAccess}, {"ADMIN_CABANG", m.Admin}, {"KASIR", m.Cashier}} {
+			if baris > 0 {
+				izinSQL.WriteString(",")
 			}
+			awal := baris * 6
+			fmt.Fprintf(&izinSQL, "($%d,$%d,$%d,$%d,$%d,$%d)",
+				awal+1, awal+2, awal+3, awal+4, awal+5, awal+6)
+			izinArgs = append(izinArgs, pasangan.peran, m.Code,
+				pasangan.izin[0], pasangan.izin[1], pasangan.izin[2], pasangan.izin[3])
+			baris++
 		}
 	}
-	for _, p := range SettingDeclarations {
+	izinSQL.WriteString(` ON CONFLICT DO NOTHING`)
+	if _, err := tx.ExecContext(ctx, izinSQL.String(), izinArgs...); err != nil {
+		return err
+	}
+
+	var aturSQL strings.Builder
+	aturSQL.WriteString(`INSERT INTO pengaturan(kunci,nilai) VALUES `)
+	var aturArgs []any
+	for i, p := range SettingDeclarations {
+		if i > 0 {
+			aturSQL.WriteString(",")
+		}
+		fmt.Fprintf(&aturSQL, "($%d,$%d)", i*2+1, i*2+2)
 		b, _ := json.Marshal(p.Default)
-		if _, err := tx.ExecContext(ctx, `INSERT INTO pengaturan(kunci,nilai) VALUES($1,$2) ON CONFLICT DO NOTHING`, p.Key, b); err != nil {
-			return err
-		}
+		aturArgs = append(aturArgs, p.Key, b)
 	}
-	// Wilayah: hanya seed bila subpohon belum lengkap.
+	aturSQL.WriteString(` ON CONFLICT DO NOTHING`)
+	if _, err := tx.ExecContext(ctx, aturSQL.String(), aturArgs...); err != nil {
+		return err
+	}
+
+	// Wilayah: hanya seed bila subpohon belum lengkap, dan bila perlu
+	// seluruh 6.612 baris masuk dalam satu query unnest.
 	var jumlah int
 	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM wilayah WHERE kode='32' OR kode LIKE '32.%'`).Scan(&jumlah); err != nil {
 		return err
@@ -170,18 +214,19 @@ func SeedBase(ctx context.Context, db *sql.DB) error {
 		return err
 	}
 	if jumlah < len(ds.Wilayah) {
-		stmt, err := tx.PrepareContext(ctx, `INSERT INTO wilayah(kode,nama,tingkat,kode_induk)
-			VALUES($1,$2,$3,NULLIF($4,'')) ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama`)
-		if err != nil {
+		kode := make([]string, len(ds.Wilayah))
+		nama := make([]string, len(ds.Wilayah))
+		tingkat := make([]string, len(ds.Wilayah))
+		induk := make([]string, len(ds.Wilayah))
+		for i, r := range ds.Wilayah {
+			kode[i], nama[i], tingkat[i], induk[i] = r[0], r[1], r[2], r[3]
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO wilayah(kode,nama,tingkat,kode_induk)
+			SELECT k,n,t,NULLIF(i,'') FROM unnest($1::text[],$2::text[],$3::text[],$4::text[]) AS u(k,n,t,i)
+			ON CONFLICT(kode) DO UPDATE SET nama=EXCLUDED.nama`,
+			kode, nama, tingkat, induk); err != nil {
 			return err
 		}
-		for _, r := range ds.Wilayah {
-			if _, err := stmt.ExecContext(ctx, r[0], r[1], r[2], r[3]); err != nil {
-				stmt.Close()
-				return err
-			}
-		}
-		stmt.Close()
 	}
 	return tx.Commit()
 }

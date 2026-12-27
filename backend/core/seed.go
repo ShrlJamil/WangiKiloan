@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"math"
 	"math/rand"
@@ -25,6 +24,17 @@ import (
 //     "data demo awal"), jadi restart berikutnya tidak menggandakan;
 //   - data fitur dijaga NOT EXISTS per kunci alaminya.
 func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) error {
+	// Jalur cepat restart: satu query memeriksa kelengkapan dataset
+	// demo untuk konfigurasi ini. Bila sudah lengkap, selesai di sini
+	// tanpa hash argon2 dan tanpa ratusan query pemeriksaan satu-satu
+	// yang di Railway membuat server lama belum listen.
+	lengkap, err := seedDemoLengkap(ctx, db, cfg)
+	if err != nil {
+		return err
+	}
+	if lengkap {
+		return nil
+	}
 	kataSandi := os.Getenv("SEED_DEMO_PASSWORD")
 	if kataSandi == "" {
 		kataSandi = "demo1234"
@@ -48,6 +58,7 @@ func SeedDemo(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) err
 		layanan:   map[string]demoLayanan{},
 		paket:     map[string]int64{},
 		notaUrut:  map[string]int{},
+		notaAda:   map[string]bool{},
 		saldoDemo: map[int64]*demoSaldo{},
 	}
 	if err := d.seedMaster(); err != nil {
@@ -83,6 +94,7 @@ type demoSeed struct {
 	paket     map[string]int64
 	voucher   []int64 // voucher terpakai siap ditautkan ke transaksi
 	notaUrut  map[string]int
+	notaAda   map[string]bool
 	saldoDemo map[int64]*demoSaldo // per pelanggan
 }
 
@@ -119,6 +131,102 @@ func (d *demoSeed) exec(query string, args ...any) error {
 	return err
 }
 
+// seedDemoLengkap memeriksa penanda dataset demo dalam satu query.
+// Syaratnya mengikuti fitur aktif, jadi database P1 yang dinaikkan ke
+// P3 tetap menjalankan seed penuh untuk melengkapi data fiturnya.
+func seedDemoLengkap(ctx context.Context, db *sql.DB, cfg configloader.Konfigurasi) (bool, error) {
+	syarat := []string{
+		`EXISTS(SELECT 1 FROM cabang WHERE kode_cabang='PUSAT')`,
+		`(SELECT count(*) FROM pegawai WHERE username IN ('pemilik','kasir','operator')) = 3`,
+		`(SELECT count(*) FROM layanan WHERE kode_layanan IN
+			('KILOAN-REGULER','KILOAN-EKSPRES','KILOAN-KILAT','CUCI-KERING-LIPAT',
+			 'SETRIKA-SAJA','SATUAN-KEMEJA','SATUAN-JAS','SATUAN-SELIMUT',
+			 'SATUAN-BEDCOVER','SATUAN-SEPATU')) = 10`,
+		`(SELECT count(*) FROM pelanggan WHERE nomor_telepon LIKE '0813201200%') >= 18`,
+		`(SELECT count(DISTINCT ap.pelanggan_id) FROM alamat_pelanggan ap
+			JOIN pelanggan p ON p.id=ap.pelanggan_id
+			WHERE p.nomor_telepon LIKE '0813201200%' AND ap.utama AND ap.aktif) >= 18`,
+		`EXISTS(SELECT 1 FROM riwayat_status_transaksi WHERE catatan='data demo awal')`,
+	}
+	if cfg.Aktif(configloader.FiturBanyakCabang) {
+		syarat = append(syarat, `EXISTS(SELECT 1 FROM cabang WHERE kode_cabang='SGP')`)
+	}
+	if cfg.Aktif(configloader.FiturHakAkses) {
+		syarat = append(syarat,
+			`(SELECT count(*) FROM pegawai WHERE username IN ('admin','kasir2')) = 2`)
+	}
+	if cfg.Aktif(configloader.FiturAntarJemput) {
+		syarat = append(syarat, `EXISTS(SELECT 1 FROM pegawai WHERE username='kurir')`)
+	}
+	if cfg.Aktif(configloader.FiturPromoVoucher) {
+		syarat = append(syarat,
+			`(SELECT count(*) FROM promo WHERE nama_promo IN
+				('Hemat Akhir Bulan','Potongan Pelanggan Baru','Cuci Bed Cover','Promo Gajian')) = 4`,
+			`(SELECT count(*) FROM voucher WHERE kode_voucher IN
+				('HEMAT10','BARU5RB','BED15','GAJIAN15')) = 4`)
+	}
+	if cfg.Aktif(configloader.FiturPaketLangganan) {
+		syarat = append(syarat,
+			`(SELECT count(*) FROM paket_langganan WHERE nama_paket IN
+				('Paket Hemat Saldo','Paket Keluarga Saldo','Paket Kuota 20 Kg','Paket Kuota 50 Kg')) = 4`,
+			`(SELECT count(*) FROM mutasi_saldo WHERE jenis='PEMBELIAN'
+				AND keterangan LIKE '%(data demo)%') >= 8`)
+	}
+	if cfg.Aktif(configloader.FiturStokBahan) {
+		jumlah := 8
+		if cfg.Aktif(configloader.FiturBanyakCabang) {
+			jumlah = 16
+		}
+		syarat = append(syarat, fmt.Sprintf(
+			`(SELECT count(*) FROM stok_bahan WHERE nama_bahan IN
+				('Deterjen Cair','Pewangi Lavender','Pewangi Sakura','Pemutih Pakaian',
+				 'Plastik Kemasan 40x60','Plastik Kemasan 50x75','Hanger Kawat','Label Nota')) >= %d`,
+			jumlah))
+	}
+	if cfg.Aktif(configloader.FiturAbsensiKomisi) {
+		syarat = append(syarat,
+			`EXISTS(SELECT 1 FROM absensi WHERE catatan='Jadwal reguler')`)
+	}
+	var lengkap bool
+	err := db.QueryRowContext(ctx,
+		`SELECT `+strings.Join(syarat, ` AND `)).Scan(&lengkap)
+	return lengkap, err
+}
+
+// insertBatch menulis banyak baris dalam satu query VALUES.
+// awalan berakhir dengan daftar kolom, akhiran misalnya
+// "ON CONFLICT DO NOTHING".
+func (d *demoSeed) insertBatch(awalan string, rows [][]any, akhiran string) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	var q strings.Builder
+	q.WriteString(awalan)
+	q.WriteString(" VALUES ")
+	var args []any
+	kolom := len(rows[0])
+	for i, row := range rows {
+		if i > 0 {
+			q.WriteString(",")
+		}
+		q.WriteString("(")
+		for j := range row {
+			if j > 0 {
+				q.WriteString(",")
+			}
+			fmt.Fprintf(&q, "$%d", i*kolom+j+1)
+		}
+		q.WriteString(")")
+		args = append(args, row...)
+	}
+	if akhiran != "" {
+		q.WriteString(" ")
+		q.WriteString(akhiran)
+	}
+	_, err := d.tx.ExecContext(d.ctx, q.String(), args...)
+	return err
+}
+
 // --- Master: cabang, pegawai, layanan, pelanggan ---
 
 func (d *demoSeed) seedMaster() error {
@@ -135,23 +243,36 @@ func (d *demoSeed) seedMaster() error {
 			"SGP", "WangiKiloan Singaparna", "Jl. Raya Singaparna No. 45", "0265-545210",
 			"32.06.39.2002", "Sukamenak", "001", "004", "46415", false})
 	}
-	for _, c := range cabangs {
-		var id int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO cabang (kode_cabang, nama_cabang, alamat, nomor_telepon,
-				desa_kode, kampung, rt, rw, kode_pos, pusat)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-			ON CONFLICT (kode_cabang) DO NOTHING RETURNING id`,
-			c.kode, c.nama, c.alamat, c.telepon, c.desa, c.kampung, c.rt, c.rw,
-			c.kodePos, c.pusat).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx,
-				`SELECT id FROM cabang WHERE kode_cabang=$1`, c.kode).Scan(&id)
+	{
+		rows := make([][]any, 0, len(cabangs))
+		kodes := make([]string, 0, len(cabangs))
+		for _, c := range cabangs {
+			rows = append(rows, []any{c.kode, c.nama, c.alamat, c.telepon,
+				c.desa, c.kampung, c.rt, c.rw, c.kodePos, c.pusat})
+			kodes = append(kodes, c.kode)
 		}
+		if err := d.insertBatch(`INSERT INTO cabang (kode_cabang, nama_cabang, alamat,
+			nomor_telepon, desa_kode, kampung, rt, rw, kode_pos, pusat)`,
+			rows, `ON CONFLICT (kode_cabang) DO NOTHING`); err != nil {
+			return fmt.Errorf("seed cabang: %w", err)
+		}
+		hasil, err := d.tx.QueryContext(d.ctx,
+			`SELECT kode_cabang, id FROM cabang WHERE kode_cabang = ANY($1)`, kodes)
 		if err != nil {
-			return fmt.Errorf("seed cabang %s: %w", c.kode, err)
+			return err
 		}
-		d.cabang[c.kode] = id
+		defer hasil.Close()
+		for hasil.Next() {
+			var kode string
+			var id int64
+			if err := hasil.Scan(&kode, &id); err != nil {
+				return err
+			}
+			d.cabang[kode] = id
+		}
+		if err := hasil.Err(); err != nil {
+			return err
+		}
 	}
 
 	type pegawaiSeed struct{ username, nama, jabatan, telepon, peran, cabang string }
@@ -169,34 +290,65 @@ func (d *demoSeed) seedMaster() error {
 		pegawais = append(pegawais,
 			pegawaiSeed{"kurir", "Dedi Supriadi", "Kurir", "081320110006", "", "PUSAT"})
 	}
-	for _, p := range pegawais {
-		cabangID := d.cabang[p.cabang]
-		if cabangID == 0 {
-			cabangID = d.cabang["PUSAT"]
+	{
+		rows := make([][]any, 0, len(pegawais))
+		usernames := make([]string, 0, len(pegawais))
+		for _, p := range pegawais {
+			cabangID := d.cabang[p.cabang]
+			if cabangID == 0 {
+				cabangID = d.cabang["PUSAT"]
+			}
+			rows = append(rows, []any{cabangID, p.username, p.nama, p.telepon, p.jabatan, d.hash})
+			usernames = append(usernames, p.username)
 		}
-		var id int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO pegawai (cabang_id, username, nama, nomor_telepon, jabatan, kata_sandi_hash)
-			VALUES ($1,$2,$3,$4,$5,$6)
-			ON CONFLICT (username) DO NOTHING RETURNING id`,
-			cabangID, p.username, p.nama, p.telepon, p.jabatan, d.hash).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx,
-				`SELECT id FROM pegawai WHERE username=$1`, p.username).Scan(&id)
+		if err := d.insertBatch(`INSERT INTO pegawai (cabang_id, username, nama,
+			nomor_telepon, jabatan, kata_sandi_hash)`,
+			rows, `ON CONFLICT (username) DO NOTHING`); err != nil {
+			return fmt.Errorf("seed pegawai: %w", err)
 		}
+		hasil, err := d.tx.QueryContext(d.ctx,
+			`SELECT username, id FROM pegawai WHERE username = ANY($1)`, usernames)
 		if err != nil {
-			return fmt.Errorf("seed pegawai %s: %w", p.username, err)
+			return err
 		}
-		d.pegawai[p.username] = id
+		for hasil.Next() {
+			var username string
+			var id int64
+			if err := hasil.Scan(&username, &id); err != nil {
+				hasil.Close()
+				return err
+			}
+			d.pegawai[username] = id
+		}
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
 		// Peran hanya diisi bila pegawai belum punya peran sama sekali,
 		// supaya checklist dan peran yang diubah pengguna tidak tertimpa.
-		if p.peran != "" {
-			if err := d.exec(`
-				INSERT INTO peran_pegawai (pegawai_id, peran_kode)
-				SELECT $1, $2 WHERE NOT EXISTS
-					(SELECT 1 FROM peran_pegawai WHERE pegawai_id=$1)`,
-				id, p.peran); err != nil {
-				return fmt.Errorf("seed peran %s: %w", p.username, err)
+		var peranRows [][]any
+		for _, p := range pegawais {
+			if p.peran != "" {
+				peranRows = append(peranRows, []any{d.pegawai[p.username], p.peran})
+			}
+		}
+		if len(peranRows) > 0 {
+			var q strings.Builder
+			q.WriteString(`INSERT INTO peran_pegawai (pegawai_id, peran_kode)
+				SELECT v.pegawai_id, v.peran_kode FROM (VALUES `)
+			var args []any
+			for i, row := range peranRows {
+				if i > 0 {
+					q.WriteString(",")
+				}
+				fmt.Fprintf(&q, "($%d::bigint,$%d::text)", i*2+1, i*2+2)
+				args = append(args, row...)
+			}
+			q.WriteString(`) AS v(pegawai_id, peran_kode)
+				WHERE NOT EXISTS (SELECT 1 FROM peran_pegawai pp
+					WHERE pp.pegawai_id = v.pegawai_id)`)
+			if err := d.exec(q.String(), args...); err != nil {
+				return fmt.Errorf("seed peran pegawai: %w", err)
 			}
 		}
 	}
@@ -217,46 +369,52 @@ func (d *demoSeed) seedMaster() error {
 		{"SATUAN-BEDCOVER", "Cuci Satuan Bed Cover", "SATUAN", 30000, 72},
 		{"SATUAN-SEPATU", "Cuci Satuan Sepatu", "SATUAN", 20000, 72},
 	}
-	for _, l := range layanans {
-		var perKg, perItem int64
-		if l.jenis == "KILOAN" {
-			perKg = l.tarif
-		} else {
-			perItem = l.tarif
+	{
+		rows := make([][]any, 0, len(layanans))
+		kodes := make([]string, 0, len(layanans))
+		jenis := map[string]string{}
+		for _, l := range layanans {
+			var perKg, perItem int64
+			if l.jenis == "KILOAN" {
+				perKg = l.tarif
+			} else {
+				perItem = l.tarif
+			}
+			rows = append(rows, []any{l.kode, l.nama, l.jenis, perKg, perItem, l.durasi})
+			kodes = append(kodes, l.kode)
+			jenis[l.kode] = l.jenis
 		}
-		var id int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO layanan (kode_layanan, nama_layanan, jenis_layanan,
-				tarif_per_kg, tarif_per_item, durasi_jam)
-			VALUES ($1,$2,$3,$4,$5,$6)
-			ON CONFLICT (kode_layanan) DO NOTHING RETURNING id`,
-			l.kode, l.nama, l.jenis, perKg, perItem, l.durasi).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			// Layanan sudah ada (mungkin tarifnya diubah pengguna):
-			// pakai tarif yang berlaku sekarang untuk snapshot transaksi.
+		if err := d.insertBatch(`INSERT INTO layanan (kode_layanan, nama_layanan,
+			jenis_layanan, tarif_per_kg, tarif_per_item, durasi_jam)`,
+			rows, `ON CONFLICT (kode_layanan) DO NOTHING`); err != nil {
+			return fmt.Errorf("seed layanan: %w", err)
+		}
+		// Tarif yang berlaku sekarang dipakai untuk snapshot transaksi,
+		// jadi perubahan tarif pengguna tetap dihormati.
+		hasil, err := d.tx.QueryContext(d.ctx, `
+			SELECT kode_layanan, id, tarif_per_kg, tarif_per_item, durasi_jam
+			FROM layanan WHERE kode_layanan = ANY($1)`, kodes)
+		if err != nil {
+			return err
+		}
+		defer hasil.Close()
+		for hasil.Next() {
+			var kode string
+			var id int64
 			var tarifKg, tarifItem sql.NullInt64
 			var durasi int
-			err = d.tx.QueryRowContext(d.ctx, `
-				SELECT id, tarif_per_kg, tarif_per_item, durasi_jam
-				FROM layanan WHERE kode_layanan=$1`, l.kode).
-				Scan(&id, &tarifKg, &tarifItem, &durasi)
-			if err == nil {
-				tarif := tarifKg.Int64
-				if l.jenis == "SATUAN" {
-					tarif = tarifItem.Int64
-				}
-				if tarif > 0 {
-					l.tarif = tarif
-				}
-				if durasi > 0 {
-					l.durasi = durasi
-				}
+			if err := hasil.Scan(&kode, &id, &tarifKg, &tarifItem, &durasi); err != nil {
+				return err
 			}
+			tarif := tarifKg.Int64
+			if jenis[kode] == "SATUAN" {
+				tarif = tarifItem.Int64
+			}
+			d.layanan[kode] = demoLayanan{id, jenis[kode], tarif, durasi}
 		}
-		if err != nil {
-			return fmt.Errorf("seed layanan %s: %w", l.kode, err)
+		if err := hasil.Err(); err != nil {
+			return err
 		}
-		d.layanan[l.kode] = demoLayanan{id, l.jenis, l.tarif, l.durasi}
 	}
 
 	type pelangganSeed struct {
@@ -283,47 +441,98 @@ func (d *demoSeed) seedMaster() error {
 		{"Fajar Nugroho", "081320120017", "Jl. Tugujaya No. 88", "Tugujaya", "008", "002", "46125", "32.78.01.1005", "Pelanggan baru dari promo", -9},
 		{"Intan Puspita", "081320120018", "Jl. Panglayungan No. 19", "Panglayungan", "004", "001", "46134", "32.78.02.1001", "", -4},
 	}
-	for _, p := range pelanggans {
-		var id int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO pelanggan (nama, nomor_telepon, catatan, tanggal_daftar)
-			VALUES ($1,$2,$3,$4)
-			ON CONFLICT (nama, nomor_telepon) DO NOTHING RETURNING id`,
-			p.nama, p.telepon, p.catatan,
-			d.hari(p.daftarHari, 9, 0).Format("2006-01-02")).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx,
-				`SELECT id FROM pelanggan WHERE nama=$1 AND nomor_telepon=$2`,
-				p.nama, p.telepon).Scan(&id)
+	{
+		rows := make([][]any, 0, len(pelanggans))
+		telepons := make([]string, 0, len(pelanggans))
+		for _, p := range pelanggans {
+			rows = append(rows, []any{p.nama, p.telepon, p.catatan,
+				d.hari(p.daftarHari, 9, 0).Format("2006-01-02")})
+			telepons = append(telepons, p.telepon)
 		}
+		if err := d.insertBatch(`INSERT INTO pelanggan (nama, nomor_telepon, catatan, tanggal_daftar)`,
+			rows, `ON CONFLICT (nama, nomor_telepon) DO NOTHING`); err != nil {
+			return fmt.Errorf("seed pelanggan: %w", err)
+		}
+		idPelanggan := map[string]int64{}
+		hasil, err := d.tx.QueryContext(d.ctx,
+			`SELECT nomor_telepon, id FROM pelanggan WHERE nomor_telepon = ANY($1)`, telepons)
 		if err != nil {
-			return fmt.Errorf("seed pelanggan %s: %w", p.nama, err)
+			return err
 		}
+		for hasil.Next() {
+			var telepon string
+			var id int64
+			if err := hasil.Scan(&telepon, &id); err != nil {
+				hasil.Close()
+				return err
+			}
+			idPelanggan[telepon] = id
+		}
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
+
 		// Alamat utama hanya dibuat bila pelanggan belum punya.
-		var alamatID int64
-		err = d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO alamat_pelanggan (pelanggan_id, label, jalan, kampung,
-				rt, rw, kode_pos, desa_kode, luar_wilayah, utama, aktif)
-			SELECT $1,'Rumah',$2,$3,$4,$5,$6,$7,false,true,true
-			WHERE NOT EXISTS (SELECT 1 FROM alamat_pelanggan
-				WHERE pelanggan_id=$1 AND utama AND aktif)
-			RETURNING id`,
-			id, p.jalan, p.kampung, p.rt, p.rw, p.kodePos, p.desa).Scan(&alamatID)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx, `
-				SELECT id FROM alamat_pelanggan
-				WHERE pelanggan_id=$1 AND utama AND aktif ORDER BY id LIMIT 1`,
-				id).Scan(&alamatID)
+		var q strings.Builder
+		q.WriteString(`INSERT INTO alamat_pelanggan (pelanggan_id, label, jalan, kampung,
+			rt, rw, kode_pos, desa_kode, luar_wilayah, utama, aktif)
+			SELECT v.pelanggan_id,'Rumah',v.jalan,v.kampung,v.rt,v.rw,v.kode_pos,
+				v.desa_kode,false,true,true
+			FROM (VALUES `)
+		var args []any
+		for i, p := range pelanggans {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			awal := i * 7
+			fmt.Fprintf(&q, "($%d::bigint,$%d::text,$%d::text,$%d::text,$%d::text,$%d::text,$%d::text)",
+				awal+1, awal+2, awal+3, awal+4, awal+5, awal+6, awal+7)
+			args = append(args, idPelanggan[p.telepon], p.jalan, p.kampung,
+				p.rt, p.rw, p.kodePos, p.desa)
 		}
+		q.WriteString(`) AS v(pelanggan_id,jalan,kampung,rt,rw,kode_pos,desa_kode)
+			WHERE NOT EXISTS (SELECT 1 FROM alamat_pelanggan ap
+				WHERE ap.pelanggan_id = v.pelanggan_id AND ap.utama AND ap.aktif)`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed alamat pelanggan: %w", err)
+		}
+		idAlamat := map[int64]int64{}
+		hasilAlamat, err := d.tx.QueryContext(d.ctx, `
+			SELECT pelanggan_id, min(id) FROM alamat_pelanggan
+			WHERE utama AND aktif AND pelanggan_id = ANY($1)
+			GROUP BY pelanggan_id`, func() []int64 {
+			ids := make([]int64, 0, len(pelanggans))
+			for _, p := range pelanggans {
+				ids = append(ids, idPelanggan[p.telepon])
+			}
+			return ids
+		}())
 		if err != nil {
-			return fmt.Errorf("seed alamat %s: %w", p.nama, err)
+			return err
 		}
-		d.pelanggan = append(d.pelanggan, demoPelanggan{
-			id: id, nama: p.nama, telepon: p.telepon, alamatID: alamatID,
-			alamat:   fmt.Sprintf("%s, %s RT %s/RW %s", p.jalan, p.kampung, p.rt, p.rw),
-			desaKode: p.desa,
-		})
+		for hasilAlamat.Next() {
+			var pelangganID, alamatID int64
+			if err := hasilAlamat.Scan(&pelangganID, &alamatID); err != nil {
+				hasilAlamat.Close()
+				return err
+			}
+			idAlamat[pelangganID] = alamatID
+		}
+		hasilAlamat.Close()
+		if err := hasilAlamat.Err(); err != nil {
+			return err
+		}
+		for _, p := range pelanggans {
+			id := idPelanggan[p.telepon]
+			d.pelanggan = append(d.pelanggan, demoPelanggan{
+				id: id, nama: p.nama, telepon: p.telepon, alamatID: idAlamat[id],
+				alamat:   fmt.Sprintf("%s, %s RT %s/RW %s", p.jalan, p.kampung, p.rt, p.rw),
+				desaKode: p.desa,
+			})
+		}
 	}
+
 	return nil
 }
 
@@ -336,13 +545,25 @@ func (d *demoSeed) seedPengaturan() error {
 			struct{ kunci, nilai, kosong string }{"transfer.nomorRekening", `"1234567890"`, `""`},
 			struct{ kunci, nilai, kosong string }{"transfer.atasNamaRekening", `"WangiKiloan Laundry"`, `""`})
 	}
-	for _, s := range isi {
-		if err := d.exec(`
-			UPDATE pengaturan SET nilai=$2::jsonb
-			WHERE kunci=$1 AND nilai=$3::jsonb`, s.kunci, s.nilai, s.kosong); err != nil {
-			return fmt.Errorf("seed pengaturan %s: %w", s.kunci, err)
+	if len(isi) > 0 {
+		var q strings.Builder
+		q.WriteString(`UPDATE pengaturan p SET nilai = v.nilai::jsonb
+			FROM (VALUES `)
+		var args []any
+		for i, s := range isi {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			fmt.Fprintf(&q, "($%d::text,$%d::text,$%d::text)", i*3+1, i*3+2, i*3+3)
+			args = append(args, s.kunci, s.nilai, s.kosong)
+		}
+		q.WriteString(`) AS v(kunci,nilai,kosong)
+			WHERE p.kunci = v.kunci AND p.nilai = v.kosong::jsonb`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed pengaturan: %w", err)
 		}
 	}
+
 	return nil
 }
 
@@ -380,54 +601,90 @@ func (d *demoSeed) seedPromo() error {
 		{"Cuci Bed Cover", "PERSEN", "BED15", 15, 50000, 30, -60, -5, 12},
 		{"Promo Gajian", "PERSEN", "GAJIAN15", 15, 40000, 60, 3, 17, 0},
 	}
-	for _, p := range promos {
-		var promoID int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO promo (nama_promo, jenis_diskon, nilai_diskon,
-				tanggal_mulai, tanggal_berakhir, batas_pemakaian,
-				minimal_transaksi, aktif)
-			SELECT $1,$2,$3,$4::date,$5::date,$6,$7,true
-			WHERE NOT EXISTS (SELECT 1 FROM promo WHERE nama_promo=$1)
-			RETURNING id`,
-			p.nama, p.jenis, p.nilai,
-			d.hari(p.mulai, 0, 0).Format("2006-01-02"),
-			d.hari(p.berakhir, 0, 0).Format("2006-01-02"),
-			p.batas, p.minimal).Scan(&promoID)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx,
-				`SELECT id FROM promo WHERE nama_promo=$1`, p.nama).Scan(&promoID)
+	{
+		// Promo hanya ditambah bila namanya belum ada.
+		var q strings.Builder
+		q.WriteString(`INSERT INTO promo (nama_promo, jenis_diskon, nilai_diskon,
+			tanggal_mulai, tanggal_berakhir, batas_pemakaian, minimal_transaksi, aktif)
+			SELECT v.nama,v.jenis,v.nilai,v.mulai::date,v.berakhir::date,v.batas,v.minimal,true
+			FROM (VALUES `)
+		var args []any
+		namas := make([]string, 0, len(promos))
+		for i, p := range promos {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			awal := i * 7
+			fmt.Fprintf(&q, "($%d::text,$%d::text,$%d::bigint,$%d::text,$%d::text,$%d::int,$%d::bigint)",
+				awal+1, awal+2, awal+3, awal+4, awal+5, awal+6, awal+7)
+			args = append(args, p.nama, p.jenis, p.nilai,
+				d.hari(p.mulai, 0, 0).Format("2006-01-02"),
+				d.hari(p.berakhir, 0, 0).Format("2006-01-02"), p.batas, p.minimal)
+			namas = append(namas, p.nama)
 		}
+		q.WriteString(`) AS v(nama,jenis,nilai,mulai,berakhir,batas,minimal)
+			WHERE NOT EXISTS (SELECT 1 FROM promo pr WHERE pr.nama_promo = v.nama)`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed promo: %w", err)
+		}
+		idPromo := map[string]int64{}
+		hasil, err := d.tx.QueryContext(d.ctx,
+			`SELECT nama_promo, id FROM promo WHERE nama_promo = ANY($1)`, namas)
 		if err != nil {
-			return fmt.Errorf("seed promo %s: %w", p.nama, err)
+			return err
 		}
-		// Kode utama tetap tersedia untuk dicoba pengguna.
-		if err := d.exec(`
-			INSERT INTO voucher (promo_id, kode_voucher, dibuat_pada)
-			VALUES ($1,$2,$3) ON CONFLICT (kode_voucher) DO NOTHING`,
-			promoID, p.kode, d.hari(p.mulai, 8, 0)); err != nil {
-			return fmt.Errorf("seed voucher %s: %w", p.kode, err)
+		for hasil.Next() {
+			var nama string
+			var id int64
+			if err := hasil.Scan(&nama, &id); err != nil {
+				hasil.Close()
+				return err
+			}
+			idPromo[nama] = id
 		}
-		// Voucher terpakai individual menopang angka pemakaian promo;
-		// sebagian ditautkan ke transaksi demo.
-		for i := 0; i < p.terpakai; i++ {
-			kode := fmt.Sprintf("%s-%03d", p.kode, i+1)
-			var voucherID int64
-			err := d.tx.QueryRowContext(d.ctx, `
-				INSERT INTO voucher (promo_id, kode_voucher, status_pakai, dibuat_pada)
-				VALUES ($1,$2,true,$3)
-				ON CONFLICT (kode_voucher) DO NOTHING RETURNING id`,
-				promoID, kode, d.hari(p.mulai+i, 9, 0)).Scan(&voucherID)
-			if errors.Is(err, sql.ErrNoRows) {
-				continue // sudah ada dari seed sebelumnya
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
+
+		// Kode utama tetap tersedia untuk dicoba pengguna, voucher
+		// terpakai individual menopang angka pemakaian promo.
+		var voucherRows [][]any
+		for _, p := range promos {
+			voucherRows = append(voucherRows,
+				[]any{idPromo[p.nama], p.kode, false, d.hari(p.mulai, 8, 0)})
+			for i := 0; i < p.terpakai; i++ {
+				voucherRows = append(voucherRows, []any{idPromo[p.nama],
+					fmt.Sprintf("%s-%03d", p.kode, i+1), true, d.hari(p.mulai+i, 9, 0)})
 			}
-			if err != nil {
-				return fmt.Errorf("seed voucher terpakai %s: %w", kode, err)
+		}
+		if err := d.insertBatch(`INSERT INTO voucher (promo_id, kode_voucher, status_pakai, dibuat_pada)`,
+			voucherRows, `ON CONFLICT (kode_voucher) DO NOTHING`); err != nil {
+			return fmt.Errorf("seed voucher: %w", err)
+		}
+		// Voucher HEMAT10 terpakai yang belum tertaut transaksi siap
+		// ditautkan ke transaksi demo.
+		hasilVoucher, err := d.tx.QueryContext(d.ctx, `
+			SELECT id FROM voucher
+			WHERE kode_voucher LIKE 'HEMAT10-%' AND status_pakai
+			  AND id NOT IN (SELECT voucher_id FROM transaksi WHERE voucher_id IS NOT NULL)
+			ORDER BY kode_voucher`)
+		if err != nil {
+			return err
+		}
+		defer hasilVoucher.Close()
+		for hasilVoucher.Next() {
+			var id int64
+			if err := hasilVoucher.Scan(&id); err != nil {
+				return err
 			}
-			if p.kode == "HEMAT10" {
-				d.voucher = append(d.voucher, voucherID)
-			}
+			d.voucher = append(d.voucher, id)
+		}
+		if err := hasilVoucher.Err(); err != nil {
+			return err
 		}
 	}
+
 	return nil
 }
 
@@ -443,23 +700,45 @@ func (d *demoSeed) seedPaketSaldo() error {
 		{"Paket Kuota 20 Kg", 120000, 0, 20, 30},
 		{"Paket Kuota 50 Kg", 275000, 0, 50, 60},
 	}
-	for _, p := range pakets {
-		var id int64
-		err := d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO paket_langganan (nama_paket, harga_paket, nilai_saldo,
-				kuota_kg, masa_berlaku_hari)
-			SELECT $1,$2,$3,$4,$5
-			WHERE NOT EXISTS (SELECT 1 FROM paket_langganan WHERE nama_paket=$1)
-			RETURNING id`,
-			p.nama, p.harga, p.nilaiSaldo, p.kuotaKg, p.masa).Scan(&id)
-		if errors.Is(err, sql.ErrNoRows) {
-			err = d.tx.QueryRowContext(d.ctx,
-				`SELECT id FROM paket_langganan WHERE nama_paket=$1`, p.nama).Scan(&id)
+	{
+		var q strings.Builder
+		q.WriteString(`INSERT INTO paket_langganan (nama_paket, harga_paket, nilai_saldo,
+			kuota_kg, masa_berlaku_hari)
+			SELECT v.nama,v.harga,v.nilai,v.kuota,v.masa FROM (VALUES `)
+		var args []any
+		namas := make([]string, 0, len(pakets))
+		for i, p := range pakets {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			awal := i * 5
+			fmt.Fprintf(&q, "($%d::text,$%d::bigint,$%d::bigint,$%d::numeric,$%d::int)",
+				awal+1, awal+2, awal+3, awal+4, awal+5)
+			args = append(args, p.nama, p.harga, p.nilaiSaldo, p.kuotaKg, p.masa)
+			namas = append(namas, p.nama)
 		}
+		q.WriteString(`) AS v(nama,harga,nilai,kuota,masa)
+			WHERE NOT EXISTS (SELECT 1 FROM paket_langganan pl WHERE pl.nama_paket = v.nama)`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed paket: %w", err)
+		}
+		hasil, err := d.tx.QueryContext(d.ctx,
+			`SELECT nama_paket, id FROM paket_langganan WHERE nama_paket = ANY($1)`, namas)
 		if err != nil {
-			return fmt.Errorf("seed paket %s: %w", p.nama, err)
+			return err
 		}
-		d.paket[p.nama] = id
+		defer hasil.Close()
+		for hasil.Next() {
+			var nama string
+			var id int64
+			if err := hasil.Scan(&nama, &id); err != nil {
+				return err
+			}
+			d.paket[nama] = id
+		}
+		if err := hasil.Err(); err != nil {
+			return err
+		}
 	}
 
 	// Saldo pelanggan: campuran aktif dan satu yang sudah kedaluwarsa.
@@ -493,65 +772,146 @@ func (d *demoSeed) seedPaketSaldo() error {
 			masa         int
 		}{p.harga, p.nilaiSaldo, p.kuotaKg, p.masa}
 	}
-	for _, s := range saldos {
-		pel := d.pelanggan[s.pelangganIdx]
-		paketID := d.paket[s.paket]
-		dp := detailPaket[s.paket]
-		mulai := d.hari(s.mulaiHari, 10, 0)
-		berakhir := mulai.AddDate(0, 0, dp.masa)
-
-		var saldoID int64
-		var sisa int64
-		var kuota float64
-		err := d.tx.QueryRowContext(d.ctx, `
-			SELECT sp.id, sp.sisa_saldo, sp.sisa_kuota_kg
+	{
+		// Satu query membaca saldo demo yang sudah ada dan saldo asli
+		// pelanggan untuk pasangan pelanggan-paket yang akan di-seed.
+		type kunciSaldo struct{ pelangganID, paketID int64 }
+		saldoAda := map[kunciSaldo]*demoSaldo{}
+		adaAsli := map[kunciSaldo]bool{}
+		pelangganIDs := make([]int64, 0, len(saldos))
+		paketIDs := make([]int64, 0, len(saldos))
+		for _, s := range saldos {
+			pelangganIDs = append(pelangganIDs, d.pelanggan[s.pelangganIdx].id)
+			paketIDs = append(paketIDs, d.paket[s.paket])
+		}
+		hasil, err := d.tx.QueryContext(d.ctx, `
+			SELECT sp.pelanggan_id, sp.paket_langganan_id, sp.id,
+				sp.sisa_saldo, sp.sisa_kuota_kg,
+				EXISTS (SELECT 1 FROM mutasi_saldo ms
+					WHERE ms.saldo_pelanggan_id=sp.id AND ms.jenis='PEMBELIAN'
+					  AND ms.keterangan LIKE '%(data demo)%')
 			FROM saldo_pelanggan sp
-			WHERE sp.pelanggan_id=$1 AND sp.paket_langganan_id=$2
-			  AND EXISTS (SELECT 1 FROM mutasi_saldo ms
-				WHERE ms.saldo_pelanggan_id=sp.id AND ms.jenis='PEMBELIAN'
-				  AND ms.keterangan LIKE '%(data demo)%')
-			ORDER BY sp.id LIMIT 1`, pel.id, paketID).Scan(&saldoID, &sisa, &kuota)
-		if errors.Is(err, sql.ErrNoRows) {
-			// Jangan membuat saldo demo di atas saldo asli pelanggan.
-			var adaAsli bool
-			if err := d.tx.QueryRowContext(d.ctx, `
-				SELECT EXISTS(SELECT 1 FROM saldo_pelanggan
-					WHERE pelanggan_id=$1 AND paket_langganan_id=$2)`,
-				pel.id, paketID).Scan(&adaAsli); err != nil {
+			WHERE sp.pelanggan_id = ANY($1) AND sp.paket_langganan_id = ANY($2)
+			ORDER BY sp.id`, pelangganIDs, paketIDs)
+		if err != nil {
+			return err
+		}
+		for hasil.Next() {
+			var pelangganID, paketID, id, sisa int64
+			var kuota float64
+			var demo bool
+			if err := hasil.Scan(&pelangganID, &paketID, &id, &sisa, &kuota, &demo); err != nil {
+				hasil.Close()
 				return err
 			}
-			if adaAsli {
+			kunci := kunciSaldo{pelangganID, paketID}
+			adaAsli[kunci] = true
+			if demo {
+				if _, ok := saldoAda[kunci]; !ok {
+					saldoAda[kunci] = &demoSaldo{id: id, sisa: sisa, kuota: kuota}
+				}
+			}
+		}
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
+
+		// Saldo yang belum ada dibuat sekaligus, mutasi pembeliannya
+		// menyusul dalam satu batch. Saldo asli pelanggan tidak disentuh.
+		type saldoBaru struct {
+			s   int // indeks saldos
+			pel demoPelanggan
+			dp  struct {
+				harga, nilai int64
+				kuota        float64
+				masa         int
+			}
+			mulai    time.Time
+			berakhir time.Time
+		}
+		var barus []saldoBaru
+		var saldoRows [][]any
+		for i, s := range saldos {
+			pel := d.pelanggan[s.pelangganIdx]
+			paketID := d.paket[s.paket]
+			dp := detailPaket[s.paket]
+			mulai := d.hari(s.mulaiHari, 10, 0)
+			berakhir := mulai.AddDate(0, 0, dp.masa)
+			kunci := kunciSaldo{pel.id, paketID}
+			if ada := saldoAda[kunci]; ada != nil {
+				if berakhir.After(d.anchor) {
+					ada.berakhir = berakhir
+					d.saldoDemo[pel.id] = ada
+				}
 				continue
 			}
-			err = d.tx.QueryRowContext(d.ctx, `
-				INSERT INTO saldo_pelanggan (pelanggan_id, paket_langganan_id,
-					sisa_kuota_kg, sisa_saldo, tanggal_mulai, tanggal_berakhir, dibuat_pada)
-				VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-				pel.id, paketID, dp.kuota, dp.nilai,
-				mulai.Format("2006-01-02"), berakhir.Format("2006-01-02"),
-				mulai).Scan(&saldoID)
-			if err != nil {
-				return fmt.Errorf("seed saldo %s: %w", pel.nama, err)
+			if adaAsli[kunci] {
+				continue
 			}
-			sisa, kuota = dp.nilai, dp.kuota
-			if err := d.exec(`
-				INSERT INTO mutasi_saldo (saldo_pelanggan_id, jenis,
-					perubahan_saldo, perubahan_kuota_kg, keterangan,
-					metode_pembayaran, jumlah_bayar, pegawai_id, dibuat_pada)
-				VALUES ($1,'PEMBELIAN',$2,$3,$4,$5,$6,$7,$8)`,
-				saldoID, dp.nilai, dp.kuota,
-				"Pembelian "+s.paket+" (data demo)", s.metode, dp.harga,
-				kasirID, mulai); err != nil {
-				return fmt.Errorf("seed mutasi saldo %s: %w", pel.nama, err)
-			}
-		} else if err != nil {
-			return fmt.Errorf("seed saldo %s: %w", pel.nama, err)
+			barus = append(barus, saldoBaru{i, pel, dp, mulai, berakhir})
+			saldoRows = append(saldoRows, []any{pel.id, paketID, dp.kuota, dp.nilai,
+				mulai.Format("2006-01-02"), berakhir.Format("2006-01-02"), mulai})
 		}
-		if berakhir.After(d.anchor) {
-			d.saldoDemo[pel.id] = &demoSaldo{
-				id: saldoID, sisa: sisa, kuota: kuota, berakhir: berakhir}
+		if len(saldoRows) > 0 {
+			var q strings.Builder
+			q.WriteString(`INSERT INTO saldo_pelanggan (pelanggan_id, paket_langganan_id,
+				sisa_kuota_kg, sisa_saldo, tanggal_mulai, tanggal_berakhir, dibuat_pada) VALUES `)
+			var args []any
+			for i, row := range saldoRows {
+				if i > 0 {
+					q.WriteString(",")
+				}
+				awal := i * 7
+				fmt.Fprintf(&q, "($%d,$%d,$%d,$%d,$%d,$%d,$%d)",
+					awal+1, awal+2, awal+3, awal+4, awal+5, awal+6, awal+7)
+				args = append(args, row...)
+			}
+			q.WriteString(` RETURNING pelanggan_id, id`)
+			hasilBaru, err := d.tx.QueryContext(d.ctx, q.String(), args...)
+			if err != nil {
+				return fmt.Errorf("seed saldo: %w", err)
+			}
+			idBaru := map[int64]int64{}
+			for hasilBaru.Next() {
+				var pelangganID, id int64
+				if err := hasilBaru.Scan(&pelangganID, &id); err != nil {
+					hasilBaru.Close()
+					return err
+				}
+				idBaru[pelangganID] = id
+			}
+			hasilBaru.Close()
+			if err := hasilBaru.Err(); err != nil {
+				return err
+			}
+			var mutasiRows [][]any
+			for _, b := range barus {
+				s := saldos[b.s]
+				saldoID := idBaru[b.pel.id]
+				mutasiRows = append(mutasiRows, []any{saldoID, b.dp.nilai, b.dp.kuota,
+					"Pembelian " + s.paket + " (data demo)", s.metode, b.dp.harga,
+					kasirID, b.mulai})
+				if b.berakhir.After(d.anchor) {
+					d.saldoDemo[b.pel.id] = &demoSaldo{
+						id: saldoID, sisa: b.dp.nilai, kuota: b.dp.kuota, berakhir: b.berakhir}
+				}
+			}
+			if err := d.insertBatch(`INSERT INTO mutasi_saldo (saldo_pelanggan_id, jenis,
+				perubahan_saldo, perubahan_kuota_kg, keterangan,
+				metode_pembayaran, jumlah_bayar, pegawai_id, dibuat_pada)`,
+				func() [][]any {
+					rows := make([][]any, 0, len(mutasiRows))
+					for _, r := range mutasiRows {
+						rows = append(rows, []any{r[0], "PEMBELIAN", r[1], r[2], r[3], r[4], r[5], r[6], r[7]})
+					}
+					return rows
+				}(), ""); err != nil {
+				return fmt.Errorf("seed mutasi saldo: %w", err)
+			}
 		}
 	}
+
 	return nil
 }
 
@@ -570,28 +930,48 @@ func (d *demoSeed) seedStok() error {
 		{"Hanger Kawat", "pcs", 120, 40},
 		{"Label Nota", "roll", 6, 2},
 	}
-	for kodeCabang, cabangID := range d.cabang {
-		faktor := 1.0
-		if kodeCabang == "SGP" {
-			faktor = 0.55
+	{
+		var rows [][]any
+		for kodeCabang, cabangID := range d.cabang {
+			faktor := 1.0
+			if kodeCabang == "SGP" {
+				faktor = 0.55
+			}
+			for _, s := range daftar {
+				jumlah := math.Round(s.jumlah*faktor*10) / 10
+				rows = append(rows, []any{cabangID, s.nama, s.satuan, jumlah, s.batas})
+			}
 		}
-		for _, s := range daftar {
-			jumlah := math.Round(s.jumlah*faktor*10) / 10
-			var stokID int64
-			err := d.tx.QueryRowContext(d.ctx, `
-				INSERT INTO stok_bahan (cabang_id, nama_bahan, satuan,
-					jumlah_stok, batas_minimum)
-				VALUES ($1,$2,$3,$4,$5)
-				ON CONFLICT (cabang_id, nama_bahan) DO NOTHING RETURNING id`,
-				cabangID, s.nama, s.satuan, jumlah, s.batas).Scan(&stokID)
-			if errors.Is(err, sql.ErrNoRows) {
-				continue // stok asli pengguna, jangan disentuh
+		// Hanya stok yang baru dibuat yang diberi riwayat mutasi;
+		// stok asli pengguna tidak disentuh.
+		var q strings.Builder
+		q.WriteString(`INSERT INTO stok_bahan (cabang_id, nama_bahan, satuan,
+			jumlah_stok, batas_minimum) VALUES `)
+		var args []any
+		for i, row := range rows {
+			if i > 0 {
+				q.WriteString(",")
 			}
-			if err != nil {
-				return fmt.Errorf("seed stok %s: %w", s.nama, err)
+			awal := i * 5
+			fmt.Fprintf(&q, "($%d,$%d,$%d,$%d,$%d)", awal+1, awal+2, awal+3, awal+4, awal+5)
+			args = append(args, row...)
+		}
+		q.WriteString(` ON CONFLICT (cabang_id, nama_bahan) DO NOTHING
+			RETURNING id, cabang_id, nama_bahan, jumlah_stok`)
+		hasil, err := d.tx.QueryContext(d.ctx, q.String(), args...)
+		if err != nil {
+			return fmt.Errorf("seed stok: %w", err)
+		}
+		var mutasiRows [][]any
+		for hasil.Next() {
+			var stokID, cabangID int64
+			var nama string
+			var jumlah float64
+			if err := hasil.Scan(&stokID, &cabangID, &nama, &jumlah); err != nil {
+				hasil.Close()
+				return err
 			}
-			// Riwayat mutasi masuk dan pemakaian beberapa hari terakhir.
-			mutasi := []struct {
+			for _, m := range []struct {
 				jenis, keterangan string
 				jumlah            float64
 				hari              int
@@ -599,41 +979,40 @@ func (d *demoSeed) seedStok() error {
 				{"MASUK", "Pembelian dari distributor", jumlah, -14},
 				{"KELUAR", "Pemakaian operasional", math.Round(jumlah*0.18*10) / 10, -7},
 				{"KELUAR", "Pemakaian operasional", math.Round(jumlah*0.12*10) / 10, -2},
-			}
-			for _, m := range mutasi {
+			} {
 				if m.jumlah <= 0 {
 					continue
 				}
-				if err := d.exec(`
-					INSERT INTO mutasi_stok (stok_bahan_id, pegawai_id, jenis,
-						jumlah, keterangan, dibuat_pada)
-					VALUES ($1,$2,$3,$4,$5,$6)`,
-					stokID, d.pegawai["operator"], m.jenis, m.jumlah,
-					m.keterangan, d.hari(m.hari, 9, 30)); err != nil {
-					return fmt.Errorf("seed mutasi stok %s: %w", s.nama, err)
-				}
+				mutasiRows = append(mutasiRows, []any{stokID, d.pegawai["operator"],
+					m.jenis, m.jumlah, m.keterangan, d.hari(m.hari, 9, 30)})
 			}
 		}
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
+		if err := d.insertBatch(`INSERT INTO mutasi_stok (stok_bahan_id, pegawai_id, jenis,
+			jumlah, keterangan, dibuat_pada)`, mutasiRows, ""); err != nil {
+			return fmt.Errorf("seed mutasi stok: %w", err)
+		}
 	}
+
 	return nil
 }
 
 // --- Transaksi ---
 
-func (d *demoSeed) nomorNota(prefix string, masuk time.Time) (string, error) {
+// nomorNota memilih nomor nota bebas dari himpunan yang sudah dimuat
+// sekali di awal seedTransaksi, tanpa query per transaksi.
+func (d *demoSeed) nomorNota(prefix string, masuk time.Time) string {
 	for {
 		kunci := prefix + masuk.Format("20060102")
 		d.notaUrut[kunci]++
 		nota := fmt.Sprintf("%s-%s-%03d", prefix,
 			masuk.Format("20060102"), d.notaUrut[kunci])
-		var ada bool
-		if err := d.tx.QueryRowContext(d.ctx,
-			`SELECT EXISTS(SELECT 1 FROM transaksi WHERE nomor_nota=$1)`,
-			nota).Scan(&ada); err != nil {
-			return "", err
-		}
-		if !ada {
-			return nota, nil
+		if !d.notaAda[nota] {
+			d.notaAda[nota] = true
+			return nota
 		}
 	}
 }
@@ -652,6 +1031,32 @@ func (d *demoSeed) seedTransaksi() error {
 	if sudah {
 		return nil
 	}
+	// Nomor nota yang sudah ada dimuat sekali supaya pemilihan nomor
+	// demo tidak query per transaksi dan tidak menabrak data pengguna.
+	hasilNota, err := d.tx.QueryContext(d.ctx, `SELECT nomor_nota FROM transaksi`)
+	if err != nil {
+		return err
+	}
+	for hasilNota.Next() {
+		var nota string
+		if err := hasilNota.Scan(&nota); err != nil {
+			hasilNota.Close()
+			return err
+		}
+		d.notaAda[nota] = true
+	}
+	hasilNota.Close()
+	if err := hasilNota.Err(); err != nil {
+		return err
+	}
+
+	// Seluruh dataset dikumpulkan dulu di memori, lalu ditulis per
+	// tabel dalam satu batch. Baris anak menyimpan nomor nota di
+	// kolom pertama, diganti id transaksi sesudah batch transaksi.
+	var transaksiRows, detailRows, itemRows, notaRows, prosesRows,
+		riwayatRows, pembayaranRows, mutasiSaldoRows, poinRows,
+		jadwalRows, pesanRows, pengingatRows [][]any
+	saldoBerubah := map[int64]*demoSaldo{}
 
 	p3 := d.cfg.Aktif(configloader.FiturBanyakCabang)
 	layananUtama := []string{
@@ -872,10 +1277,7 @@ func (d *demoSeed) seedTransaksi() error {
 			}
 		}
 
-		nota, err := d.nomorNota(prefix, masuk)
-		if err != nil {
-			return err
-		}
+		nota := d.nomorNota(prefix, masuk)
 		var token any
 		if d.cfg.Aktif(configloader.FiturPelacakan) {
 			token = fmt.Sprintf("demo-%s-%03d",
@@ -885,24 +1287,10 @@ func (d *demoSeed) seedTransaksi() error {
 		if status == "DIBATALKAN" {
 			alasan = "Pelanggan membatalkan pesanan"
 		}
-		var transaksiID int64
-		err = d.tx.QueryRowContext(d.ctx, `
-			INSERT INTO transaksi (nomor_nota, pelanggan_id, pegawai_id,
-				cabang_id, voucher_id, tanggal_masuk, estimasi_selesai,
-				subtotal, nilai_diskon, potongan_poin, ongkos_antar_jemput,
-				total_harga, status_transaksi, status_pembayaran,
-				alasan_pembatalan, waktu_pengambilan, token_pelacakan,
-				dibuat_pada, diperbarui_pada, waktu_siap_diambil)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
-				$17,$6,$18,$19)
-			RETURNING id`,
-			nota, pel.id, pegawaiID, cabangID, voucherID, masuk, estimasi,
-			subtotal, nilaiDiskon, potonganPoin, ongkos, total, status,
-			statusBayar, alasan, waktuAmbil, token, diperbarui,
-			waktuSiap).Scan(&transaksiID)
-		if err != nil {
-			return fmt.Errorf("seed transaksi %s: %w", nota, err)
-		}
+		transaksiRows = append(transaksiRows, []any{nota, pel.id, pegawaiID,
+			cabangID, voucherID, masuk, estimasi, subtotal, nilaiDiskon,
+			potonganPoin, ongkos, total, status, statusBayar, alasan,
+			waktuAmbil, token, masuk, diperbarui, waktuSiap})
 
 		for _, x := range bariss {
 			l := d.layanan[x.kode]
@@ -912,31 +1300,15 @@ func (d *demoSeed) seedTransaksi() error {
 			} else {
 				item = x.item
 			}
-			if err := d.exec(`
-				INSERT INTO detail_transaksi (transaksi_id, layanan_id,
-					jumlah_kg, jumlah_item, tarif_saat_transaksi, subtotal)
-				VALUES ($1,$2,$3,$4,$5,$6)`,
-				transaksiID, l.id, kg, item, l.tarif, x.sub); err != nil {
-				return fmt.Errorf("seed detail %s: %w", nota, err)
-			}
+			detailRows = append(detailRows, []any{nota, l.id, kg, item, l.tarif, x.sub})
 			if d.cfg.Aktif(configloader.FiturItemPakaian) && l.jenis == "SATUAN" {
 				namaItem := itemSatuan[x.kode][i%len(itemSatuan[x.kode])]
-				if err := d.exec(`
-					INSERT INTO item_pakaian (transaksi_id, nama_item, jumlah,
-						keterangan) VALUES ($1,$2,$3,'')`,
-					transaksiID, namaItem, x.item); err != nil {
-					return fmt.Errorf("seed item %s: %w", nota, err)
-				}
+				itemRows = append(itemRows, []any{nota, namaItem, x.item, ""})
 			}
 		}
 		if d.cfg.Aktif(configloader.FiturItemPakaian) && utama.jenis == "KILOAN" && i%3 == 0 {
 			for _, namaItem := range []string{"Kemeja", "Celana panjang", "Kaos"} {
-				if err := d.exec(`
-					INSERT INTO item_pakaian (transaksi_id, nama_item, jumlah,
-						keterangan) VALUES ($1,$2,$3,'')`,
-					transaksiID, namaItem, 2+d.rng.Intn(5)); err != nil {
-					return fmt.Errorf("seed item %s: %w", nota, err)
-				}
+				itemRows = append(itemRows, []any{nota, namaItem, 2 + d.rng.Intn(5), ""})
 			}
 		}
 
@@ -944,12 +1316,7 @@ func (d *demoSeed) seedTransaksi() error {
 		if status == "SUDAH_DIAMBIL" {
 			jumlahCetak = 2
 		}
-		if err := d.exec(`
-			INSERT INTO nota (transaksi_id, tanggal_cetak, jumlah_rangkap,
-				jumlah_cetak) VALUES ($1,$2,2,$3)`,
-			transaksiID, masuk, jumlahCetak); err != nil {
-			return fmt.Errorf("seed nota %s: %w", nota, err)
-		}
+		notaRows = append(notaRows, []any{nota, masuk, 2, jumlahCetak})
 
 		// Tahap proses dan riwayat status yang konsisten.
 		tahap := []string{"PENCUCIAN", "PENGERINGAN", "PENYETRIKAAN", "SELESAI"}
@@ -985,13 +1352,7 @@ func (d *demoSeed) seedTransaksi() error {
 			if status == "DIPROSES" && ti > selesaiTahap {
 				break
 			}
-			if err := d.exec(`
-				INSERT INTO proses_pengerjaan (transaksi_id, tahap,
-					waktu_mulai, waktu_selesai) VALUES ($1,$2,$3,$4)
-				ON CONFLICT (transaksi_id, tahap) DO NOTHING`,
-				transaksiID, namaTahap, mulai, selesai); err != nil {
-				return fmt.Errorf("seed proses %s: %w", nota, err)
-			}
+			prosesRows = append(prosesRows, []any{nota, namaTahap, mulai, selesai})
 		}
 
 		riwayat := []struct {
@@ -1029,14 +1390,7 @@ func (d *demoSeed) seedTransaksi() error {
 				masuk.Add(3 * time.Hour)})
 		}
 		for _, r := range riwayat {
-			if err := d.exec(`
-				INSERT INTO riwayat_status_transaksi (transaksi_id,
-					status_lama, status_baru, pegawai_id, catatan, dibuat_pada)
-				VALUES ($1,$2,$3,$4,$5,$6)`,
-				transaksiID, r.lama, r.baru, pegawaiID, r.catatan,
-				r.pada); err != nil {
-				return fmt.Errorf("seed riwayat %s: %w", nota, err)
-			}
+			riwayatRows = append(riwayatRows, []any{nota, r.lama, r.baru, pegawaiID, r.catatan, r.pada})
 		}
 
 		for _, bayar := range bayars {
@@ -1054,72 +1408,34 @@ func (d *demoSeed) seedTransaksi() error {
 				saldoID = saldo.id
 				if saldo.sisa >= bayar.jumlah {
 					saldo.sisa -= bayar.jumlah
-					if err := d.exec(`
-						UPDATE saldo_pelanggan SET sisa_saldo=$2 WHERE id=$1`,
-						saldo.id, saldo.sisa); err != nil {
-						return err
-					}
-					if err := d.exec(`
-						INSERT INTO mutasi_saldo (saldo_pelanggan_id, jenis,
-							perubahan_saldo, keterangan, dibuat_pada)
-						VALUES ($1,'PEMOTONGAN',$2,$3,$4)`,
-						saldo.id, -bayar.jumlah,
-						"Pembayaran transaksi "+nota, bayar.pada); err != nil {
-						return err
-					}
+					saldoBerubah[saldo.id] = saldo
+					mutasiSaldoRows = append(mutasiSaldoRows, []any{saldo.id,
+						"PEMOTONGAN", -bayar.jumlah, 0,
+						"Pembayaran transaksi " + nota, bayar.pada})
 				} else {
 					saldo.kuota -= totalKg
-					if err := d.exec(`
-						UPDATE saldo_pelanggan SET sisa_kuota_kg=$2 WHERE id=$1`,
-						saldo.id, saldo.kuota); err != nil {
-						return err
-					}
-					if err := d.exec(`
-						INSERT INTO mutasi_saldo (saldo_pelanggan_id, jenis,
-							perubahan_kuota_kg, keterangan, dibuat_pada)
-						VALUES ($1,'PEMOTONGAN',$2,$3,$4)`,
-						saldo.id, -totalKg,
-						"Pembayaran kuota transaksi "+nota, bayar.pada); err != nil {
-						return err
-					}
+					saldoBerubah[saldo.id] = saldo
+					mutasiSaldoRows = append(mutasiSaldoRows, []any{saldo.id,
+						"PEMOTONGAN", 0, -totalKg,
+						"Pembayaran kuota transaksi " + nota, bayar.pada})
 				}
 			}
-			if err := d.exec(`
-				INSERT INTO pembayaran (transaksi_id, pegawai_id,
-					saldo_pelanggan_id, tanggal_bayar, jumlah_bayar,
-					uang_diterima, kembalian, nama_pengirim, bank_pengirim,
-					metode, skema, status_pembayaran)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-				transaksiID, pegawaiID, saldoID, bayar.pada, bayar.jumlah,
-				uangDiterima, kembalian, namaPengirim, bankPengirim,
-				bayar.metode, bayar.skema, bayar.status); err != nil {
-				return fmt.Errorf("seed pembayaran %s: %w", nota, err)
-			}
+			pembayaranRows = append(pembayaranRows, []any{nota, pegawaiID,
+				saldoID, bayar.pada, bayar.jumlah, uangDiterima, kembalian,
+				namaPengirim, bankPengirim, bayar.metode, bayar.skema, bayar.status})
 		}
 
 		// Poin loyalitas mengikuti pembayaran lunas dan penukaran.
 		if d.cfg.Aktif(configloader.FiturLoyalitas) && status != "DIBATALKAN" {
 			if potonganPoin > 0 {
-				if err := d.exec(`
-					INSERT INTO poin_loyalitas (pelanggan_id, transaksi_id,
-						jenis, jumlah_poin, tanggal_perolehan)
-					VALUES ($1,$2,'PENUKARAN',$3,$4)`,
-					pel.id, transaksiID, potonganPoin/100,
-					masuk.Format("2006-01-02")); err != nil {
-					return err
-				}
+				poinRows = append(poinRows, []any{pel.id, nota, "PENUKARAN",
+					potonganPoin / 100, masuk.Format("2006-01-02")})
 			}
 			if statusBayar == "LUNAS" {
 				poin := int(total / 10000)
 				if poin > 0 {
-					if err := d.exec(`
-						INSERT INTO poin_loyalitas (pelanggan_id, transaksi_id,
-							jenis, jumlah_poin, tanggal_perolehan)
-						VALUES ($1,$2,'PEROLEHAN',$3,$4)`,
-						pel.id, transaksiID, poin,
-						siap.Format("2006-01-02")); err != nil {
-						return err
-					}
+					poinRows = append(poinRows, []any{pel.id, nota, "PEROLEHAN",
+						poin, siap.Format("2006-01-02")})
 				}
 			}
 		}
@@ -1156,17 +1472,9 @@ func (d *demoSeed) seedTransaksi() error {
 			if id := d.pegawai["kurir"]; id != 0 {
 				kurirID = id
 			}
-			if err := d.exec(`
-				INSERT INTO jadwal_antar_jemput (transaksi_id, kurir_id,
-					jenis, alamat, waktu_jadwal, ongkos, status_jadwal,
-					alamat_pelanggan_id, alamat_asal, desa_asal_kode,
-					alamat_tujuan, desa_tujuan_kode)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-				transaksiID, kurirID, jenis, pel.alamat, waktuJadwal, ongkos,
-				statusJadwal, pel.alamatID, asal, desaAsal, tujuan,
-				desaTujuan); err != nil {
-				return fmt.Errorf("seed jadwal %s: %w", nota, err)
-			}
+			jadwalRows = append(jadwalRows, []any{nota, kurirID, jenis,
+				pel.alamat, waktuJadwal, ongkos, statusJadwal, pel.alamatID,
+				asal, desaAsal, tujuan, desaTujuan})
 		}
 
 		// Pesan WhatsApp siap diambil dan pengingat yang terlambat.
@@ -1180,53 +1488,158 @@ func (d *demoSeed) seedTransaksi() error {
 				"Halo %s, cucian Anda dengan nomor nota %s sudah siap diambil. Sisa tagihan Rp%d.",
 				pel.nama, nota, sisa)
 			terkirim := siap.Add(15 * time.Minute)
-			if err := d.exec(`
-				INSERT INTO pesan_whatsapp (transaksi_id, pelanggan_id, jenis,
-					nomor_tujuan, isi, status, pegawai_id, dibuat_pada,
-					terkirim_pada)
-				VALUES ($1,$2,'SIAP_DIAMBIL',$3,$4,'TERKIRIM',$5,$6,$6)`,
-				transaksiID, pel.id, pel.telepon, isi, pegawaiID,
-				terkirim); err != nil {
-				return fmt.Errorf("seed pesan %s: %w", nota, err)
-			}
+			pesanRows = append(pesanRows, []any{nota, pel.id, "SIAP_DIAMBIL",
+				pel.telepon, isi, "TERKIRIM", pegawaiID, terkirim, terkirim})
 			if d.cfg.Aktif(configloader.FiturPengingat) &&
 				status == "SIAP_DIAMBIL" && umur >= 5 {
-				if err := d.exec(`
-					INSERT INTO pengingat_pelanggan (pelanggan_id, batas_hari,
-						tanggal_kirim, isi_pesan, status_kirim, transaksi_id)
-					VALUES ($1,3,$2,$3,true,$4)`,
-					pel.id, d.hari(-1, 9, 0), isi, transaksiID); err != nil {
-					return fmt.Errorf("seed pengingat %s: %w", nota, err)
-				}
-				if err := d.exec(`
-					INSERT INTO pesan_whatsapp (transaksi_id, pelanggan_id,
-						jenis, nomor_tujuan, isi, status, pegawai_id,
-						dibuat_pada, terkirim_pada)
-					VALUES ($1,$2,'PENGINGAT',$3,$4,'TERKIRIM',$5,$6,$6)`,
-					transaksiID, pel.id, pel.telepon, isi, pegawaiID,
-					d.hari(-1, 9, 0)); err != nil {
-					return fmt.Errorf("seed pesan pengingat %s: %w", nota, err)
-				}
+				pengingatRows = append(pengingatRows, []any{pel.id, 3,
+					d.hari(-1, 9, 0), isi, true, nota})
+				pesanRows = append(pesanRows, []any{nota, pel.id, "PENGINGAT",
+					pel.telepon, isi, "TERKIRIM", pegawaiID,
+					d.hari(-1, 9, 0), d.hari(-1, 9, 0)})
 			}
+		}
+	}
+
+	// Tulis seluruh dataset per tabel dalam satu batch.
+	idTransaksi := map[string]int64{}
+	{
+		var q strings.Builder
+		q.WriteString(`INSERT INTO transaksi (nomor_nota, pelanggan_id, pegawai_id,
+			cabang_id, voucher_id, tanggal_masuk, estimasi_selesai,
+			subtotal, nilai_diskon, potongan_poin, ongkos_antar_jemput,
+			total_harga, status_transaksi, status_pembayaran,
+			alasan_pembatalan, waktu_pengambilan, token_pelacakan,
+			dibuat_pada, diperbarui_pada, waktu_siap_diambil) VALUES `)
+		var args []any
+		for i, row := range transaksiRows {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			q.WriteString("(")
+			for j := range row {
+				if j > 0 {
+					q.WriteString(",")
+				}
+				fmt.Fprintf(&q, "$%d", i*len(row)+j+1)
+			}
+			q.WriteString(")")
+			args = append(args, row...)
+		}
+		q.WriteString(` RETURNING id, nomor_nota`)
+		hasil, err := d.tx.QueryContext(d.ctx, q.String(), args...)
+		if err != nil {
+			return fmt.Errorf("seed transaksi: %w", err)
+		}
+		for hasil.Next() {
+			var id int64
+			var nota string
+			if err := hasil.Scan(&id, &nota); err != nil {
+				hasil.Close()
+				return err
+			}
+			idTransaksi[nota] = id
+		}
+		hasil.Close()
+		if err := hasil.Err(); err != nil {
+			return err
+		}
+	}
+	// Ganti nomor nota penanda di baris anak dengan id transaksi.
+	gantiNota := func(rows [][]any, kolom int) {
+		for _, row := range rows {
+			row[kolom] = idTransaksi[row[kolom].(string)]
+		}
+	}
+	for _, rows := range [][][]any{detailRows, itemRows, notaRows, prosesRows,
+		riwayatRows, pembayaranRows, jadwalRows, pesanRows} {
+		gantiNota(rows, 0)
+	}
+	gantiNota(poinRows, 1)
+	gantiNota(pengingatRows, 5)
+
+	for _, batch := range []struct {
+		nama   string
+		awalan string
+		rows   [][]any
+		akhir  string
+	}{
+		{"detail transaksi", `INSERT INTO detail_transaksi (transaksi_id, layanan_id,
+			jumlah_kg, jumlah_item, tarif_saat_transaksi, subtotal)`, detailRows, ""},
+		{"item pakaian", `INSERT INTO item_pakaian (transaksi_id, nama_item, jumlah, keterangan)`, itemRows, ""},
+		{"nota", `INSERT INTO nota (transaksi_id, tanggal_cetak, jumlah_rangkap, jumlah_cetak)`, notaRows, ""},
+		{"proses pengerjaan", `INSERT INTO proses_pengerjaan (transaksi_id, tahap,
+			waktu_mulai, waktu_selesai)`, prosesRows, `ON CONFLICT (transaksi_id, tahap) DO NOTHING`},
+		{"riwayat status", `INSERT INTO riwayat_status_transaksi (transaksi_id,
+			status_lama, status_baru, pegawai_id, catatan, dibuat_pada)`, riwayatRows, ""},
+		{"pembayaran", `INSERT INTO pembayaran (transaksi_id, pegawai_id,
+			saldo_pelanggan_id, tanggal_bayar, jumlah_bayar, uang_diterima,
+			kembalian, nama_pengirim, bank_pengirim, metode, skema,
+			status_pembayaran)`, pembayaranRows, ""},
+		{"mutasi saldo", `INSERT INTO mutasi_saldo (saldo_pelanggan_id, jenis,
+			perubahan_saldo, perubahan_kuota_kg, keterangan, dibuat_pada)`, mutasiSaldoRows, ""},
+		{"poin loyalitas", `INSERT INTO poin_loyalitas (pelanggan_id, transaksi_id,
+			jenis, jumlah_poin, tanggal_perolehan)`, poinRows, ""},
+		{"jadwal antar jemput", `INSERT INTO jadwal_antar_jemput (transaksi_id, kurir_id,
+			jenis, alamat, waktu_jadwal, ongkos, status_jadwal,
+			alamat_pelanggan_id, alamat_asal, desa_asal_kode,
+			alamat_tujuan, desa_tujuan_kode)`, jadwalRows, ""},
+		{"pesan whatsapp", `INSERT INTO pesan_whatsapp (transaksi_id, pelanggan_id,
+			jenis, nomor_tujuan, isi, status, pegawai_id, dibuat_pada,
+			terkirim_pada)`, pesanRows, ""},
+		{"pengingat", `INSERT INTO pengingat_pelanggan (pelanggan_id, batas_hari,
+			tanggal_kirim, isi_pesan, status_kirim, transaksi_id)`, pengingatRows, ""},
+	} {
+		if err := d.insertBatch(batch.awalan, batch.rows, batch.akhir); err != nil {
+			return fmt.Errorf("seed %s: %w", batch.nama, err)
+		}
+	}
+	// Sisa saldo demo sesudah pemotongan ditulis sekali per saldo.
+	if len(saldoBerubah) > 0 {
+		var q strings.Builder
+		q.WriteString(`UPDATE saldo_pelanggan sp
+			SET sisa_saldo = v.sisa, sisa_kuota_kg = v.kuota
+			FROM (VALUES `)
+		var args []any
+		i := 0
+		for _, saldo := range saldoBerubah {
+			if i > 0 {
+				q.WriteString(",")
+			}
+			fmt.Fprintf(&q, "($%d::bigint,$%d::bigint,$%d::numeric)", i*3+1, i*3+2, i*3+3)
+			args = append(args, saldo.id, saldo.sisa, saldo.kuota)
+			i++
+		}
+		q.WriteString(`) AS v(id,sisa,kuota) WHERE sp.id = v.id`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed sisa saldo: %w", err)
 		}
 	}
 
 	// Poin historis pelanggan setia supaya saldo poin terasa nyata.
 	if d.cfg.Aktif(configloader.FiturLoyalitas) {
+		var q strings.Builder
+		q.WriteString(`INSERT INTO poin_loyalitas (pelanggan_id, jenis, jumlah_poin,
+			tanggal_perolehan)
+			SELECT v.pelanggan_id,'PEROLEHAN',v.poin,v.tanggal::date
+			FROM (VALUES `)
+		var args []any
 		for idx, poin := range []int{85, 64, 47, 38, 29} {
-			pel := d.pelanggan[idx]
-			if err := d.exec(`
-				INSERT INTO poin_loyalitas (pelanggan_id, jenis, jumlah_poin,
-					tanggal_perolehan)
-				SELECT $1,'PEROLEHAN',$2,$3::date
-				WHERE NOT EXISTS (SELECT 1 FROM poin_loyalitas
-					WHERE pelanggan_id=$1 AND transaksi_id IS NULL)`,
-				pel.id, poin,
-				d.hari(-40-idx*3, 0, 0).Format("2006-01-02")); err != nil {
-				return err
+			if idx > 0 {
+				q.WriteString(",")
 			}
+			fmt.Fprintf(&q, "($%d::bigint,$%d::int,$%d::text)", idx*3+1, idx*3+2, idx*3+3)
+			args = append(args, d.pelanggan[idx].id, poin,
+				d.hari(-40-idx*3, 0, 0).Format("2006-01-02"))
+		}
+		q.WriteString(`) AS v(pelanggan_id,poin,tanggal)
+			WHERE NOT EXISTS (SELECT 1 FROM poin_loyalitas pl
+				WHERE pl.pelanggan_id = v.pelanggan_id AND pl.transaksi_id IS NULL)`)
+		if err := d.exec(q.String(), args...); err != nil {
+			return fmt.Errorf("seed poin historis: %w", err)
 		}
 	}
+
 	return nil
 }
 
@@ -1245,6 +1658,7 @@ func (d *demoSeed) seedOperasional() error {
 	if sudah {
 		return nil
 	}
+	var absensiRows, komisiRows [][]any
 	pegawaiAbsen := []string{"admin", "kasir", "kasir2", "kurir", "operator"}
 	for hari := -13; hari <= 0; hari++ {
 		tanggal := d.hari(hari, 0, 0)
@@ -1264,13 +1678,8 @@ func (d *demoSeed) seedOperasional() error {
 			if hari < 0 {
 				keluar = d.hari(hari, 16, 5+(pi*11)%50)
 			}
-			if err := d.exec(`
-				INSERT INTO absensi (pegawai_id, tanggal, jam_masuk,
-					jam_keluar, catatan) VALUES ($1,$2,$3,$4,'Jadwal reguler')
-				ON CONFLICT (pegawai_id, tanggal) DO NOTHING`,
-				id, tanggal.Format("2006-01-02"), masuk, keluar); err != nil {
-				return fmt.Errorf("seed absensi %s: %w", username, err)
-			}
+			absensiRows = append(absensiRows, []any{id,
+				tanggal.Format("2006-01-02"), masuk, keluar, "Jadwal reguler"})
 		}
 	}
 	// Komisi dua periode terakhir, lima persen dari transaksi yang ditangani.
@@ -1285,15 +1694,18 @@ func (d *demoSeed) seedOperasional() error {
 			if offsetBulan == 0 {
 				total = total * int64(d.anchor.Day()) / 30
 			}
-			if err := d.exec(`
-				INSERT INTO komisi_pegawai (pegawai_id, jenis_aturan,
-					nilai_aturan, periode, total_komisi)
-				VALUES ($1,'PERSEN',5,$2,$3)
-				ON CONFLICT (pegawai_id, periode, jenis_aturan) DO NOTHING`,
-				id, periode, total); err != nil {
-				return fmt.Errorf("seed komisi %s: %w", username, err)
-			}
+			komisiRows = append(komisiRows, []any{id, "PERSEN", 5, periode, total})
 		}
+	}
+	if err := d.insertBatch(`INSERT INTO absensi (pegawai_id, tanggal, jam_masuk,
+		jam_keluar, catatan)`, absensiRows,
+		`ON CONFLICT (pegawai_id, tanggal) DO NOTHING`); err != nil {
+		return fmt.Errorf("seed absensi: %w", err)
+	}
+	if err := d.insertBatch(`INSERT INTO komisi_pegawai (pegawai_id, jenis_aturan,
+		nilai_aturan, periode, total_komisi)`, komisiRows,
+		`ON CONFLICT (pegawai_id, periode, jenis_aturan) DO NOTHING`); err != nil {
+		return fmt.Errorf("seed komisi: %w", err)
 	}
 	return nil
 }
