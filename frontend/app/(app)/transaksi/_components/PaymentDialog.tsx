@@ -6,6 +6,7 @@ import { formatRupiah } from "../../../../lib/format";
 import Dialog from "./Dialog";
 import type { AppConfig, PaymentPayload, Transaction, TransactionDetail } from "./types";
 import styles from "../transaksi.module.css";
+import Icon from "../../../../components/Icon";
 
 type Props = {
   transaction: Transaction | TransactionDetail;
@@ -97,9 +98,9 @@ export default function PaymentDialog({ transaction, nomorNota, config, onClose,
     >
       <form id="payment-form" className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.summaryGrid}>
-          <div className={styles.summaryItem}><span className={styles.summaryLabel}>Total harga</span><strong className={styles.summaryValue}>{formatRupiah(transaction.totalHarga)}</strong></div>
-          <div className={styles.summaryItem}><span className={styles.summaryLabel}>Sudah dibayar</span><strong className={styles.summaryValue}>{formatRupiah(transaction.totalTerbayar)}</strong></div>
-          <div className={styles.summaryItem}><span className={styles.summaryLabel}>Sisa tagihan</span><strong className={styles.summaryValue}>{formatRupiah(sisa)}</strong></div>
+          <div className={styles.summaryItem}><span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="receipt" size={17} /></span><span className={styles.summaryLabel}>Total harga</span></span><strong className={styles.summaryValue}>{formatRupiah(transaction.totalHarga)}</strong></div>
+          <div className={styles.summaryItem}><span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="check" size={17} /></span><span className={styles.summaryLabel}>Sudah dibayar</span></span><strong className={styles.summaryValue}>{formatRupiah(transaction.totalTerbayar)}</strong></div>
+          <div className={styles.summaryItem}><span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="wallet" size={17} /></span><span className={styles.summaryLabel}>Sisa tagihan</span></span><strong className={styles.summaryValue}>{formatRupiah(sisa)}</strong></div>
         </div>
 
         {skemaProduk === "DP_DAN_PELUNASAN" ? (

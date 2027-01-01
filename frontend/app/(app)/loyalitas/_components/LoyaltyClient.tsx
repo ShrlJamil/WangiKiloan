@@ -31,6 +31,7 @@ import type {
 import styles from "../loyalitas.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
 
 const MENU_CODE = "program-loyalitas";
 const FEATURE_KEY = "programLoyalitas";
@@ -486,19 +487,19 @@ export default function LoyaltyClient() {
 
           <div className={styles.summaryGrid}>
             <section className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>Pelanggan Berpoin</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="users" size={17} /></span><span className={styles.summaryLabel}>Pelanggan Berpoin</span></span>
               <strong className={styles.summaryValue}>
                 {formatNumber(pelangganBerpoin)}
               </strong>
             </section>
             <section className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>Total Poin Beredar</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="star" size={17} /></span><span className={styles.summaryLabel}>Total Poin Beredar</span></span>
               <strong className={styles.summaryValue}>
                 {formatNumber(totalPoinBeredar)}
               </strong>
             </section>
             <section className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>Poin Ditukar Bulan Ini</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="gift" size={17} /></span><span className={styles.summaryLabel}>Ditukar Bulan Ini</span></span>
               <strong className={styles.summaryValue}>
                 {formatNumber(redeemedThisMonth)}
               </strong>
@@ -506,16 +507,7 @@ export default function LoyaltyClient() {
           </div>
 
           <div className={styles.toolbar}>
-            <label className={`field ${styles.searchField}`}>
-              <input
-                type="search"
-                className={styles.searchInput}
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama pelanggan"
-                aria-label="Cari nama pelanggan"
-              />
-            </label>
+                        <SearchBar value={search} onChange={setSearch} placeholder="Pelanggan" label="Cari nama pelanggan" className={styles.searchField} />
             <div className={styles.sortField}>
               <Dropdown
                 label="Urutan Poin"
@@ -563,7 +555,7 @@ export default function LoyaltyClient() {
                           {customer.namaPelanggan}
                         </span>
                       </td>
-                      <td className={styles.cell} data-label="Nomor WhatsApp">
+                      <td className={styles.cell} data-label="WhatsApp">
                         {formatWhatsAppNumber(customer.nomorTelepon)}
                       </td>
                       <td className={styles.cell} data-label="Poin Saat Ini">

@@ -57,8 +57,14 @@
   border-radius: 12px;
   box-shadow: var(--card-shadow);
   padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.statCard > span:last-child {
   display: grid;
-  gap: 6px;
+  gap: 3px;
+  min-width: 0;
 }
 
 .statValue {
@@ -1212,4 +1218,24 @@
   .detailTable tr.totalRow td { width: auto; }
   .detailTable tr.totalRow td[data-label]::before { display: none; }
   .detailTable tr.totalRow .moneyCell { text-align: right; }
+}
+
+/* Audit mobile 2027-01-01: tab muat tanpa terpotong. */
+@media (max-width: 768px) {
+  .statGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    overflow: visible;
+  }
+  .tab {
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: center;
+  }
+  .table td.actionCell { width: auto; }
 }

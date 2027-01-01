@@ -15,17 +15,21 @@ import { useMenuAccess } from "./useMenuAccess";
 import type { RingkasanTransaksi, Transaction } from "./types";
 import styles from "../transaksi.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
+import SearchBar from "../../../../components/SearchBar";
 
 const KOSONG: RingkasanTransaksi = {
   total: 0, diterima: 0, diproses: 0, dalamProses: 0, siapDiambil: 0, sudahDiambil: 0,
   dibatalkan: 0, belumLunas: 0, dp: 0, lunas: 0,
 };
 
-function StatCard({ value, label }: { value: number | null; label: string }) {
+function StatCard({ value, label, icon }: { value: number | null; label: string; icon: string }) {
   return (
     <div className={styles.statCard}>
-      <strong className={styles.statValue}>{value === null ? "–" : value.toLocaleString("id-ID")}</strong>
-      <span className={styles.statLabel}>{label}</span>
+      <span className="icon-chip" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      <span>
+        <strong className={styles.statValue}>{value === null ? "–" : value.toLocaleString("id-ID")}</strong>
+        <span className={styles.statLabel}>{label}</span>
+      </span>
     </div>
   );
 }
@@ -148,23 +152,19 @@ export default function TransactionList({
       <PageHeader
         title="Transaksi"
         action={access.status === "ready" && canCreate ? (
-          <Link href="/transaksi/baru" className="btn btn-primary">Transaksi Baru</Link>
+          <Link href="/transaksi/baru" className="btn btn-primary"><Icon name="plus" size={17} /> Transaksi Baru</Link>
         ) : undefined}
       />
 
       {access.status === "ready" ? (
-        <div className={styles.searchBar}>
-          <input
-            ref={searchRef}
-            className={styles.searchInput}
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nomor nota atau pelanggan"
-            aria-label="Cari nomor nota atau pelanggan"
-          />
-          <kbd className={styles.kbd}>Ctrl + K</kbd>
-        </div>
+        <SearchBar
+          ref={searchRef}
+          value={search}
+          onChange={setSearch}
+          placeholder="Nota / pelanggan"
+          label="Cari nomor nota atau pelanggan"
+          shortcut="Ctrl + K"
+        />
       ) : null}
 
       {access.status === "loading" ? (
@@ -181,10 +181,10 @@ export default function TransactionList({
       ) : (
         <>
           <div className={styles.statGrid}>
-            <StatCard value={ringkasan ? summary.total : null} label="Total Transaksi" />
-            <StatCard value={ringkasan ? summary.dalamProses : null} label="Dalam Proses" />
-            <StatCard value={ringkasan ? summary.siapDiambil : null} label="Siap Diambil" />
-            <StatCard value={ringkasan ? summary.sudahDiambil : null} label="Sudah Diambil" />
+            <StatCard value={ringkasan ? summary.total : null} label="Total" icon="receipt" />
+            <StatCard value={ringkasan ? summary.dalamProses : null} label="Diproses" icon="refresh" />
+            <StatCard value={ringkasan ? summary.siapDiambil : null} label="Siap Diambil" icon="package-check" />
+            <StatCard value={ringkasan ? summary.sudahDiambil : null} label="Selesai" icon="check" />
           </div>
 
           <section className={`${styles.panel} ${styles.listPanel}`} aria-busy={loading}>

@@ -670,3 +670,10 @@
   .table[aria-label="Saldo dan kuota pelanggan"] td:nth-child(4) { text-align: right; white-space: nowrap; }
 
 }
+
+/* Audit mobile 2027-01-01: kartu yatim dan aksi kanan. */
+@media (max-width: 768px) {
+  .kpiGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .table td.actionCell { width: auto; }
+  .sectionTools { width: 100%; }
+}

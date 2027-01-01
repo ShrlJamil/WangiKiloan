@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../../components/Dropdown";
+import DatePicker from "../../../../../components/DatePicker";
 import { useResponsivePageSize } from "../../../../../components/Pagination";
 import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
 import DetailDialog from "./DetailDialog";
@@ -25,6 +26,8 @@ import type {
 } from "./types";
 import styles from "../audit.module.css";
 import { cachedSessionFetch } from "../../../../../lib/session-cache";
+import SearchBar from "../../../../../components/SearchBar";
+import Icon from "../../../../../components/Icon";
 
 const MENU_CODE = "log-audit";
 const FEATURE_HAK_AKSES = "hakAksesPemilikDanPegawai";
@@ -301,9 +304,9 @@ export default function AuditLogClient() {
   const akhir = Math.min(offset + entries.length, total);
 
   const kartu = [
-    { label: "Aktivitas Hari Ini", value: summary?.aktivitasHariIni },
-    { label: "Perubahan Checklist Peran", value: summary?.perubahanChecklist },
-    { label: "Perubahan Pengaturan", value: summary?.perubahanPengaturan },
+    { label: "Aktivitas Hari Ini", icon: "history", value: summary?.aktivitasHariIni },
+    { label: "Checklist Peran", icon: "shield", value: summary?.perubahanChecklist },
+    { label: "Pengaturan", icon: "settings", value: summary?.perubahanPengaturan },
   ];
 
   return (
@@ -341,7 +344,7 @@ export default function AuditLogClient() {
           <div className={styles.kpiGrid}>
             {kartu.map((item) => (
               <div key={item.label} className={`${styles.panel} ${styles.kpiCard}`}>
-                <span className={styles.kpiLabel}>{item.label}</span>
+                <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name={item.icon} size={17} /></span><span className={styles.kpiLabel}>{item.label}</span></span>
                 <span className={styles.kpiValue}>
                   {dataError
                     ? "–"
@@ -355,16 +358,7 @@ export default function AuditLogClient() {
 
           <div className={styles.filterArea} aria-label="Filter log audit">
             <div className={styles.filterGrid}>
-              <label className={styles.filterField}>
-                <input
-                  className={styles.input}
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Cari kata kunci"
-                  aria-label="Cari kata kunci"
-                />
-              </label>
+                            <SearchBar value={search} onChange={setSearch} placeholder="Kata kunci" label="Cari kata kunci" />
 
               <Dropdown
                 label="Pegawai"
@@ -388,29 +382,31 @@ export default function AuditLogClient() {
 
               <label className={`${styles.filterField} ${styles.dateField}`}>
                 <span className={styles.fieldLabel}>Tanggal Mulai</span>
-                <input
+                <DatePicker
                   className={styles.input}
-                  type="date"
                   value={dari}
                   max={sampai || undefined}
-                  onChange={(event) => {
-                    setDari(event.target.value);
+                  onChange={(value) => {
+                    setDari(value);
                     setOffset(0);
                   }}
+                  clearable
+                  ariaLabel="Tanggal mulai log audit"
                 />
               </label>
 
               <label className={`${styles.filterField} ${styles.dateField}`}>
                 <span className={styles.fieldLabel}>Tanggal Berakhir</span>
-                <input
+                <DatePicker
                   className={styles.input}
-                  type="date"
                   value={sampai}
                   min={dari || undefined}
-                  onChange={(event) => {
-                    setSampai(event.target.value);
+                  onChange={(value) => {
+                    setSampai(value);
                     setOffset(0);
                   }}
+                  clearable
+                  ariaLabel="Tanggal berakhir log audit"
                 />
               </label>
             </div>

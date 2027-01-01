@@ -751,3 +751,18 @@
   .table[aria-label="Promo dan voucher terpakai"] th:nth-child(3) { width: 30%; }
 
 }
+
+/* Audit mobile 2027-01-01: grafik dan filter tidak meluber. */
+@media (max-width: 760px) {
+  .kpiGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .filterBar > :nth-child(3) { grid-column: 1 / -1; }
+  .applyButton { grid-column: 1 / -1; width: 100%; min-height: 44px; }
+  .chartLayout { grid-template-columns: 48px minmax(0, 1fr); gap: 6px; }
+  .chartScroll { max-width: 100%; }
+  .chartInner { min-width: 0 !important; width: 100%; }
+  .chartXLabels span:nth-child(odd):not(:first-child):not(:last-child) { visibility: hidden; }
+  .chartBars, .chartXLabels { gap: 4px; padding-inline: 4px; }
+  .chartBarCol, .chartXLabels span { min-width: 0; }
+  .branchHead { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .branchHead > :last-child { grid-column: 2; text-align: right; }
+}

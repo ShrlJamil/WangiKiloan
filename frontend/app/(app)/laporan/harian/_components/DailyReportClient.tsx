@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
+import DatePicker from "../../../../../components/DatePicker";
 import DetailDialog from "./DetailDialog";
 import {
   formatDateLong,
@@ -21,6 +22,7 @@ import type {
 import styles from "../laporan-harian.module.css";
 import Pagination, { usePagination } from "../../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../../lib/session-cache";
+import Icon from "../../../../../components/Icon";
 
 const MENU_CODE = "laporan-harian";
 
@@ -367,12 +369,13 @@ export default function DailyReportClient() {
             </p>
             <label className={styles.dateField}>
               <span>Tanggal laporan</span>
-              <input
-                type="date"
+              <DatePicker
                 className={styles.dateInput}
                 value={date}
                 max={today}
-                onChange={(event) => handleDateChange(event.target.value)}
+                onChange={handleDateChange}
+                required
+                ariaLabel="Tanggal laporan"
               />
             </label>
           </div>
@@ -405,30 +408,29 @@ export default function DailyReportClient() {
             ) : report.data ? (
               <>
                 <div className={styles.summaryCard}>
-                  <span className={styles.summaryLabel}>Total Pesanan</span>
+                  <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="receipt" size={17} /></span><span className={styles.summaryLabel}>Total Pesanan</span></span>
                   <strong className={styles.summaryValue}>
                     {report.data.jumlahTransaksi.toLocaleString("id-ID")}
                   </strong>
                 </div>
                 <div className={styles.summaryCard}>
-                  <span className={styles.summaryLabel}>Kiloan / Satuan</span>
+                  <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="scale" size={17} /></span><span className={styles.summaryLabel}>Kiloan / Satuan</span></span>
                   <strong className={styles.summaryValue}>
                     {formatWeightKgId(report.data.totalKg)} /{" "}
                     {report.data.totalItem.toLocaleString("id-ID")} item
                   </strong>
                 </div>
                 <div className={styles.summaryCard}>
-                  <span className={styles.summaryLabel}>Pendapatan</span>
+                  <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="wallet" size={17} /></span><span className={styles.summaryLabel}>Pendapatan</span></span>
                   <strong className={styles.summaryValue}>
                     {report.data.pendapatanTampil ||
                       formatRupiahTight(report.data.pendapatan)}
                   </strong>
                 </div>
                 <div className={styles.summaryCard}>
-                  <span className={styles.summaryLabel}>
-                    Total Piutang ({report.data.jumlahPiutang.toLocaleString("id-ID")}{" "}
-                    transaksi)
-                  </span>
+                  <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="wallet" size={17} /></span><span className={styles.summaryLabel}>
+                    Piutang ({report.data.jumlahPiutang.toLocaleString("id-ID")})
+                  </span></span>
                   <strong className={styles.summaryValue}>
                     {report.data.totalPiutangTampil ||
                       formatRupiahTight(report.data.totalPiutang)}

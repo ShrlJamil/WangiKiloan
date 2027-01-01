@@ -28,6 +28,7 @@ import type {
 import styles from "../pengambilan.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
 
 type TabKey = "ready" | "unpaid" | "pickedToday";
 
@@ -555,15 +556,7 @@ export default function PickupClient({
       <PageHeader title="Pengambilan" />
 
       <div className={styles.toolbar}>
-        <label className={`field ${styles.searchField}`}>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari nota, nama pelanggan, atau nomor telepon"
-            aria-label="Cari nota, nama pelanggan, atau nomor telepon"
-          />
-        </label>
+                <SearchBar value={search} onChange={setSearch} placeholder="Nota / nama / telepon" label="Cari nota, nama pelanggan, atau nomor telepon" className={styles.searchField} />
       </div>
 
       {notice ? (

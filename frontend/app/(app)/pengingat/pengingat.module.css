@@ -918,3 +918,14 @@
   .table:not(.historyTable) th:nth-child(5), .table:not(.historyTable) td:nth-child(5) { text-align: right; white-space: nowrap; }
 
 }
+
+/* Audit mobile 2027-01-01: kartu/filter yatim, titik tiga kanan. */
+@media (max-width: 768px) {
+  .summaryGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .toolbar .filterField { grid-column: 1 / -1; width: 100%; }
+  .limitRow { display: grid; grid-template-columns: minmax(0, 1fr) 76px auto; gap: 8px; }
+  .limitInput { width: 76px; }
+  .table td.actionCell { width: auto; }
+  .table td[data-label]::before { min-width: 104px; color: var(--muted); font-size: 12.5px; }
+  .customerName { font-size: 15.5px; }
+}

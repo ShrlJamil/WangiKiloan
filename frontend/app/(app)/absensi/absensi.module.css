@@ -718,3 +718,10 @@
   .table[aria-label="Rekap komisi pegawai"] td:nth-child(5) { text-align: right; white-space: nowrap; }
 
 }
+
+/* Audit mobile 2027-01-01: kartu yatim, tanggal header, aksi kanan. */
+@media (max-width: 768px) {
+  .kpiGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dateField { flex: none; }
+  .table td.actionCell { width: auto; }
+}

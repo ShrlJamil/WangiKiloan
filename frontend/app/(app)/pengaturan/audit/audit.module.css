@@ -763,3 +763,9 @@
   .table th:nth-child(5) { width: 32%; }
   .table th:nth-child(6) { width: 8%; }
 }
+
+/* Audit mobile 2027-01-01: kartu yatim dan aksi kanan. */
+@media (max-width: 760px) {
+  .kpiGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .table td.actionCell { width: auto; }
+}

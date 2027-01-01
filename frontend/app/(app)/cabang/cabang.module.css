@@ -353,3 +353,8 @@
   .form { gap: 13px; }
   .input { min-height: 44px; font-size: 16px; }
 }
+
+/* Audit mobile 2027-01-01: tombol kartu sejajar dan tidak sempit. */
+@media (max-width: 768px) {
+  .table td.actionCell { width: auto; }
+}

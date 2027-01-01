@@ -590,3 +590,32 @@
   .table th:nth-child(7) { width: 8%; }
   .table th:nth-child(8) { width: 6%; }
 }
+
+/* Audit mobile 2027-01-01: kartu/filter yatim dan aksi kanan. */
+@media (max-width: 768px) {
+  .kpiGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .filterBar > :last-child:nth-child(even) { grid-column: 1 / -1; }
+  .table td.actionCell { width: auto; }
+}
+
+/* Label dan badge peran tetap sebaris pada kartu pegawai. */
+@media (max-width: 1200px) {
+  .table td[data-label] {
+    display: flex;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .table td[data-label]::before {
+    flex: 0 0 118px;
+    min-width: 0;
+    padding-right: 0;
+  }
+  .rolePills {
+    min-width: 0;
+  }
+}
+@media (max-width: 768px) {
+  .table td[data-label]::before {
+    flex-basis: 94px;
+  }
+}

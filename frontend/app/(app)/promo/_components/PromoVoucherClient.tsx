@@ -41,6 +41,8 @@ import type {
 import { cachedSessionFetch } from "../../../../lib/session-cache";
 import styles from "../promo.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
+import Icon from "../../../../components/Icon";
+import SearchBar from "../../../../components/SearchBar";
 
 const MENU_CODE = "promo-voucher";
 const FEATURE_KEY = "promoDanVoucher";
@@ -534,7 +536,7 @@ export default function PromoVoucherClient() {
                 else setVoucherDialogOpen(true);
               }}
             >
-              {primaryLabel}
+              <Icon name="plus" size={17} /> {primaryLabel}
             </button>
           ) : undefined
         }
@@ -586,14 +588,14 @@ export default function PromoVoucherClient() {
             }`}
           >
             <section className={styles.summaryCard}>
-              <span className={styles.summaryLabel}>Promo Aktif</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="percent" size={17} /></span><span className={styles.summaryLabel}>Promo Aktif</span></span>
               <strong className={styles.summaryValue}>
                 {promoAktifCount}
               </strong>
             </section>
             {hasBeredarData ? (
               <section className={styles.summaryCard}>
-                <span className={styles.summaryLabel}>Voucher Beredar</span>
+                <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="ticket" size={17} /></span><span className={styles.summaryLabel}>Voucher Beredar</span></span>
                 <strong className={styles.summaryValue}>
                   {voucherBeredar}
                 </strong>
@@ -601,9 +603,7 @@ export default function PromoVoucherClient() {
             ) : null}
             {hasUsedMonthData ? (
               <section className={styles.summaryCard}>
-                <span className={styles.summaryLabel}>
-                  Voucher Terpakai Bulan Ini
-                </span>
+                <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="ticket" size={17} /></span><span className={styles.summaryLabel}>Terpakai Bulan Ini</span></span>
                 <strong className={styles.summaryValue}>
                   {voucherTerpakaiBulanIni}
                 </strong>
@@ -652,21 +652,13 @@ export default function PromoVoucherClient() {
             aria-labelledby={`${tab}-tab`}
           >
             <div className={styles.toolbar}>
-              <label className={styles.searchWrap}>
-                <span className={styles.srOnly}>Cari</span>
-                <input
-                  type="search"
-                  className={styles.searchInput}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder={
-                    tab === "promo" ? "Cari nama promo" : "Cari kode voucher"
-                  }
-                  aria-label={
-                    tab === "promo" ? "Cari nama promo" : "Cari kode voucher"
-                  }
-                />
-              </label>
+              <SearchBar
+                value={search}
+                onChange={setSearch}
+                placeholder={tab === "promo" ? "Nama promo" : "Kode voucher"}
+                label={tab === "promo" ? "Cari nama promo" : "Cari kode voucher"}
+                className={styles.searchWrap}
+              />
               <div className={styles.statusField}>
                 <Dropdown
                   label="Status"
@@ -714,7 +706,7 @@ export default function PromoVoucherClient() {
                             </td>
                             <td
                               className={styles.cell}
-                              data-label="Jenis Diskon"
+                              data-label="Diskon"
                             >
                               {jenisDiskonLabel(promo.jenisDiskon)}
                             </td>
@@ -726,11 +718,11 @@ export default function PromoVoucherClient() {
                             </td>
                             <td
                               className={`${styles.cell} ${styles.nowrap}`}
-                              data-label="Minimal Transaksi"
+                              data-label="Min. transaksi"
                             >
                               {formatRupiahTight(promo.minimalTransaksi)}
                             </td>
-                            <td className={styles.cell} data-label="Masa Berlaku">
+                            <td className={styles.cell} data-label="Berlaku">
                               {formatPeriod(
                                 promo.tanggalMulai,
                                 promo.tanggalBerakhir,
@@ -802,7 +794,7 @@ export default function PromoVoucherClient() {
                           <td className={styles.cell} data-label="Sisa">
                             {voucherSisa(voucher) ?? "-"}
                           </td>
-                          <td className={styles.cell} data-label="Masa Berlaku">
+                          <td className={styles.cell} data-label="Berlaku">
                             {formatPeriod(
                               voucher.tanggalMulai,
                               voucher.tanggalBerakhir,

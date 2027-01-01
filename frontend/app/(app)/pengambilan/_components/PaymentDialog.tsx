@@ -11,6 +11,7 @@ import type {
   Transaction,
 } from "./types";
 import styles from "../pengambilan.module.css";
+import Icon from "../../../../components/Icon";
 
 type PaymentDialogProps = {
   transaction: Transaction;
@@ -99,19 +100,19 @@ export default function PaymentDialog({
       <form className={styles.form} onSubmit={handleSubmit}>
         <div className={styles.summaryGrid}>
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Total harga</span>
+            <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="receipt" size={17} /></span><span className={styles.summaryLabel}>Total harga</span></span>
             <strong className={styles.summaryValue}>
               {formatRupiah(transaction.totalHarga)}
             </strong>
           </div>
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Total terbayar</span>
+            <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="check" size={17} /></span><span className={styles.summaryLabel}>Total terbayar</span></span>
             <strong className={styles.summaryValue}>
               {formatRupiah(transaction.totalTerbayar)}
             </strong>
           </div>
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Sisa tagihan</span>
+            <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="wallet" size={17} /></span><span className={styles.summaryLabel}>Sisa tagihan</span></span>
             <strong className={styles.summaryValue}>
               {formatRupiah(sisaTagihan)}
             </strong>

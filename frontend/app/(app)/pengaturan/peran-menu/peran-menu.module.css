@@ -268,3 +268,8 @@
     padding: 20px 16px;
   }
 }
+
+/* Audit mobile 2027-01-01: toolbar peran rapat dan jelas. */
+@media (max-width: 760px) {
+  .toolbarActions { width: 100%; }
+}

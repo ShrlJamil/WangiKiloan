@@ -19,6 +19,8 @@ import type {
 import styles from "../pegawai.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "pegawai";
 const DATA_ERROR_FALLBACK = "Data pegawai belum bisa dimuat. Coba lagi.";
@@ -482,29 +484,21 @@ export default function EmployeeClient() {
         <>
           <div className={styles.kpiGrid}>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Pegawai Aktif</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="users" size={17} /></span><span className={styles.kpiLabel}>Pegawai Aktif</span></span>
               <span className={styles.kpiValue}>{kpi.pegawaiAktif}</span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Admin Cabang</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="shield" size={17} /></span><span className={styles.kpiLabel}>Admin Cabang</span></span>
               <span className={styles.kpiValue}>{kpi.adminCabang}</span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Kasir</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="wallet" size={17} /></span><span className={styles.kpiLabel}>Kasir</span></span>
               <span className={styles.kpiValue}>{kpi.kasir}</span>
             </div>
           </div>
 
           <div className={styles.filterBar}>
-            <label className={`field ${styles.searchField}`}>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama atau username"
-                aria-label="Cari nama atau username"
-              />
-            </label>
+                        <SearchBar value={search} onChange={setSearch} placeholder="Nama / username" label="Cari nama atau username" className={styles.searchField} />
             <Dropdown
               label="Peran"
               value={peranFilter}
@@ -575,7 +569,7 @@ export default function EmployeeClient() {
                     {employeePage.pageItems.map((employee) => (
                       <tr key={employee.idPegawai}>
                         <td className={styles.nameCell}>{employee.nama}</td>
-                        <td data-label="Nama Pengguna" className={styles.cell}>
+                        <td data-label="Username" className={styles.cell}>
                           {employee.username}
                         </td>
                         <td data-label="Jabatan" className={styles.cell}>
@@ -599,7 +593,7 @@ export default function EmployeeClient() {
                         <td data-label="Cabang" className={styles.cell}>
                           {employee.namaCabang || "-"}
                         </td>
-                        <td data-label="Nomor Telepon" className={styles.cell}>
+                        <td data-label="Telepon" className={styles.cell}>
                           {employee.nomorTelepon || "-"}
                         </td>
                         <td data-label="Status" className={styles.cell}>

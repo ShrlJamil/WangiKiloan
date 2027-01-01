@@ -16,6 +16,8 @@ import type {
 import styles from "../pelanggan.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "pelanggan";
 const DATA_ERROR_FALLBACK = "Data pelanggan belum bisa dimuat. Coba lagi.";
@@ -245,7 +247,7 @@ export default function CustomerClient({
               className="btn btn-primary"
               onClick={() => setCustomerForm({ customer: null })}
             >
-              Pelanggan Baru
+              <Icon name="plus" size={17} /> Pelanggan Baru
             </button>
           ) : undefined
         }
@@ -277,15 +279,7 @@ export default function CustomerClient({
       ) : (
         <>
           <div className={styles.toolbar}>
-            <label className={`field ${styles.searchField}`}>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama atau nomor telepon"
-                aria-label="Cari nama atau nomor telepon"
-              />
-            </label>
+                        <SearchBar value={search} onChange={setSearch} placeholder="Nama / telepon" label="Cari nama atau nomor telepon" className={styles.searchField} />
             {listLoading && customers.length > 0 ? (
               <span className={styles.loadingHint} role="status">
                 Memuat...

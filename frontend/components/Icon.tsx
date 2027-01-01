@@ -147,6 +147,91 @@ const paths: Record<string, ReactNode> = {
       <path d="m16 17 5-5-5-5M21 12H9" />
     </>
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.8-3.8" />
+    </>
+  ),
+  x: <path d="m6 6 12 12M18 6 6 18" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  send: (
+    <>
+      <path d="m21 3-9.5 9.5M21 3l-6.8 18-2.7-8.5L3 9.8 21 3Z" />
+    </>
+  ),
+  message: (
+    <path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12Z" />
+  ),
+  phone: (
+    <path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M8 3v4m8-4v4M3 10h18" />
+    </>
+  ),
+  scale: (
+    <>
+      <path d="M6 7h12l1.5 13h-15L6 7Z" />
+      <path d="M9 7a3 3 0 0 1 6 0M12 12v3m-2 0h4" />
+    </>
+  ),
+  coins: (
+    <>
+      <circle cx="9" cy="9" r="6" />
+      <path d="M14.5 5.5A6 6 0 1 1 9 15M9 6v6m-2-4h4m-4 2h4" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 3 2.5 20h19L12 3Z" />
+      <path d="M12 10v4m0 3h.01" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 3v12m0 0 5-5m-5 5-5-5M4 21h16" />
+    </>
+  ),
+  printer: (
+    <>
+      <path d="M7 8V3h10v5M7 17H4V8h16v9h-3" />
+      <rect x="7" y="14" width="10" height="7" rx="1" />
+    </>
+  ),
+  percent: (
+    <>
+      <path d="m19 5-14 14" />
+      <circle cx="7.5" cy="7.5" r="2.5" />
+      <circle cx="16.5" cy="16.5" r="2.5" />
+    </>
+  ),
+  "map-pin": (
+    <>
+      <path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  package: (
+    <>
+      <path d="m12 3 9 5v8l-9 5-9-5V8l9-5Z" />
+      <path d="m3 8 9 5 9-5M12 13v8" />
+    </>
+  ),
   eye: (
     <>
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />

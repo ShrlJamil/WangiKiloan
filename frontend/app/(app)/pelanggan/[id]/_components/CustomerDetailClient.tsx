@@ -35,6 +35,7 @@ import WhatsAppReminderDialog from "./WhatsAppReminderDialog";
 import styles from "../../pelanggan.module.css";
 import Pagination, { usePagination } from "../../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../../lib/session-cache";
+import Icon from "../../../../../components/Icon";
 
 const MENU_CODE = "pelanggan";
 const MENU_ERROR_FALLBACK = "Halaman belum bisa dimuat. Coba lagi.";
@@ -912,25 +913,25 @@ export default function CustomerDetailClient({
                 <>
                   <div className={styles.statGrid}>
                     <div className={styles.statItem}>
-                      <span className={styles.statLabel}>Saldo Poin</span>
+                      <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="star" size={17} /></span><span className={styles.statLabel}>Saldo Poin</span></span>
                       <span className={styles.statValue}>
                         {formatNumber(loyalty.saldoPoin)}
                       </span>
                     </div>
                     <div className={styles.statItem}>
-                      <span className={styles.statLabel}>Nilai Tukar</span>
+                      <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="coins" size={17} /></span><span className={styles.statLabel}>Nilai Tukar</span></span>
                       <span className={styles.statValue}>
                         {formatRupiahTight(loyalty.nilaiTukar)}
                       </span>
                     </div>
                     <div className={styles.statItem}>
-                      <span className={styles.statLabel}>Total Perolehan</span>
+                      <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="star" size={17} /></span><span className={styles.statLabel}>Total Perolehan</span></span>
                       <span className={styles.statValue}>
                         {formatNumber(loyalty.totalPerolehan)}
                       </span>
                     </div>
                     <div className={styles.statItem}>
-                      <span className={styles.statLabel}>Total Penukaran</span>
+                      <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="gift" size={17} /></span><span className={styles.statLabel}>Total Penukaran</span></span>
                       <span className={styles.statValue}>
                         {formatNumber(loyalty.totalPenukaran)}
                       </span>

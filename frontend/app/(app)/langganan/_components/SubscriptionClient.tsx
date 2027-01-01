@@ -21,6 +21,8 @@ import type {
 import styles from "../langganan.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "paket-langganan";
 const FEATURE_KEY = "paketLanggananDanSaldoPelanggan";
@@ -469,19 +471,19 @@ export default function SubscriptionClient() {
         <>
           <div className={styles.kpiGrid}>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Paket Aktif</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="package" size={17} /></span><span className={styles.kpiLabel}>Paket Aktif</span></span>
               <span className={styles.kpiValue}>
                 {summary ? formatNumber(summary.paketAktif) : "…"}
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Pelanggan Berlangganan</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="users" size={17} /></span><span className={styles.kpiLabel}>Pelanggan Berlangganan</span></span>
               <span className={styles.kpiValue}>
                 {summary ? formatNumber(summary.pelangganBerlangganan) : "…"}
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Sisa Kuota Semua Pelanggan</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="scale" size={17} /></span><span className={styles.kpiLabel}>Sisa Kuota</span></span>
               <span className={styles.kpiValue}>
                 {summary ? formatWeightKg(summary.sisaKuotaKgSemua) : "…"}
               </span>
@@ -550,7 +552,7 @@ export default function SubscriptionClient() {
                         >
                           {formatRupiahTight(packageItem.hargaPaket)}
                         </td>
-                        <td data-label="Masa Berlaku" className={styles.cell}>
+                        <td data-label="Berlaku" className={styles.cell}>
                           {packageItem.masaBerlakuHari} hari
                         </td>
                         <td data-label="Status" className={styles.cell}>
@@ -583,15 +585,7 @@ export default function SubscriptionClient() {
             <div className={styles.cardHead}>
               <h2 className={styles.cardTitle}>Saldo dan Kuota Pelanggan</h2>
               <div className={styles.sectionTools}>
-                <label className={`field ${styles.searchField}`}>
-                  <input
-                    type="search"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Cari nama pelanggan"
-                    aria-label="Cari nama pelanggan"
-                  />
-                </label>
+                                <SearchBar value={search} onChange={setSearch} placeholder="Pelanggan" label="Cari nama pelanggan" className={styles.searchField} />
                 {canTopUp ? (
                   <button
                     type="button"

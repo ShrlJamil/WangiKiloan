@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
+import DatePicker from "../../../../components/DatePicker";
 import Dropdown from "../../../../components/Dropdown";
 import CancelDialog from "./CancelDialog";
 import DetailDialog from "./DetailDialog";
@@ -32,6 +33,8 @@ import type {
 import styles from "../antarjemput.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "antar-jemput";
 const FEATURE_KEY = "antarJemput";
@@ -465,23 +468,23 @@ export default function DeliveryClient() {
         <>
           <div className={styles.kpiGrid}>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Jadwal Hari Ini</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="calendar" size={17} /></span><span className={styles.kpiLabel}>Jadwal Hari Ini</span></span>
               <span className={styles.kpiValue}>{formatNumber(kpi.hariIni)}</span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Penjemputan</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="truck" size={17} /></span><span className={styles.kpiLabel}>Penjemputan</span></span>
               <span className={styles.kpiValue}>
                 {formatNumber(kpi.penjemputan)}
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Pengantaran</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="package-check" size={17} /></span><span className={styles.kpiLabel}>Pengantaran</span></span>
               <span className={styles.kpiValue}>
                 {formatNumber(kpi.pengantaran)}
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Dalam Perjalanan</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="truck" size={17} /></span><span className={styles.kpiLabel}>Dalam Perjalanan</span></span>
               <span className={styles.kpiValue}>
                 {formatNumber(kpi.dalamPerjalanan)}
               </span>
@@ -489,15 +492,7 @@ export default function DeliveryClient() {
           </div>
 
           <div className={styles.filterBar}>
-            <label className={`field ${styles.searchField}`}>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama pelanggan atau nomor nota"
-                aria-label="Cari nama pelanggan atau nomor nota"
-              />
-            </label>
+                        <SearchBar value={search} onChange={setSearch} placeholder="Pelanggan / nota" label="Cari nama pelanggan atau nomor nota" className={styles.searchField} />
             <Dropdown
               label="Jenis"
               value={jenisFilter}
@@ -522,11 +517,12 @@ export default function DeliveryClient() {
             />
             <label className={styles.fieldGroup}>
               <span className={styles.fieldLabel}>Tanggal</span>
-              <input
+              <DatePicker
                 className={styles.dateInput}
-                type="date"
                 value={tanggalFilter}
-                onChange={(event) => setTanggalFilter(event.target.value)}
+                onChange={setTanggalFilter}
+                clearable
+                ariaLabel="Tanggal antar jemput"
               />
             </label>
           </div>

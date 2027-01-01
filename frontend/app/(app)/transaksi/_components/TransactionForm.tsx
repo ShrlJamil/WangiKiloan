@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Checkbox from "../../../../components/Checkbox";
+import DatePicker from "../../../../components/DatePicker";
 import Dropdown from "../../../../components/Dropdown";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
 import Icon from "../../../../components/Icon";
@@ -482,7 +483,7 @@ export default function TransactionForm() {
                       <div className={styles.fieldRow}>
                         <label className={styles.fieldGroup}>
                           <span className={styles.fieldLabel}>Waktu jadwal <span className={styles.requiredMark}>*</span></span>
-                          <input className={styles.input} type="datetime-local" value={antarJadwal} onChange={(e) => setAntarJadwal(e.target.value)} />
+                          <DatePicker className={styles.input} value={antarJadwal} onChange={setAntarJadwal} includeTime required ariaLabel="Waktu jadwal" />
                         </label>
                         <label className={styles.fieldGroup}>
                           <span className={styles.fieldLabel}>Ongkos (Rp)</span>

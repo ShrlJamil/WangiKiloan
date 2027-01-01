@@ -28,6 +28,8 @@ import type {
 import styles from "../stok.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "stok-bahan";
 const FEATURE_KEY = "stokBahan";
@@ -367,7 +369,7 @@ export default function InventoryClient() {
         <>
           <div className={styles.kpiGrid}>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Jenis Bahan</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="boxes" size={17} /></span><span className={styles.kpiLabel}>Jenis Bahan</span></span>
               <span className={styles.kpiValue}>
                 {inventoryLoading && inventory.length === 0
                   ? "…"
@@ -375,7 +377,7 @@ export default function InventoryClient() {
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Perlu Isi Ulang</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="alert" size={17} /></span><span className={styles.kpiLabel}>Perlu Isi Ulang</span></span>
               <span className={styles.kpiValue}>
                 {inventoryLoading && inventory.length === 0
                   ? "…"
@@ -383,7 +385,7 @@ export default function InventoryClient() {
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Mutasi Hari Ini</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="refresh" size={17} /></span><span className={styles.kpiLabel}>Mutasi Hari Ini</span></span>
               <span className={styles.kpiValue}>
                 {movementsLoading && movements.length === 0
                   ? "…"
@@ -395,15 +397,7 @@ export default function InventoryClient() {
           </div>
 
           <div className={styles.filterBar}>
-            <label className={`field ${styles.searchField}`}>
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Cari nama bahan"
-                aria-label="Cari nama bahan"
-              />
-            </label>
+                        <SearchBar value={search} onChange={setSearch} placeholder="Bahan" label="Cari nama bahan" className={styles.searchField} />
             <Dropdown
               label="Keadaan"
               value={keadaan}

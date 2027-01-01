@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
+import DatePicker from "../../../../components/DatePicker";
 import AttendanceCorrectionDialog from "./AttendanceCorrectionDialog";
 import RowActionsMenu, { type RowAction } from "./RowActionsMenu";
 import {
@@ -29,6 +30,7 @@ import type {
 import styles from "../absensi.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import Icon from "../../../../components/Icon";
 
 const MENU_CODE = "absensi-komisi";
 const FEATURE_KEY = "absensiDanKomisiPegawai";
@@ -426,11 +428,12 @@ export default function AttendanceClient() {
         action={
           <label className={styles.dateField}>
             <span className={styles.dateLabel}>Tanggal</span>
-            <input
+            <DatePicker
               className={styles.dateInput}
-              type="date"
               value={selectedDate}
-              onChange={(event) => setSelectedDate(event.target.value)}
+              onChange={setSelectedDate}
+              required
+              ariaLabel="Tanggal absensi"
             />
           </label>
         }
@@ -473,13 +476,13 @@ export default function AttendanceClient() {
         <>
           <div className={styles.kpiGrid}>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Hadir Hari Ini</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="calendar-check" size={17} /></span><span className={styles.kpiLabel}>Hadir Hari Ini</span></span>
               <span className={styles.kpiValue}>
                 {attendanceSummary ? formatNumber(attendanceSummary.hadir) : "…"}
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Belum Absen Masuk</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="clock" size={17} /></span><span className={styles.kpiLabel}>Belum Absen Masuk</span></span>
               <span className={styles.kpiValue}>
                 {attendanceSummary
                   ? formatNumber(attendanceSummary.belumAbsen)
@@ -487,7 +490,7 @@ export default function AttendanceClient() {
               </span>
             </div>
             <div className={`${styles.panel} ${styles.kpiCard}`}>
-              <span className={styles.kpiLabel}>Komisi Bulan Ini</span>
+              <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="coins" size={17} /></span><span className={styles.kpiLabel}>Komisi Bulan Ini</span></span>
               <span className={styles.kpiValue}>
                 {attendanceSummary
                   ? formatRupiahTight(attendanceSummary.totalKomisiBulanIni)

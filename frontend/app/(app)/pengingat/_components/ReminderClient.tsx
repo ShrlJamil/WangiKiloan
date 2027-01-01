@@ -35,6 +35,8 @@ import type {
 import styles from "../pengingat.module.css";
 import Pagination, { usePagination } from "../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../lib/session-cache";
+import SearchBar from "../../../../components/SearchBar";
+import Icon from "../../../../components/Icon";
 
 type Gate = "loading" | "ready" | "inactive" | "noaccess" | "error";
 
@@ -480,7 +482,7 @@ export default function ReminderClient() {
 
       <section className={styles.summaryGrid} aria-label="Ringkasan pengingat">
         <article className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Perlu Diingatkan</p>
+          <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="bell" size={17} /></span><p className={styles.summaryLabel}>Perlu Diingatkan</p></span>
           {summaryLoading ? (
             <span className={styles.skeletonValue} aria-hidden="true" />
           ) : (
@@ -488,7 +490,7 @@ export default function ReminderClient() {
           )}
         </article>
         <article className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Menunggu Terlama</p>
+          <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="clock" size={17} /></span><p className={styles.summaryLabel}>Menunggu Terlama</p></span>
           {summaryLoading ? (
             <span className={styles.skeletonValue} aria-hidden="true" />
           ) : (
@@ -496,7 +498,7 @@ export default function ReminderClient() {
           )}
         </article>
         <article className={styles.summaryCard}>
-          <p className={styles.summaryLabel}>Pengingat Terkirim Hari Ini</p>
+          <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name="send" size={17} /></span><p className={styles.summaryLabel}>Terkirim Hari Ini</p></span>
           {summaryLoading ? (
             <span className={styles.skeletonValue} aria-hidden="true" />
           ) : (
@@ -506,15 +508,7 @@ export default function ReminderClient() {
       </section>
 
       <div className={styles.toolbar}>
-        <label className={`field ${styles.searchField}`}>
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari nama pelanggan atau nomor nota"
-            aria-label="Cari nama pelanggan atau nomor nota"
-          />
-        </label>
+                <SearchBar value={search} onChange={setSearch} placeholder="Pelanggan / nota" label="Cari nama pelanggan atau nomor nota" className={styles.searchField} />
         <div className={styles.filterField}>
           <Dropdown
             label="Lama Menunggu"
@@ -584,12 +578,12 @@ export default function ReminderClient() {
                         {item.nomorNota}
                       </span>
                     </td>
-                    <td className={styles.cell} data-label="Nomor WhatsApp">
+                    <td className={styles.cell} data-label="WhatsApp">
                       {formatPhoneDisplay(item.nomorTelepon)}
                     </td>
                     <td
                       className={`${styles.cell} ${styles.dateTimeCell}`}
-                      data-label="Siap Diambil Sejak"
+                      data-label="Siap sejak"
                     >
                       <span className={styles.dateValue}>
                         {formatTableDate(
@@ -602,7 +596,7 @@ export default function ReminderClient() {
                         )}
                       </span>
                     </td>
-                    <td className={styles.cell} data-label="Lama Menunggu">
+                    <td className={styles.cell} data-label="Menunggu">
                       <span
                         className={`badge ${
                           waitingPillTone(item.hariMenunggu) === "red"
@@ -615,13 +609,13 @@ export default function ReminderClient() {
                     </td>
                     <td
                       className={`${styles.cell} ${styles.moneyCell}`}
-                      data-label="Total Tagihan"
+                      data-label="Tagihan"
                     >
                       {formatRupiahTight(
                         item.totalTagihan ?? item.totalHarga ?? 0,
                       )}
                     </td>
-                    <td className={styles.cell} data-label="Status Bayar">
+                    <td className={styles.cell} data-label="Bayar">
                       <span
                         className={`badge ${paymentStatusTone(
                           item.statusPembayaran,
@@ -716,7 +710,7 @@ export default function ReminderClient() {
                         {message.nomorNota || "-"}
                       </span>
                     </td>
-                    <td className={styles.cell} data-label="Nomor Tujuan">
+                    <td className={styles.cell} data-label="Tujuan">
                       {formatPhoneDisplay(
                         message.nomorTujuan || message.nomorTelepon,
                       )}
@@ -732,7 +726,7 @@ export default function ReminderClient() {
                         {message.status === "TERKIRIM" ? "Terkirim" : "Draf"}
                       </span>
                     </td>
-                    <td className={styles.cell} data-label="Disiapkan Oleh">
+                    <td className={styles.cell} data-label="Oleh">
                       {message.namaPegawai || "-"}
                     </td>
                   </tr>

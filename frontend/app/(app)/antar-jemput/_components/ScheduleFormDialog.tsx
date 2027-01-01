@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Dropdown from "../../../../components/Dropdown";
+import DatePicker from "../../../../components/DatePicker";
 import NewAddressFields from "./NewAddressFields";
 import Dialog from "./Dialog";
 import {
@@ -390,11 +391,12 @@ export default function ScheduleFormDialog({
             <span className={styles.fieldLabel}>
               Tanggal <span className={styles.requiredMark}>*</span>
             </span>
-            <input
+            <DatePicker
               className={styles.input}
-              type="date"
               value={tanggal}
-              onChange={(event) => setTanggal(event.target.value)}
+              onChange={setTanggal}
+              required
+              ariaLabel="Tanggal jadwal"
             />
           </label>
           <label className={styles.fieldGroup}>

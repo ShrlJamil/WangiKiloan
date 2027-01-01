@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../components/Dropdown";
+import DatePicker from "../../../../components/DatePicker";
 import Dialog from "./Dialog";
 import { todayJakarta } from "./format";
 import type { Promo } from "./types";
@@ -206,14 +207,15 @@ export default function VoucherDialog({
             <label className={styles.fieldLabel} htmlFor={`${baseId}-mulai`}>
               Tanggal Mulai <span aria-hidden="true">*</span>
             </label>
-            <input
+            <DatePicker
               id={`${baseId}-mulai`}
               className={styles.input}
-              type="date"
               value={tanggalMulai}
-              onChange={(event) => setTanggalMulai(event.target.value)}
-              aria-invalid={Boolean(errors.tanggalMulai)}
-              aria-describedby={
+              max={tanggalBerakhir || undefined}
+              onChange={setTanggalMulai}
+              required
+              ariaInvalid={Boolean(errors.tanggalMulai)}
+              ariaDescribedBy={
                 errors.tanggalMulai ? `${baseId}-mulai-error` : undefined
               }
             />
@@ -228,14 +230,15 @@ export default function VoucherDialog({
             <label className={styles.fieldLabel} htmlFor={`${baseId}-akhir`}>
               Tanggal Berakhir <span aria-hidden="true">*</span>
             </label>
-            <input
+            <DatePicker
               id={`${baseId}-akhir`}
               className={styles.input}
-              type="date"
               value={tanggalBerakhir}
-              onChange={(event) => setTanggalBerakhir(event.target.value)}
-              aria-invalid={Boolean(errors.tanggalBerakhir)}
-              aria-describedby={
+              min={tanggalMulai || undefined}
+              onChange={setTanggalBerakhir}
+              required
+              ariaInvalid={Boolean(errors.tanggalBerakhir)}
+              ariaDescribedBy={
                 errors.tanggalBerakhir
                   ? `${baseId}-akhir-error`
                   : undefined

@@ -759,3 +759,13 @@
   .panelHead, .tableHead { padding-left: 28px; padding-right: 28px; }
 
 }
+
+/* Audit mobile 2027-01-01: aksi laporan dan kartu yatim. */
+@media (max-width: 768px) {
+  .summaryGrid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .headerActions { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .headerActions button { width: 100%; min-height: 44px; padding-inline: 6px; white-space: normal; }
+  .dateField { width: 100%; }
+  .dateField > :last-child { flex: 1 1 auto; min-width: 0; }
+  .dateInput { min-width: 0; }
+}

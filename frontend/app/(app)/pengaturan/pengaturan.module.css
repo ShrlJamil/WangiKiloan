@@ -428,3 +428,8 @@
     max-width: 100%;
   }
 }
+
+/* Audit mobile 2027-01-01: form pengaturan satu kolom nyaman. */
+@media (max-width: 640px) {
+  .input, .textarea { min-height: 44px; font-size: 16px; }
+}

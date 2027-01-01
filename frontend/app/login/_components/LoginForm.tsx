@@ -17,6 +17,7 @@ export default function LoginForm({
   const [passwordVisible, setPasswordVisible] = useState(false);
   const logoSrc = storeLogo || "/logo.svg";
   const isDefaultName = storeName === "WangiKiloan";
+  const currentYear = new Date().getFullYear();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,7 +131,7 @@ export default function LoginForm({
             {submitting ? "Memproses..." : "Masuk"}
           </button>
           <p className="login-footer">
-            © 2026 {storeName}, Sistem Manajemen Laundry Kiloan
+            © {currentYear} {storeName}, Sistem Manajemen Laundry Kiloan
           </p>
         </form>
       </section>

@@ -5,6 +5,7 @@ import Dialog from "./Dialog";
 import { jakartaToday, jamUntukInput } from "./format";
 import type { AttendanceRow } from "./types";
 import styles from "../absensi.module.css";
+import DatePicker from "../../../../components/DatePicker";
 
 type AttendanceCorrectionDialogProps = {
   row: AttendanceRow;
@@ -153,11 +154,12 @@ export default function AttendanceCorrectionDialog({
             <span className={styles.fieldLabel}>
               Tanggal <span className={styles.requiredMark}>*</span>
             </span>
-            <input
+            <DatePicker
               className={styles.input}
-              type="date"
               value={tanggal}
-              onChange={(event) => setTanggal(event.target.value)}
+              onChange={setTanggal}
+              required
+              ariaLabel="Tanggal koreksi absensi"
             />
           </label>
         </div>

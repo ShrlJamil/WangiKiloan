@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Dropdown from "../../../../../components/Dropdown";
+import DatePicker from "../../../../../components/DatePicker";
 import { EmptyCard, PageHeader } from "../../../../../components/EmptyPage";
 import BarChart from "./BarChart";
 import ExportMenu, { type ExportFormat } from "./ExportMenu";
@@ -24,6 +25,7 @@ import type {
 import styles from "../laporan-bisnis.module.css";
 import Pagination, { usePagination } from "../../../../../components/Pagination";
 import { cachedSessionFetch } from "../../../../../lib/session-cache";
+import Icon from "../../../../../components/Icon";
 
 const MENU_CODE = "laporan-lanjutan";
 const FEATURE_KEY = "laporanBisnisLanjutan";
@@ -93,19 +95,19 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
     report.pendapatan === 0 &&
     report.pelangganBaru === 0;
 
-  const kartu: { label: string; value: string; sub?: string }[] = [
-    { label: "Pendapatan", value: formatRupiahTight(report.pendapatan) },
+  const kartu: { label: string; value: string; sub?: string; icon: string }[] = [
+    { label: "Pendapatan", icon: "wallet", value: formatRupiahTight(report.pendapatan) },
     {
-      label: "Jumlah Transaksi",
+      label: "Transaksi", icon: "receipt",
       value: report.jumlahTransaksi.toLocaleString("id-ID"),
       sub: `${formatWeightKgId(report.totalKg)} total`,
     },
     {
-      label: "Rata-rata Nilai Transaksi",
+      label: "Rata-rata Transaksi", icon: "chart",
       value: formatRupiahTight(report.rataRataNilaiTransaksi),
     },
     {
-      label: "Pelanggan Baru",
+      label: "Pelanggan Baru", icon: "users",
       value: report.pelangganBaru.toLocaleString("id-ID"),
     },
   ];
@@ -121,7 +123,7 @@ function ReportContent({ report }: { report: AnalyticsResponse }) {
       <div className={styles.kpiGrid}>
         {kartu.map((item) => (
           <div key={item.label} className={`${styles.panel} ${styles.kpiCard}`}>
-            <span className={styles.kpiLabel}>{item.label}</span>
+            <span className="summary-head"><span className="icon-chip icon-chip-sm" aria-hidden="true"><Icon name={item.icon} size={17} /></span><span className={styles.kpiLabel}>{item.label}</span></span>
             <span className={styles.kpiValue}>{item.value}</span>
             {item.sub ? <span className={styles.kpiSub}>{item.sub}</span> : null}
           </div>
@@ -614,32 +616,28 @@ export default function BusinessReportClient() {
           <div className={styles.filterBar} aria-label="Filter laporan">
             <label className={styles.filterField}>
               <span className={styles.fieldLabel}>Tanggal Mulai</span>
-              <input
+              <DatePicker
                 className={styles.input}
-                type="date"
                 value={draft.dari}
                 max={draft.sampai || undefined}
-                onChange={(event) =>
-                  setDraft((previous) => ({
-                    ...previous,
-                    dari: event.target.value,
-                  }))
+                onChange={(value) =>
+                  setDraft((previous) => ({ ...previous, dari: value }))
                 }
+                clearable
+                ariaLabel="Tanggal mulai"
               />
             </label>
             <label className={styles.filterField}>
               <span className={styles.fieldLabel}>Tanggal Berakhir</span>
-              <input
+              <DatePicker
                 className={styles.input}
-                type="date"
                 value={draft.sampai}
                 min={draft.dari || undefined}
-                onChange={(event) =>
-                  setDraft((previous) => ({
-                    ...previous,
-                    sampai: event.target.value,
-                  }))
+                onChange={(value) =>
+                  setDraft((previous) => ({ ...previous, sampai: value }))
                 }
+                clearable
+                ariaLabel="Tanggal berakhir"
               />
             </label>
             <Dropdown
