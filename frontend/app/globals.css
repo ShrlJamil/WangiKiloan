@@ -402,6 +402,180 @@ a {
 }
 
 
+/* Combobox gaya Select2, satu field cari sekaligus pilih. */
+.combobox {
+  position: relative;
+  min-width: 0;
+}
+.combobox-required {
+  color: #8c2b1f;
+}
+.combobox-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.combobox-control:focus-within,
+.combobox-control.open {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #1d4ed826;
+}
+.combobox-control.disabled {
+  background: var(--canvas);
+  color: var(--muted);
+}
+.combobox-search-icon {
+  position: absolute;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  color: #77776d;
+  pointer-events: none;
+}
+.combobox-control:focus-within .combobox-search-icon {
+  color: var(--blue);
+}
+.combobox-control input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0 76px 0 40px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.combobox-control input::placeholder {
+  color: #8a8a82;
+  font-weight: 450;
+}
+.combobox-clear {
+  position: absolute;
+  right: 40px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f1ec;
+  color: var(--muted);
+}
+.combobox-clear:hover {
+  background: #e7e7df;
+  color: var(--ink);
+}
+.combobox-toggle {
+  position: absolute;
+  right: 4px;
+  width: 34px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+.combobox-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #1a1a181f, var(--card-shadow);
+  max-height: 288px;
+  overflow-y: auto;
+  animation: dropdown-masuk 160ms var(--ease-out) both;
+}
+.combobox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.combobox-item.highlighted {
+  background: #f0f0ec;
+}
+.combobox-item.selected {
+  background: var(--blue-soft);
+  color: var(--navy);
+}
+.combobox-item-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.combobox-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.combobox-item-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.combobox-empty {
+  padding: 14px 10px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+.combobox-empty-action {
+  justify-content: flex-start;
+  color: var(--navy);
+  font-weight: 700;
+}
+.combobox-empty-action-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  .combobox-control {
+    min-height: 48px;
+  }
+  .combobox-control input {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .combobox-list {
+    max-height: min(320px, 52dvh);
+  }
+  .combobox-item {
+    min-height: 50px;
+  }
+}
+
+
 /* Kalender kustom, pengganti input date dan datetime-local bawaan browser. */
 .date-picker {
   position: relative;

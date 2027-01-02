@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Checkbox from "../../../../components/Checkbox";
+import Combobox from "../../../../components/Combobox";
 import DatePicker from "../../../../components/DatePicker";
 import Dropdown from "../../../../components/Dropdown";
 import { EmptyCard, PageHeader } from "../../../../components/EmptyPage";
@@ -40,8 +41,8 @@ export default function TransactionForm() {
   const [mode, setMode] = useState<"KILOAN" | "SATUAN">("KILOAN");
   const [lines, setLines] = useState<Line[]>([{ id: "awal", jenis: "KILOAN", serviceId: "", amount: "" }]);
   const [customerId, setCustomerId] = useState("");
-  const [customerQuery, setCustomerQuery] = useState("");
   const [showCustomerDialog, setShowCustomerDialog] = useState(false);
+  const [customerDialogInitial, setCustomerDialogInitial] = useState({ nama: "", nomorTelepon: "" });
 
   const [voucherInput, setVoucherInput] = useState("");
   const [voucherApplied, setVoucherApplied] = useState("");
@@ -124,16 +125,16 @@ export default function TransactionForm() {
     });
   }, [antarAktif, users.length, apiGet]);
 
-  const customerOptions = useMemo(() => {
-    const q = customerQuery.trim().toLowerCase();
-    const filtered = q ? customers.filter((c) => `${c.nama} ${c.nomorTelepon}`.toLowerCase().includes(q)) : customers;
-    const selected = customers.find((c) => String(c.idPelanggan) === customerId);
-    const list = selected && !filtered.some((c) => c.idPelanggan === selected.idPelanggan) ? [selected, ...filtered] : filtered;
-    return [
-      { value: "", label: list.length ? "Pilih pelanggan" : "Tidak ada pelanggan" },
-      ...list.map((c) => ({ value: String(c.idPelanggan), label: `${c.nama} — ${c.nomorTelepon}` })),
-    ];
-  }, [customers, customerQuery, customerId]);
+  const customerOptions = useMemo(
+    () =>
+      customers.map((c) => ({
+        value: String(c.idPelanggan),
+        label: c.nama,
+        description: c.nomorTelepon,
+        searchText: `${c.nama} ${c.nomorTelepon}`,
+      })),
+    [customers],
+  );
 
   const layananOptions = useCallback((jenis: "KILOAN" | "SATUAN") => {
     const list = services.filter((s) => s.jenisLayanan === jenis);
@@ -156,9 +157,26 @@ export default function TransactionForm() {
   }
 
   function pilihMode(next: "KILOAN" | "SATUAN") {
+    if (next === mode) return;
     setMode(next);
-    // Baris kosong mengikuti mode baru; baris yang sudah dipilih dibiarkan.
-    setLines((prev) => prev.map((line) => (!line.serviceId && !line.amount ? { ...line, jenis: next } : line)));
+    setError("");
+    // Toggle adalah jenis aktif seluruh formulir, jadi semua baris langsung
+    // mengikuti. Pilihan yang jenisnya tidak cocok dibersihkan agar badge,
+    // field berat/jumlah, tarif, dan ringkasan tidak tertinggal di jenis lama.
+    setLines((prev) => prev.map((line) => {
+      const svc = layananDari(line);
+      if (svc?.jenisLayanan === next) return { ...line, jenis: next };
+      return { ...line, jenis: next, serviceId: "", amount: "" };
+    }));
+  }
+
+  function pilihLayanan(line: Line, serviceId: string) {
+    const svc = services.find((item) => String(item.idLayanan) === serviceId);
+    updateLine(line.id, {
+      jenis: svc?.jenisLayanan ?? mode,
+      serviceId,
+      amount: "",
+    });
   }
 
   const estimasiSubtotal = useMemo(
@@ -301,6 +319,17 @@ export default function TransactionForm() {
     router.replace(`/transaksi/${transaksi.idTransaksi}?baru=1${denganPembayaran ? "&cetak=1" : ""}`);
   }
 
+  function bukaTambahPelanggan(pencarian = "") {
+    const teks = pencarian.trim();
+    const angka = teks.replace(/\D/g, "");
+    const miripTelepon = angka.length >= 3 && /^[0-9+\-() ]+$/.test(teks);
+    setCustomerDialogInitial({
+      nama: miripTelepon ? "" : teks,
+      nomorTelepon: miripTelepon ? teks : "",
+    });
+    setShowCustomerDialog(true);
+  }
+
   async function tambahPelanggan(body: { nama: string; nomorTelepon: string; alamat: string }) {
     const res = await apiSend<unknown>("/api/proxy/customers", "POST", body);
     return { ok: res.ok, pesan: res.ok ? undefined : res.pesan, data: res.ok ? res.data : undefined };
@@ -374,18 +403,19 @@ export default function TransactionForm() {
                 <button type="button" className={`${styles.segment}${mode === "SATUAN" ? ` ${styles.segmentActive}` : ""}`} aria-pressed={mode === "SATUAN"} onClick={() => pilihMode("SATUAN")}>Satuan</button>
               </div>
 
-              <div className={styles.fieldRow}>
-                <label className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Cari pelanggan</span>
-                  <input className={styles.input} value={customerQuery} onChange={(e) => setCustomerQuery(e.target.value)} placeholder="Nama atau nomor telepon" />
-                </label>
-                <div className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Pelanggan <span className={styles.requiredMark}>*</span></span>
-                  <Dropdown label="" value={customerId} options={customerOptions} onSelect={setCustomerId} />
-                </div>
-              </div>
+              <Combobox
+                label="Pelanggan"
+                required
+                value={customerId}
+                options={customerOptions}
+                onSelect={setCustomerId}
+                placeholder="Ketik nama atau nomor telepon"
+                emptyText={customers.length ? "Pelanggan tidak ditemukan" : "Belum ada pelanggan"}
+                emptyActionLabel="Tambah Pelanggan"
+                onEmptyAction={bukaTambahPelanggan}
+              />
               <div className={styles.inlineActions}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowCustomerDialog(true)}>Tambah Pelanggan</button>
+                <button type="button" className="btn btn-secondary" onClick={() => bukaTambahPelanggan()}>Tambah Pelanggan</button>
                 {masterError ? <span className={styles.errorText}>{masterError}</span> : null}
               </div>
 
@@ -415,7 +445,7 @@ export default function TransactionForm() {
                           <button type="button" className={styles.lineRemove} onClick={() => hapusLine(line.id)} disabled={lines.length <= 1} aria-label={`Hapus baris ${index + 1}`}>Hapus</button>
                         </div>
                         <div className={styles.lineGrid}>
-                          <Dropdown label="Layanan" value={line.serviceId} options={layananOptions(line.jenis)} onSelect={(value) => updateLine(line.id, { serviceId: value, amount: "" })} />
+                          <Dropdown label="Layanan" value={line.serviceId} options={layananOptions(line.jenis)} onSelect={(value) => pilihLayanan(line, value)} />
                           <label className={styles.fieldGroup}>
                             <span className={styles.fieldLabel}>{line.jenis === "KILOAN" ? "Berat (kg)" : "Jumlah (item)"}</span>
                             <input
@@ -642,6 +672,8 @@ export default function TransactionForm() {
 
       {showCustomerDialog ? (
         <CustomerQuickDialog
+          initialName={customerDialogInitial.nama}
+          initialPhone={customerDialogInitial.nomorTelepon}
           onClose={() => setShowCustomerDialog(false)}
           onCreate={tambahPelanggan}
           onCreated={(data, body) => void pelangganBaru(data, body)}

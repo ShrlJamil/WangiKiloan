@@ -164,6 +164,7 @@ export default function TransactionList({
           placeholder="Nota / pelanggan"
           label="Cari nomor nota atau pelanggan"
           shortcut="Ctrl + K"
+          className={styles.searchField}
         />
       ) : null}
 

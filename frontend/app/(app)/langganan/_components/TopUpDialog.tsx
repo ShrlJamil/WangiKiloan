@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Combobox from "../../../../components/Combobox";
 import Dropdown from "../../../../components/Dropdown";
 import { formatDate } from "../../../../lib/format";
 import Dialog from "./Dialog";
@@ -128,15 +129,12 @@ export default function TopUpDialog({
     }
   }
 
-  const customerOptions = [
-    { value: "", label: "Pilih pelanggan" },
-    ...customers.map((item) => ({
-      value: String(item.idPelanggan),
-      label: item.nomorTelepon
-        ? `${item.namaPelanggan} (${item.nomorTelepon})`
-        : item.namaPelanggan,
-    })),
-  ];
+  const customerOptions = customers.map((item) => ({
+    value: String(item.idPelanggan),
+    label: item.namaPelanggan,
+    description: item.nomorTelepon || undefined,
+    searchText: `${item.namaPelanggan} ${item.nomorTelepon}`,
+  }));
 
   const packageOptions = [
     { value: "", label: "Pilih paket" },
@@ -225,11 +223,13 @@ export default function TopUpDialog({
         <div className={styles.form}>
           <div className={styles.fieldRow}>
             <div className={styles.fieldGroup}>
-              <Dropdown
+              <Combobox
                 label="Pelanggan"
                 value={customerId}
                 options={customerOptions}
                 onSelect={setCustomerId}
+                placeholder="Ketik nama atau telepon"
+                emptyText="Pelanggan tidak ditemukan"
               />
               {customers.length === 0 ? (
                 <span className={styles.formHint}>

@@ -3,6 +3,11 @@
 }
 
 /* Pencarian di bawah judul halaman */
+.searchField {
+  max-width: 560px;
+  margin-bottom: 18px;
+}
+
 .searchBar {
   position: relative;
   display: flex;
@@ -1042,6 +1047,7 @@
 @media (max-width: 768px) {
   .page { padding-bottom: 16px; }
 
+  .searchField { max-width: none; margin-bottom: 12px; }
   .searchBar { max-width: none; margin-bottom: 14px; }
   .searchInput { padding-right: 14px; }
   .kbd { display: none; }

@@ -19,6 +19,11 @@ Komponen bersama:
   `options` berisi `{ value, label }`, dan `onSelect`. Klik luar dan
   Escape menutup, panah atas bawah dan Enter memilih. Jangan memakai
   `select` polos.
+- `components/Combobox.tsx`: pilihan yang bisa diketik gaya Select2 untuk
+  daftar panjang, prop sama seperti Dropdown ditambah `description` dan
+  `searchText` per opsi. `emptyActionLabel` dan `onEmptyAction` menampilkan
+  aksi di dropdown saat pencarian kosong, misalnya Tambah Pelanggan.
+  Pakai ini, bukan input cari terpisah plus Dropdown.
 - `components/Checkbox.tsx`: centang kustom dengan prop `checked`,
   `onChange`, `label`, dan `disabled` bila perlu. Jangan memakai
   checkbox bawaan HTML polos.

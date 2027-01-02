@@ -5,6 +5,8 @@ import Dialog from "./Dialog";
 import styles from "../transaksi.module.css";
 
 type Props = {
+  initialName?: string;
+  initialPhone?: string;
   onClose: () => void;
   onCreate: (body: { nama: string; nomorTelepon: string; alamat: string }) => Promise<{ ok: boolean; pesan?: string; data?: unknown }>;
   onCreated: (data: unknown, body: { nama: string; nomorTelepon: string }) => void;
@@ -19,9 +21,9 @@ function validPhone(value: string): string {
   return "";
 }
 
-export default function CustomerQuickDialog({ onClose, onCreate, onCreated }: Props) {
-  const [nama, setNama] = useState("");
-  const [nomorTelepon, setNomorTelepon] = useState("");
+export default function CustomerQuickDialog({ initialName = "", initialPhone = "", onClose, onCreate, onCreated }: Props) {
+  const [nama, setNama] = useState(initialName);
+  const [nomorTelepon, setNomorTelepon] = useState(initialPhone);
   const [alamat, setAlamat] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,11 +56,11 @@ export default function CustomerQuickDialog({ onClose, onCreate, onCreated }: Pr
       <div className={styles.form}>
         <label className={styles.fieldGroup}>
           <span className={styles.fieldLabel}>Nama <span className={styles.requiredMark}>*</span></span>
-          <input className={styles.input} value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama pelanggan" autoFocus />
+          <input className={styles.input} value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama pelanggan" autoFocus={!initialName} />
         </label>
         <label className={styles.fieldGroup}>
           <span className={styles.fieldLabel}>Nomor telepon <span className={styles.requiredMark}>*</span></span>
-          <input className={styles.input} value={nomorTelepon} onChange={(e) => setNomorTelepon(e.target.value)} placeholder="0812..." inputMode="tel" />
+          <input className={styles.input} value={nomorTelepon} onChange={(e) => setNomorTelepon(e.target.value)} placeholder="0812..." inputMode="tel" autoFocus={Boolean(initialName && !initialPhone)} />
         </label>
         <label className={styles.fieldGroup}>
           <span className={styles.fieldLabel}>Alamat</span>
