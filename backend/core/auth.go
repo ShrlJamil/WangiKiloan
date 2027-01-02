@@ -104,14 +104,19 @@ func (a *App) login(c echo.Context) error {
 		VALUES ($1, $2, $3, $4, $5)`, p.ID, HashToken(token), kedaluwarsa, req.Perangkat, c.RealIP()); err != nil {
 		return TulisGalat(c, err)
 	}
-	a.Audit(c.Request().Context(), p.ID, "LOGIN", "pegawai", fmt.Sprint(p.ID), nil, p.Username)
-	// Bersihkan sesi kedaluwarsa pegawai ini sekalian.
-	_, _ = a.DB.ExecContext(c.Request().Context(),
-		`DELETE FROM sesi_pegawai WHERE pegawai_id = $1 AND kedaluwarsa_pada <= now()`, p.ID)
+	// Audit dan pembersihan sesi tidak menahan respons login.
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		a.Audit(ctx, p.ID, "LOGIN", "pegawai", fmt.Sprint(p.ID), nil, p.Username)
+		_, _ = a.DB.ExecContext(ctx,
+			`DELETE FROM sesi_pegawai WHERE pegawai_id = $1 AND kedaluwarsa_pada <= now()`, p.ID)
+	}()
 	return c.JSON(http.StatusOK, map[string]any{
 		"token":           token,
 		"kedaluwarsaPada": WaktuJSON(kedaluwarsa),
 		"pegawai":         pegawaiJSON(p),
+		"tujuan":          a.tujuanSetelahLogin(c.Request().Context(), p),
 	})
 }
 
@@ -433,4 +438,36 @@ func (a *App) ubahPegawai(c echo.Context) error {
 			`DELETE FROM sesi_pegawai WHERE pegawai_id = $1`, id)
 	}
 	return c.JSON(http.StatusOK, map[string]any{"idPegawai": id, "pesan": "data pegawai diperbarui"})
+}
+
+// tujuanSetelahLogin memilih halaman pertama yang boleh dibaca pegawai,
+// supaya frontend tidak perlu mengambil menu sekali lagi sesudah login.
+func (a *App) tujuanSetelahLogin(ctx context.Context, p Pegawai) string {
+	rows, err := a.DB.QueryContext(ctx, `
+		SELECT m.path, COALESCE(m.kode_fitur,''),
+		       COALESCE(bool_or(pm.bisa_baca),false)
+		FROM menu m LEFT JOIN peran_menu pm ON pm.menu_kode=m.kode
+		  AND pm.peran_kode IN (SELECT peran_kode FROM peran_pegawai WHERE pegawai_id=$1)
+		WHERE m.aktif AND m.path <> '' GROUP BY m.kode, m.path, m.kode_fitur, m.urutan
+		ORDER BY m.urutan`, p.ID)
+	if err != nil {
+		return "/transaksi"
+	}
+	defer rows.Close()
+	pemilik := p.PunyaPeran("PEMILIK")
+	cekPeran := a.Config.Aktif(configloader.FiturHakAkses)
+	for rows.Next() {
+		var path, fitur string
+		var bisaBaca bool
+		if rows.Scan(&path, &fitur, &bisaBaca) != nil {
+			continue
+		}
+		if !a.FeatureEnabled(fitur) {
+			continue
+		}
+		if pemilik || !cekPeran || bisaBaca {
+			return path
+		}
+	}
+	return "/transaksi"
 }

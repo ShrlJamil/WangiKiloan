@@ -43,13 +43,14 @@ export default function LoginForm({
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         setGalat(data.pesan ?? "Nama pengguna atau kata sandi salah.");
+        setSubmitting(false);
         return;
       }
-      router.push(data.tujuan ?? "/");
-      router.refresh();
+      // Tombol tetap memproses sampai halaman berpindah, supaya klik
+      // pertama tidak terasa gagal saat dashboard masih dimuat.
+      router.push(data.tujuan ?? "/transaksi");
     } catch {
       setGalat("Server belum bisa dihubungi. Coba lagi sebentar.");
-    } finally {
       setSubmitting(false);
     }
   }

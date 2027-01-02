@@ -2363,3 +2363,7 @@ a {
     right: 6px;
   }
 }
+
+.page-loading { display: grid; gap: 12px; place-items: center; padding: 64px 16px; color: var(--muted, #6b7280); }
+.page-loading-bar { width: 160px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, transparent, currentColor, transparent); background-size: 200%% 100%%; animation: page-loading-slide 1.1s linear infinite; }
+@keyframes page-loading-slide { from { background-position: 200%% 0; } to { background-position: -200%% 0; } }
